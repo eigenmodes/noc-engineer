@@ -5,6 +5,7 @@
 | [`UX-FIXES.md`](UX-FIXES.md) | מדריך ל-LLM: תקלת `/discard` אחרי ריסטרט ואיך מונעים; תבניות להודעות אנומליה קריטית, סיכום אנומליות ודוח בוקר; מה השדרוג משפר ומה לא |
 | [`../../deploy/hermes-image.env`](../../deploy/hermes-image.env) | שם ה-image המלא: `docker.io/nousresearch/hermes-agent:v0.23.5` (נשאר ב-`deploy/` כי הפריסה קוראת משם) |
 | [`metric-catalog.draft.yaml`](metric-catalog.draft.yaml) | טיוטת קטלוג ל-7 המטריקות, עם TODO למילוי מהקוד ו-CONFIRM לאישור שלך |
+| [`KIMI-3K-FALLBACK.md`](KIMI-3K-FALLBACK.md) | מודל גיבוי kimi-3k: קונפיג, בדיקות לפני הפעלה, rollout |
 
 ## מאתמול (28/11), לעיון
 | קובץ | מה זה |

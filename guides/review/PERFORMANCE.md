@@ -151,35 +151,7 @@ agent:
   reasoning_overrides:                 # optional: thinking level per model (bare model id matches fallback entries)
     "<backup-model-id>": low           # e.g. a small backup model without heavy thinking
 ```
-**Our fallback: `kimi-3k`** (owner decision, 29/11). Fill in the endpoint; keep the model id exactly as the endpoint lists it.
-```yaml
-fallback_providers:
-  - provider: custom
-    model: kimi-3k                     # verify: curl -s http://<kimi-endpoint>/v1/models | grep kimi-3k
-    base_url: http://<kimi-endpoint>/v1
-    key_env: BACKUP_LLM_KEY            # Secret hermes-noc-env; if the same gateway serves both models, it may be the same key
-
-agent:
-  api_max_retries: 1                   # fail over to kimi-3k fast when DeepSeek is overloaded (503/429)
-  reasoning_overrides:
-    "kimi-3k": medium                  # start here; measure on the evals, adjust
-```
-Before enabling it, check the following:
-- **Tool calling.** Run `e2e_check.py` (`model.tool_calling`) with `model.default: kimi-3k` in a test pod. If tools do not work,
-  kimi-3k cannot investigate; it may only answer from context. Do not enable it as the fallback.
-- **Thinking control.** DeepSeek's `chat_template_kwargs` (thinking on, effort) is specific to DeepSeek's chat template.
-  Confirm that it is NOT sent to kimi-3k: the `custom` fallback entry has no `extra_body`, unless one is added. Check in a
-  Langfuse trace, or in the endpoint log, that the kimi-3k request has no DeepSeek-only fields. Find out from the model
-  team how thinking is turned on or off for kimi-3k on their server, if at all.
-- **Context window.** The long shared channel session must fit. If kimi-3k has a smaller context window than DeepSeek V4,
-  set `model.context_length` correctly for the fallback, or expect compaction on switch. Verify that the key exists in the
-  deployed version before you use it.
-- **Same load?** If kimi-3k runs on the SAME overloaded GPU pool as DeepSeek, failover does not help at peak hours.
-  Ask the model team.
-- **Quality.** Run `evals/run_evals.py` against kimi-3k once and record the score next to DeepSeek's. The team should
-  know what a fallback answer looks like.
-- **Visibility.** The reply carries the fallback notice, and Langfuse shows `kimi-3k` on that turn. Add an alert if
-  fallback turns exceed X% per hour: that means the primary is sick.
+**Our fallback: `kimi-3k`**: config and pre-enable checklist in `../2026-11-29/KIMI-3K-FALLBACK.md`.
 
 Legacy `fallback_model:` (singular) is still read; `fallback_providers` wins when both exist.
 Optional: `fallback.min_switch_reset_seconds` (default 0) skips switching on a rate limit whose
