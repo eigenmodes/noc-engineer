@@ -139,7 +139,11 @@ Entry shape (field names are a suggestion; the values below are ILLUSTRATIVE, fi
 - Every label value is shown in its human form: the server display name (not an FQDN or IP only),
   the provider name from the existing provider/ASN table (not an id), the rule name plus its id,
   the port number, and the Kafka topic mapped to the flow it carries.
-- Fixed order: **ספקית → שרת → פורט/חוק → topic**. Show only the levels the alert actually has.
+- Fixed order: **ספקית → שרת → ממשק/פורט/תור → חוק → topic**. A catalog entry lists EVERY location label the metric
+  may carry (a loss can sit on a port, an interface or a queue). Show each one the alert actually has. Never pick one
+  and drop the rest.
+- The most specific location must be in the headline: the exact port or interface for a drop, and the exact server
+  for a coupling (דבק) loss.
 - An unknown label value is shown as-is, marked "(לא ממופה)". Never drop it silently.
 
 **Headline format (one line):**

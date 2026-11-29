@@ -4,7 +4,10 @@
 # Every value marked TODO / CONFIRM must be filled from the real code (metric name, labels)
 # or confirmed by the owner (meaning, impact). Do not invent. Move to the scanner's config dir when final.
 #
-# Location order in messages: ספקית → שרת → פורט/חוק → topic (show only levels the alert has).
+# Location order in messages: ספקית → שרת → ממשק/פורט/תור → חוק → topic.
+# `where` lists EVERY location label the metric may carry (the loss can be on a port, an interface, a queue...).
+# The renderer shows each one the alert actually has, in that order, and never drops one.
+# Owner (29/11): In drop = say on WHICH port / interface the loss is. Devek = say on WHICH server it loses.
 
 metrics:
   - id: rule_rate
@@ -33,7 +36,7 @@ metrics:
     meaning_he: "חבילות שהגיעו לשרת/פורט ונזרקו לפני עיבוד"   # CONFIRM (NIC? DPDK rx queue?)
     bad_when: up
     unit: "TODO: count/s | percent of in_rate"
-    where: {provider: "ספקית", server: "שרת", port: "פורט"}  # TODO
+    where: {provider: "ספקית", server: "שרת", interface: "ממשק", port: "פורט", queue: "תור"}  # TODO: real label names; any subset may appear
     impact_he: "TODO (owner)"
     first_check_he: "TODO (owner)"
 
@@ -49,11 +52,11 @@ metrics:
 
   - id: devek                                         # דבק = coupling (internal enrichment) — CONFIRM
     match: "TODO"
-    title_he: "ירידה באחוז הדבק (צימוד) של רשומות"    # CONFIRM
+    title_he: "אובדן דבק (צימוד) של רשומות"          # CONFIRM
     meaning_he: "אחוז הרשומות שקיבלו העשרה ארגונית בהצלחה"   # CONFIRM
     bad_when: down
     unit: percent
-    where: {provider: "ספקית", server: "שרת", rule: "חוק"}   # TODO
+    where: {provider: "ספקית", server: "שרת", rule: "חוק"}   # TODO: real label names; the SERVER must always be shown
     impact_he: "TODO (owner)"
     first_check_he: "TODO (owner)"
 
