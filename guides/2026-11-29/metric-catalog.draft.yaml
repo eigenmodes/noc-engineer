@@ -1,0 +1,78 @@
+# Metric catalog — DRAFT (guides/2026-11-29/UX-FIXES.md §B5)
+#
+# The 7 metrics the scanner runs on, as named by the owner.
+# Every value marked TODO / CONFIRM must be filled from the real code (metric name, labels)
+# or confirmed by the owner (meaning, impact). Do not invent. Move to the scanner's config dir when final.
+#
+# Location order in messages: ספקית → שרת → פורט/חוק → topic (show only levels the alert has).
+
+metrics:
+  - id: rule_rate
+    match: "TODO: exact metric name/regex from the scanner"
+    title_he: "ירידה בקצב הרשומות של חוק"            # CONFIRM
+    meaning_he: "כמה רשומות בשנייה עוברות דרך החוק"    # CONFIRM
+    bad_when: down                                    # CONFIRM (also up?)
+    unit: "rate/s"
+    where: {provider: "ספקית", server: "שרת", rule: "חוק"}   # TODO: real label names
+    impact_he: "TODO (owner)"
+    first_check_he: "TODO (owner)"
+
+  - id: in_rate
+    match: "TODO"
+    title_he: "ירידה בתעבורה הנכנסת"                 # CONFIRM
+    meaning_he: "קצב התעבורה שנכנסת לשרת/פורט"        # CONFIRM (packets/s or bits/s?)
+    bad_when: down                                    # CONFIRM
+    unit: "TODO: pps | bps"
+    where: {provider: "ספקית", server: "שרת", port: "פורט"}  # TODO: real label names
+    impact_he: "TODO (owner)"
+    first_check_he: "TODO (owner)"
+
+  - id: in_drop
+    match: "TODO"
+    title_he: "אובדן נתונים בכניסה (חבילות נזרקות)"  # CONFIRM
+    meaning_he: "חבילות שהגיעו לשרת/פורט ונזרקו לפני עיבוד"   # CONFIRM (NIC? DPDK rx queue?)
+    bad_when: up
+    unit: "TODO: count/s | percent of in_rate"
+    where: {provider: "ספקית", server: "שרת", port: "פורט"}  # TODO
+    impact_he: "TODO (owner)"
+    first_check_he: "TODO (owner)"
+
+  - id: key_shift
+    match: "TODO"
+    title_he: "TODO — owner to explain 'Key shift'"
+    meaning_he: "TODO"
+    bad_when: "TODO"
+    unit: "TODO"
+    where: {}                                         # TODO
+    impact_he: "TODO"
+    first_check_he: "TODO"
+
+  - id: devek                                         # דבק = coupling (internal enrichment) — CONFIRM
+    match: "TODO"
+    title_he: "ירידה באחוז הדבק (צימוד) של רשומות"    # CONFIRM
+    meaning_he: "אחוז הרשומות שקיבלו העשרה ארגונית בהצלחה"   # CONFIRM
+    bad_when: down
+    unit: percent
+    where: {provider: "ספקית", server: "שרת", rule: "חוק"}   # TODO
+    impact_he: "TODO (owner)"
+    first_check_he: "TODO (owner)"
+
+  - id: core_utilisation
+    match: "TODO"
+    title_he: "עומס חריג על ליבת מעבד"               # CONFIRM
+    meaning_he: "ניצולת ליבה (למשל ליבת עיבוד של אפליקציית DPDK)"   # CONFIRM
+    bad_when: up                                      # CONFIRM (down = core stuck/idle?)
+    unit: percent
+    where: {server: "שרת", core: "ליבה"}              # TODO
+    impact_he: "TODO (owner)"
+    first_check_he: "TODO (owner)"
+
+  - id: kafka_bond
+    match: "TODO"
+    title_he: "TODO — owner to explain 'Kafka bond'"
+    meaning_he: "TODO"
+    bad_when: "TODO"
+    unit: "TODO"
+    where: {topic: "topic", consumer: "צרכן"}         # TODO
+    impact_he: "TODO"
+    first_check_he: "TODO"

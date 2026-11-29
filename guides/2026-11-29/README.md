@@ -12,3 +12,4 @@
 | [`../UPGRADE-TO-LATEST.md`](../UPGRADE-TO-LATEST.md) | שדרוג Hermes בלי לאבד הגדרות, כולל הגדרות חדשות מומלצות |
 | [`../PRODUCTION-READINESS.md`](../PRODUCTION-READINESS.md) | הקשחה לפרודקשיין P0–P8 |
 | [`../../deploy/settings-lock.yaml`](../../deploy/settings-lock.yaml), [`../../deploy/upgrade_settings.py`](../../deploy/upgrade_settings.py) | רשימת ההגדרות שלנו והכלי ששומר עליהן |
+| [`metric-catalog.draft.yaml`](metric-catalog.draft.yaml) | טיוטת קטלוג ל-7 המטריקות, עם TODO למילוי מהקוד ו-CONFIRM לאישור שלך |
