@@ -1,0 +1,19 @@
+<section id="cron" class="dark">
+<p class="eyebrow">משימות מתוזמנות</p>
+<h2>הקוד בודק, המודל מתעורר רק כשיש חדש</h2>
+<div style="display:flex;gap:20px;align-items:center" class="arrive">
+<div class="card" style="flex:1;padding:28px"><h3 style="font-size:32px">סקריפט סורק</h3><p class="small body">שואל את Prometheus ו-Grafana ומשווה לשבוע שעבר</p></div>
+<x-shape kind="arrow-left" style="width:48px;height:26px;background:#FF7A1A"></x-shape>
+<div class="card" style="flex:1;padding:28px"><h3 style="font-size:32px">אין חדש</h3><p class="small body" dir="ltr" style="text-align:right">{"wakeAgent": false}</p><p class="small body">המודל לא נקרא בכלל</p></div>
+<x-shape kind="arrow-left" style="width:48px;height:26px;background:#FF7A1A"></x-shape>
+<div class="card" style="flex:1;padding:28px;background:#FF7A1A;border:none"><h3 style="font-size:32px;color:#0B0806">ממצא חדש</h3><p class="small" style="color:#2A1408">המודל מנסח הודעה אחת לצוות</p></div>
+</div>
+<table class="arrive" style="--i:2;font-size:26px;color:#F6EBDD;width:100%">
+<tr><th style="width:26%">משימה</th><th style="width:24%">מתי</th><th>מה</th></tr>
+<tr><td>סריקת אנומליות</td><td>כל 5 דקות</td><td>7 מטריקות מול אותה שעה בשבוע שעבר</td></tr>
+<tr><td>סיכום בוקר</td><td>09:00</td><td>מה פתוח, מה נסגר, מה חוזר</td></tr>
+<tr><td>התראות Grafana</td><td>בכל התראה חדשה</td><td>חקירה ראשונית ומיקום</td></tr>
+<tr><td>קריאות Jira</td><td>לפי watermark</td><td>בהטמעה: הצללה ← תגובה ← סגירה</td></tr>
+</table>
+<aside>רוב הריצות שקטות ולא עולות אף טוקן. מומלץ גם cron.max_parallel_jobs: 1, כדי שהמשימות לא יתחרו באנשים על המודל.</aside>
+</section>

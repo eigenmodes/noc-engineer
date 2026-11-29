@@ -1,0 +1,11 @@
+<section id="deploy" class="light">
+<p class="eyebrow">פריסה ותפעול</p>
+<h2>פריסה שלא מפילה שיחות</h2>
+<div class="grid2" style="flex:1">
+<div class="card arrive" style="--i:0"><h3>gateway אחד</h3><p class="body small">replica אחת עם Recreate, ומסד מצב אחד על PVC. אין שתי גרסאות שרצות במקביל.</p></div>
+<div class="card arrive" style="--i:1"><h3>ריסטרט עדין</h3><p class="body small">משתמשים ב-/restart, שמחכה שהתשובות הפתוחות יסתיימו. ב-k8s: drain של 60 שניות ו-grace של 90 שניות.</p></div>
+<div class="card arrive" style="--i:2"><h3>גרסה נעולה</h3><p class="body small" dir="ltr" style="text-align:right">nousresearch/hermes-agent:v0.23.5</p><p class="body small">רק תג מדויק, אף פעם לא latest.</p></div>
+<div class="card arrive" style="--i:3"><h3>שדרוג בלי הפתעות</h3><p class="body small">settings-lock שומר את ההגדרות שלנו. מגבים לפני כל שדרוג, ובודקים קודם בסביבת בדיקה.</p></div>
+</div>
+<aside>הפעלה מחדש באמצע תשובה עוצרת את השיחה. הריסטרט העדין מונע את זה. השדרוג ל-v0.23.5 משנה את state.db בכיוון אחד, ולכן הגיבוי חובה.</aside>
+</section>
