@@ -4,6 +4,7 @@
 |---|---|
 | [`UX-FIXES.md`](UX-FIXES.md) | מדריך ל-LLM: תקלת `/discard` אחרי ריסטרט ואיך מונעים; תבניות להודעות אנומליה קריטית, סיכום אנומליות ודוח בוקר; מה השדרוג משפר ומה לא |
 | [`../../deploy/hermes-image.env`](../../deploy/hermes-image.env) | שם ה-image המלא: `docker.io/nousresearch/hermes-agent:v0.23.5` (נשאר ב-`deploy/` כי הפריסה קוראת משם) |
+| [`metric-catalog.draft.yaml`](metric-catalog.draft.yaml) | טיוטת קטלוג ל-7 המטריקות, עם TODO למילוי מהקוד ו-CONFIRM לאישור שלך |
 
 ## מאתמול (28/11), לעיון
 | קובץ | מה זה |
@@ -12,4 +13,3 @@
 | [`../UPGRADE-TO-LATEST.md`](../UPGRADE-TO-LATEST.md) | שדרוג Hermes בלי לאבד הגדרות, כולל הגדרות חדשות מומלצות |
 | [`../PRODUCTION-READINESS.md`](../PRODUCTION-READINESS.md) | הקשחה לפרודקשיין P0–P8 |
 | [`../../deploy/settings-lock.yaml`](../../deploy/settings-lock.yaml), [`../../deploy/upgrade_settings.py`](../../deploy/upgrade_settings.py) | רשימת ההגדרות שלנו והכלי ששומר עליהן |
-| [`metric-catalog.draft.yaml`](metric-catalog.draft.yaml) | טיוטת קטלוג ל-7 המטריקות, עם TODO למילוי מהקוד ו-CONFIRM לאישור שלך |
