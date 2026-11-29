@@ -151,7 +151,7 @@ agent:
   reasoning_overrides:                 # optional: thinking level per model (bare model id matches fallback entries)
     "<backup-model-id>": low           # e.g. a small backup model without heavy thinking
 ```
-**Our fallback: `kimi-3k`**: config and pre-enable checklist in `../2026-11-29/KIMI-3K-FALLBACK.md`.
+**Our fallback: `kimi-3k`**: config and pre-enable checklist in `../2026-11-29/llm-guides/KIMI-3K-FALLBACK.md`.
 
 Legacy `fallback_model:` (singular) is still read; `fallback_providers` wins when both exist.
 Optional: `fallback.min_switch_reset_seconds` (default 0) skips switching on a rate limit whose

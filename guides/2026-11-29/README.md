@@ -1,18 +1,33 @@
-# 29/11/2026 — מה נוצר היום
+# 29/11/2026
 
-| קובץ | מה זה |
-|---|---|
-| [`UX-FIXES.md`](UX-FIXES.md) | מדריך ל-LLM: תקלת `/discard` אחרי ריסטרט ואיך מונעים; תבניות להודעות אנומליה קריטית, סיכום אנומליות ודוח בוקר; מה השדרוג משפר ומה לא |
-| [`../../deploy/hermes-image.env`](../../deploy/hermes-image.env) | שם ה-image המלא: `docker.io/nousresearch/hermes-agent:v0.23.5` (נשאר ב-`deploy/` כי הפריסה קוראת משם) |
-| [`metric-catalog.draft.yaml`](metric-catalog.draft.yaml) | טיוטת קטלוג ל-7 המטריקות, עם TODO למילוי מהקוד ו-CONFIRM לאישור שלך |
-| [`KIMI-3K-FALLBACK.md`](KIMI-3K-FALLBACK.md) | מודל גיבוי kimi-3k: קונפיג, בדיקות לפני הפעלה, rollout |
-| [`decks/`](decks/README.md) | שתי מצגות: ארכיטקטורה (כולל ציור) וסקירה למנהלים — קישורים וקוד מקור |
-| אינפוגרפיקה (קנבס) | https://claude.ai/artifact/NGug8i3nkz2bZN9TVEwgPR#artboard-Infographic — מקור: [`infographic/`](infographic/README.md) |
+```
+2026-11-29/
+├── llm-guides/          מדריכים ל-LLM (באנגלית)
+│   ├── UX-FIXES.md               חוויית משתמש: ריסטרט ו-/discard, הודעות ברורות, רספונסיביות
+│   ├── KIMI-3K-FALLBACK.md       מודל גיבוי kimi-3k: קונפיג, בדיקות, rollout
+│   └── metric-catalog.draft.yaml קטלוג 7 המטריקות (כיוון בלבד, להשלים אחרי סימולציה)
+└── visuals/             חומרים להצגה
+    ├── decks/                    שתי מצגות: ארכיטקטורה (13 שקפים) וסקירה למנהלים (6)
+    └── infographic/              אינפוגרפיקת ארכיטקטורה
+```
 
-## מאתמול (28/11), לעיון
-| קובץ | מה זה |
+## להעביר ל-LLM
+| קובץ | מה לבקש |
 |---|---|
-| [`../SESSION-ISOLATION-AND-LOAD.md`](../SESSION-ISOLATION-AND-LOAD.md) | ערבוב מידע בין סשנים ויציבות בעומס |
-| [`../UPGRADE-TO-LATEST.md`](../UPGRADE-TO-LATEST.md) | שדרוג Hermes בלי לאבד הגדרות, כולל הגדרות חדשות מומלצות |
-| [`../PRODUCTION-READINESS.md`](../PRODUCTION-READINESS.md) | הקשחה לפרודקשיין P0–P8 |
-| [`../../deploy/settings-lock.yaml`](../../deploy/settings-lock.yaml), [`../../deploy/upgrade_settings.py`](../../deploy/upgrade_settings.py) | רשימת ההגדרות שלנו והכלי ששומר עליהן |
+| [`llm-guides/UX-FIXES.md`](llm-guides/UX-FIXES.md) | "בצע A, אחר כך B-SIM ודווח לפני שינוי, אחר כך C1" |
+| [`llm-guides/KIMI-3K-FALLBACK.md`](llm-guides/KIMI-3K-FALLBACK.md) | "בצע את הבדיקות בסביבת בדיקה ודווח" |
+| [`llm-guides/metric-catalog.draft.yaml`](llm-guides/metric-catalog.draft.yaml) | משמש את B5 ב-UX-FIXES |
+
+## להצגה
+| מה | קישור |
+|---|---|
+| מצגת ארכיטקטורה | https://claude.ai/artifact/MQ2F87PB8yiYVUapRzakKr |
+| מצגת מנהלים | https://claude.ai/artifact/4D6sFENi2CDpRvXowvT1TX |
+| אינפוגרפיקה | https://claude.ai/artifact/NGug8i3nkz2bZN9TVEwgPR#artboard-Infographic |
+
+קוד המקור בתוך `visuals/`. PNG / PDF: מהמצגת או מהקנבס, Share › Export.
+
+## קשור, מחוץ לתיקייה
+- `deploy/hermes-image.env`: גרסת ה-image, `docker.io/nousresearch/hermes-agent:v0.23.5`
+- מאתמול (28/11): `guides/SESSION-ISOLATION-AND-LOAD.md`, `guides/UPGRADE-TO-LATEST.md`, `guides/PRODUCTION-READINESS.md`,
+  `deploy/settings-lock.yaml` + `deploy/upgrade_settings.py`

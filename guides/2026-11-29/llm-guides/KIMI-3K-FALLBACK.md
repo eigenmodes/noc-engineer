@@ -1,7 +1,7 @@
 # Fallback model: kimi-3k (for the implementing LLM)
 
 Owner decision (29/11): when DeepSeek V4 fails or is overloaded, Hermes switches to **kimi-3k**.
-How fallback works in Hermes (verified v0.22.5, unchanged in v0.23.5): `../review/PERFORMANCE.md` §3.8.
+How fallback works in Hermes (verified v0.22.5, unchanged in v0.23.5): `../../review/PERFORMANCE.md` §3.8.
 - **Triggers:** 429 and 500/502/503 after retries, and invalid responses; 401/403/404 switch immediately.
 - **Scope:** one turn only. The next user message starts on DeepSeek again.
 - **Reasoning:** resolved again for the fallback model.
