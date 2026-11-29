@@ -171,7 +171,7 @@ Example (illustrative values):
 - An unmapped metric at runtime is still sent, as "⚠ מטריקה לא ממופה: <raw name>". It is also counted in a metric, so
   that the gap gets fixed.
 
-**Draft:** `metric-catalog.draft.yaml` in this folder holds the 7 metrics the owner named (Rule rate, In rate, In drop, Key shift, Devek, Core utilisation, Kafka bond); fill every TODO/CONFIRM.
+**Draft:** `metric-catalog.draft.yaml` in this folder holds the 7 metrics the owner named (Rule rate, In rate, In drop, Keysight, Devek, Core utilisation, Kafka write rate); fill every TODO/CONFIRM.
 
 **First step for the implementing LLM:** list every metric the scanner runs on, with its labels and one
 real sample value each. Send the list to the owner to fill in or approve `title_he`, `meaning_he` and `impact_he`.

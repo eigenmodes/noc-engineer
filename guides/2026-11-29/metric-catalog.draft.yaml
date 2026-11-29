@@ -40,15 +40,15 @@ metrics:
     impact_he: "TODO (owner)"
     first_check_he: "TODO (owner)"
 
-  - id: key_shift
-    match: "TODO"
-    title_he: "TODO — owner to explain 'Key shift'"
-    meaning_he: "TODO"
-    bad_when: "TODO"
-    unit: "TODO"
-    where: {}                                         # TODO
-    impact_he: "TODO"
-    first_check_he: "TODO"
+  - id: keysight                                      # owner: "Keysight" = transmission lines / active ports
+    match: "TODO: exact metric name/regex from the scanner"
+    title_he: "ירידה בפורטים פעילים ב-Keysight (קווי תמסורת)"   # CONFIRM
+    meaning_he: "כמה קווי תמסורת / פורטים פעילים ב-Keysight"      # CONFIRM
+    bad_when: down
+    unit: count
+    where: {provider: "ספקית", device: "רכיב Keysight", port: "פורט", line: "קו"}   # TODO: real label names
+    impact_he: "TODO (owner)"
+    first_check_he: "TODO (owner)"
 
   - id: devek                                         # דבק = coupling (internal enrichment) — CONFIRM
     match: "TODO"
@@ -70,12 +70,12 @@ metrics:
     impact_he: "TODO (owner)"
     first_check_he: "TODO (owner)"
 
-  - id: kafka_bond
+  - id: kafka_write_rate                              # owner named it "Kafka bond": write rate from a server to Kafka
     match: "TODO"
-    title_he: "TODO — owner to explain 'Kafka bond'"
-    meaning_he: "TODO"
-    bad_when: "TODO"
-    unit: "TODO"
-    where: {topic: "topic", consumer: "צרכן"}         # TODO
-    impact_he: "TODO"
-    first_check_he: "TODO"
+    title_he: "ירידה בקצב הכתיבה לקפקא"              # CONFIRM
+    meaning_he: "קצב הכתיבה של רשומות משרת לקפקא"     # CONFIRM
+    bad_when: down                                    # CONFIRM (also up?)
+    unit: "rate/s"
+    where: {provider: "ספקית", server: "שרת", topic: "topic"}   # TODO: real label names
+    impact_he: "TODO (owner)"
+    first_check_he: "TODO (owner)"
