@@ -1,5 +1,8 @@
 # Metric catalog — DRAFT (guides/2026-11-29/UX-FIXES.md §B5)
 #
+# ⚠ DIRECTION ONLY. Written without seeing the code or data. Run the simulation (UX-FIXES.md §B-SIM) first,
+#   then correct every entry from what the scanner really emits. Titles and labels here are guesses.
+#
 # The 7 metrics the scanner runs on, as named by the owner.
 # Every value marked TODO / CONFIRM must be filled from the real code (metric name, labels)
 # or confirmed by the owner (meaning, impact). Do not invent. Move to the scanner's config dir when final.

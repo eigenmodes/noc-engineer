@@ -42,7 +42,40 @@ Map every rule onto what the code actually does.
 **What the owner described.** Code scans many Grafana metrics and emits anomalies, e.g.
 "critical anomaly: server A, port 3, data loss". Today the resulting messages arrive confusing.
 
-### B0. Inspect before changing (report back first)
+> ⚠ **DIRECTION ONLY — VERIFY BY SIMULATION.** Everything in section B is a direction from someone who has NOT seen
+> the production code or data: the catalog draft, the label names, the Hebrew titles, the examples. Do not implement
+> it as written. First run the simulation in B-SIM, and learn EXACTLY what the scanner produces today. Then adapt
+> this guide to reality and report the differences to the owner.
+
+### B-SIM. Simulation first (mandatory, before any change)
+Goal: see the real alerts, with their real metric names and labels, and the real messages they produce today.
+Nothing is posted to production channels.
+1. **Dry run.** Run the scanner in a mode that prints instead of posting (add a flag if none exists, e.g.
+   `--dry-run`), against the real Grafana/Prometheus data. Run it for each of the 7 metrics.
+2. **Replay past incidents.** Pick 5–10 known incidents (ask the owner for times). Run the scanner logic on those
+   time windows (Prometheus range queries at that time, compared with the same time a week before). Capture what it
+   would have alerted.
+3. **Record for every alert:**
+   - the raw metric name and the full label set;
+   - the values (now and baseline) and the severity logic that fired;
+   - the message text that would be sent today.
+   Save everything under `HERMES_HOME/data/noc/sim/<date>/`. No secrets, no customer payloads beyond the labels.
+4. **Inventory.** From the recordings, list:
+   - each metric with its real label keys and example values;
+   - which location levels really exist (ספקית, שרת, ממשק, פורט, תור, topic, רכיב Keysight…);
+   - which label values have no human mapping (server FQDN/IP, provider id, topic);
+   - where severity is decided today;
+   - how the same event repeats across scans.
+5. **Render.** Re-render the same alerts with the new format (catalog + normalized location). Produce a side-by-side
+   file, old vs new, for the owner.
+6. **Report to the owner, then wait for approval:**
+   - the inventory;
+   - where the draft catalog was wrong;
+   - the open questions (impact, first check, which direction is bad);
+   - the side-by-side.
+Only after the owner approves: change the scanner/skills, and add the tests in B5.
+
+### B0. Inspect the code (together with B-SIM)
 1. Find the code that scans the metrics, the code or prompt that turns findings into a message, and the
    cron jobs and skills involved.
 2. Collect 10–20 real recent messages: critical anomaly, anomaly summary, daily report.
