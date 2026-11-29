@@ -7,6 +7,7 @@
 | [`metric-catalog.draft.yaml`](metric-catalog.draft.yaml) | טיוטת קטלוג ל-7 המטריקות, עם TODO למילוי מהקוד ו-CONFIRM לאישור שלך |
 | [`KIMI-3K-FALLBACK.md`](KIMI-3K-FALLBACK.md) | מודל גיבוי kimi-3k: קונפיג, בדיקות לפני הפעלה, rollout |
 | [`decks/`](decks/README.md) | שתי מצגות: ארכיטקטורה (כולל ציור) וסקירה למנהלים — קישורים וקוד מקור |
+| אינפוגרפיקה (קנבס) | https://claude.ai/artifact/NGug8i3nkz2bZN9TVEwgPR#artboard-Infographic — מקור: `assets/capability-doc/Infographic.dc.html` |
 
 ## מאתמול (28/11), לעיון
 | קובץ | מה זה |
