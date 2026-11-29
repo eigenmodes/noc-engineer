@@ -38,3 +38,4 @@ p{margin:0;font-size:30px;line-height:1.45}
 .src{position:absolute;box-sizing:border-box;border-radius:16px;padding:0 20px;height:96px;width:260px;display:flex;align-items:center;justify-content:center;background:#1E140D;border:2px solid #4A2A14;font-size:26px;font-weight:700;color:#F6EBDD}
 x-connector{color:#FF7A1A;border-width:3px}
 x-connector.dash{border-style:dashed;color:#CDB9A4}
+.src2{box-sizing:border-box;border-radius:14px;padding:12px 18px;background:#1E140D;border:2px solid #4A2A14;font-size:26px;font-weight:700;color:#F6EBDD;text-align:center}
