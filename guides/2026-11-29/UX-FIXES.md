@@ -143,7 +143,7 @@ Entry shape (field names are a suggestion; the values below are ILLUSTRATIVE, fi
   may carry (a loss can sit on a port, an interface or a queue). Show each one the alert actually has. Never pick one
   and drop the rest.
 - The most specific location must be in the headline: the exact port or interface for a drop, and the exact server
-  for a coupling (דבק) loss.
+  for a coupling (דבק) loss (devek has no rule level).
 - An unknown label value is shown as-is, marked "(לא ממופה)". Never drop it silently.
 
 **Headline format (one line):**

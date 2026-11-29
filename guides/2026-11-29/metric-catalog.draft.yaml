@@ -56,7 +56,7 @@ metrics:
     meaning_he: "אחוז הרשומות שקיבלו העשרה ארגונית בהצלחה"   # CONFIRM
     bad_when: down
     unit: percent
-    where: {provider: "ספקית", server: "שרת", rule: "חוק"}   # TODO: real label names; the SERVER must always be shown
+    where: {provider: "ספקית", server: "שרת"}   # owner: no rule in devek. TODO: real label names; the SERVER must always be shown
     impact_he: "TODO (owner)"
     first_check_he: "TODO (owner)"
 
