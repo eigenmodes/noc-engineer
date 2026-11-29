@@ -109,11 +109,74 @@ Order:
 5. scan health (whether the scan itself ran; say so if it was blind).
 A quiet period is one line. At most 5 items per section, then "+N".
 
+### B5. Normalize every alert: metric catalog (the owner's main requirement)
+
+**The problem.** Messages such as "ירידה בהרמטיות" or "דבק קפקא" say nothing: not WHAT exactly is wrong,
+and not WHERE. Every alert must name the exact problem and the exact place, in normalized words.
+
+**Build a metric catalog**, one entry per metric the scanner runs on, stored in the repo next to the scanner
+config (YAML). The message is rendered FROM the catalog plus the alert's labels. Never from the raw metric name.
+
+Entry shape (field names are a suggestion; the values below are ILLUSTRATIVE, fill the real ones from the code):
+```yaml
+- id: rule_hermeticity                # stable id
+  match: "<exact metric name or regex used by the scanner>"
+  title_he: "ירידה בהרמטיות של חוק"    # what is wrong, short, precise
+  meaning_he: "אחוז הרשומות שעברו את החוק בלי דליפה החוצה"   # what the metric measures, one line
+  bad_when: down                      # down | up | both
+  unit: percent                       # percent | rate/s | count | ms
+  where:                              # label → display role, in display order
+    provider: "ספקית"
+    server: "שרת"
+    rule: "חוק"
+    port: "פורט"
+  impact_he: "רשומות של הלקוח עלולות לא להגיע ליעד"
+  first_check_he: "לבדוק את קונפיגורציית החוק ואת ה-lag בצרכן"
+  graph: "<Grafana panel URL template with the labels>"
+```
+
+**Normalize the location** (the WHERE), in code:
+- Every label value is shown in its human form: the server display name (not an FQDN or IP only),
+  the provider name from the existing provider/ASN table (not an id), the rule name plus its id,
+  the port number, and the Kafka topic mapped to the flow it carries.
+- Fixed order: **ספקית → שרת → פורט/חוק → topic**. Show only the levels the alert actually has.
+- An unknown label value is shown as-is, marked "(לא ממופה)". Never drop it silently.
+
+**Headline format (one line):**
+```
+<severity icon> <title_he> · <provider> · <server> · <port/rule/topic> · מ-<HH:MM>
+```
+Next lines: `מה זה אומר:` meaning_he · `נתון:` now vs normal with unit · `השפעה:` impact_he ·
+`לבדוק:` first_check_he · `גרף:` link.
+
+Example (illustrative values):
+```
+🔴 ירידה בהרמטיות של חוק · ספקית X · שרת A · חוק 47 · מ-10:35
+מה זה אומר: אחוז הרשומות שעברו את החוק בלי דליפה החוצה
+נתון: 81% במקום ~99.5% בדרך כלל
+השפעה: רשומות של הלקוח עלולות לא להגיע ליעד
+לבדוק: קונפיגורציית חוק 47 ו-lag בצרכן Y
+גרף: <קישור>
+```
+
+**Enforce it (tests, CI):**
+- Every metric in the scanner config has a catalog entry. A missing entry fails the build.
+- Every `where` label used by an entry exists on the metric. Check this against a real Prometheus/Grafana sample.
+- A rendered message contains no raw metric name and no raw label key (`host=`, `topic=`), outside the graph link.
+- Golden tests: 5 real past alerts, each rendered and compared with the expected Hebrew text.
+- An unmapped metric at runtime is still sent, as "⚠ מטריקה לא ממופה: <raw name>". It is also counted in a metric, so
+  that the gap gets fixed.
+
+**First step for the implementing LLM:** list every metric the scanner runs on, with its labels and one
+real sample value each. Send the list to the owner to fill in or approve `title_he`, `meaning_he` and `impact_he`.
+The owner knows the domain; do not invent meanings.
+
 ### B4. Done when
 - 10 recent real situations re-rendered in the new format are shown to the owner side by side with the old ones.
 - **5-second test:** a team member sees each message for 5 seconds and can say what broke, where, how bad,
   and what to do. Target: 9 of 10.
 - The same event no longer produces repeated messages while it is ongoing.
+- Every alert names the exact problem (catalog `title_he`) and the exact place (provider/server/port/rule/topic), never a vague term (B5).
 - Eval cases are added for the three message types.
 
 ---
