@@ -230,6 +230,28 @@ The owner knows the domain; do not invent meanings.
 - Fewer rounds per answer: skills that tell the model which 1–3 queries to run first.
 - The LLM team: more capacity at peak, or a smaller fast model for the chat while the big one serves investigations.
 
+### C1. Responsiveness: "it looks stuck" (verified in v0.22.5 source)
+The typing indicator alone is not enough. While the model thinks, nothing else is shown, so users think the bot froze.
+
+| Setting | Today | Change | Effect |
+|---|---|---|---|
+| `agent.gateway_notify_interval` (env `HERMES_AGENT_NOTIFY_INTERVAL`) | 180 s | **30** | A "still working" message, edited in place, with the current action. The first one comes after 30 s instead of 3 min (`gateway/run_turn.py`, long-running heartbeat) |
+| `display.platforms.mattermost.long_running_notifications` | on | keep on | Required for the heartbeat above |
+| `display.platforms.mattermost.interim_assistant_messages` | off on Mattermost unless overridden | **true** + a SOUL rule: "Before running checks, write ONE short line saying what you are checking (e.g. 'בודק קצב תעבורה בשרת A, פורט 3'). No filler." | The user sees real progress after the first model round |
+| `streaming.enabled` | — | true | The final answer appears as it is written |
+| `display.platforms.mattermost.live_status` | — | no effect | The Mattermost adapter has no status-text support (`supports_status_text` is false). Do not rely on it |
+| `tool_progress` | off | keep off | Tool bubbles show script paths |
+
+Also:
+- Fewer rounds = faster. The skills name the 1–3 first queries per question type.
+- Thinking effort: simple chat questions do not need `max`. Measure in Langfuse whether `high` and `medium` give
+  the same answers on the evals; if they do, use the lower one for chat.
+- Optional, later: an instant "👀 קיבלתי" before the model starts would need a small plugin hook.
+  Not built in, so do not invent one. Evaluate after the settings above.
+
+Test: 5 questions at peak. Record the time to the first visible sign (interim line or heartbeat) and to the final answer.
+Target: first sign ≤ 30 s.
+
 **Expected gain from upgrading to v0.23.5: small for chat UX.** Verified in the defaults diff:
 
 | Change in v0.23.5 | UX effect |
