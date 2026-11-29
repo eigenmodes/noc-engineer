@@ -34,75 +34,87 @@ Facts below were verified in the Hermes source (v0.22.5; unchanged in v0.23.5). 
 
 ---
 
-## B. Messages that get to the point
+## B. Messages that get to the point (general rules: inspect the real code first)
 
-**The problem.** Today's skills (`anomaly-scan`, `daily-summary`) ask for data: ratios, entity lists, counts.
-A NOC reader needs a decision: is this real, is a customer hurt, where is it, who acts now.
+The author of this guide has NOT seen the production code. Below are principles, not field names.
+Map every rule onto what the code actually does.
 
-**Rule 1: code decides, the model writes.**
-The cron script computes severity, status and grouping deterministically and passes them as fields.
-The model never decides severity. It phrases the message and adds location checks.
+**What the owner described.** Code scans many Grafana metrics and emits anomalies, e.g.
+"critical anomaly: server A, port 3, data loss". Today the resulting messages arrive confusing.
 
-Fields the script must pass for each event group: `severity` (critical/major/minor by rules in `noc.yaml`),
-`status` (new/ongoing/resolved), `first_seen`, `last_seen`, `scope` (servers/rules/hops affected),
-`delta` (now vs last week), `customer_impact` (yes/no/unknown by rule, e.g. traffic of a customer rule dropped),
-`event_id` (stable, for updates).
+### B0. Inspect before changing (report back first)
+1. Find the code that scans the metrics, the code or prompt that turns findings into a message, and the
+   cron jobs and skills involved.
+2. Collect 10–20 real recent messages: critical anomaly, anomaly summary, daily report.
+3. For each message, write what makes it confusing. Typical causes:
+   - The headline does not say what broke and where.
+   - Raw metric names or label sets instead of plain words.
+   - Several unrelated findings mixed in one message.
+   - The same event posted again on every scan.
+   - Numbers without "normal vs now".
+   - Severity guessed by the model.
+   - No "what to do".
+   - The summary repeats every alert instead of saying what is still open.
+4. Find where severity comes from today (code or model). Find whether findings carry a stable identity
+   (server + port + metric), and whether the code knows if an event is new, ongoing or resolved.
+Report the findings and a proposal to the owner before rewriting.
 
-**Rule 2: every message answers four questions in its first lines.**
-1. **What and how bad.** Severity plus one plain sentence.
-2. **Impact.** Customers affected, or no / unknown.
-3. **Where.** The hop, rule or server, or "not located yet".
-4. **What now.** One concrete action, with who does it. Or "no action needed".
-Numbers come after these, and only the ones that support the decision.
+### B1. Principles for every message
+1. **Headline = what + where + how bad.** One line, plain Hebrew.
+   Example: `🔴 קריטי: אובדן נתונים בשרת A, פורט 3, מ-10:35`
+2. **Then, in this order:**
+   - impact (customers or traffic affected, or "לא ידוע");
+   - evidence (normal vs now, one number);
+   - what to do now, and who does it;
+   - a graph link.
+   At most 6 lines for one event.
+3. **The code decides facts, the model phrases them.** Severity, start time, the affected entity, and
+   whether the event is new, ongoing or resolved come from the scanning code by explicit rules. If the code does not
+   produce them today, add them there, not in the prompt. The model never upgrades or downgrades severity.
+4. **One event = one message + a thread.** The scanner groups findings of the same entity and time
+   (server A port 3 in and out, several metrics of the same port) into ONE event with a stable id. Repeats while it is
+   ongoing are silent, or go as a short update in the event's thread. Recovery: one line in the thread,
+   "✅ חזר לתקינות ב-11:20".
+5. **Human words, not metric names.** Translate metric and label names into what they mean ("אובדן נתונים",
+   "ירידה בתעבורה נכנסת"). Keep a small mapping table in the code or the skill. Put the raw metric name only
+   in the graph link.
+6. **Numbers only with a baseline.** Write "120 במקום ~400 בדרך כלל (−70%)", not "120".
+7. **Do not guess.** If the location or the cause is not known, write "מיקום לא ידוע עדיין" and name the next check.
+   Never present a hypothesis as a fact.
+8. **No filler.** No greetings, no "שאלה יפה", no closing summaries, no restating the headline.
 
-**Rule 3: length.** A critical anomaly fits in at most 6 lines. A summary or report fits in one screen.
-No raw JSON, no lists longer than 5 (then "+N"), no recommendations without evidence.
-
-**Rule 4: one thread per event.** The first message opens a thread. Updates go in that thread
-("still active", "resolved at 11:20"). The channel shows one line per event, not a flood.
-
-### B1. Critical anomaly (immediate)
+### B2. Example: the owner's case
+Confusing (typical):
 ```
-🔴 קריטי: ירידה של 70% בתעבורה הנכנסת ב-3 שרתים, מ-10:35
-השפעה: לקוחות א', ב' (חוקים 12, 47). אין תעבורה מאז 10:41
-מיקום: הופ 3 (נתב X). הופים 1–2 תקינים
-לבצע עכשיו: לבדוק את נתב X. תורן רשת @oncall
-ראיה: <קישור לגרף>  |  עדכונים בשרשור
+Anomaly detected: critical. host=A port=3 metric=rx_dropped_rate value=0.42 baseline=0.01 ...
+Also: host=A port=3 metric=tx_errors ... ; host=B port=1 metric=cpu ...
 ```
-Bad (today): "Port-in rate dropped 70% on 3 servers since 10:35. srv-a, srv-b, srv-c. now 120 vs 400 last week.
-Not located yet."
+Clear:
+```
+🔴 קריטי: אובדן נתונים בשרת A, פורט 3, מ-10:35
+42% מהחבילות נזרקות (בדרך כלל פחות מ-1%)
+השפעה: התעבורה שעוברת בפורט 3. לקוחות: לא ידוע
+לבדוק עכשיו: כבל/טרנסיבר בפורט 3, ומונה השגיאות בצד השני
+גרף: <קישור>  |  עדכונים בשרשור
+```
+Server B's CPU is a separate event: a separate message, or the summary only. Never mix it in here.
 
-### B2. Anomaly summary (rolling, e.g. every few hours, or on demand)
-```
-מצב חריגות 12:00: 1 פעיל, 2 נסגרו
-פעיל: 🔴 ירידה בתעבורה, הופ 3, מ-10:35. בטיפול @oncall (שרשור)
-נסגרו: 🟠 עומס CPU בשרת Y (09:10–09:40); 🟡 עלייה בשגיאות DNS (08:05, חלף לבד)
-לא נבדק: בדיקת latency לא רצה 2 שעות (שגיאת גישה ל-Prometheus)
-```
+### B3. Anomaly summary and daily report
+Purpose: what needs attention NOW. Not a log of everything that fired.
+Order:
+1. bottom line ("הכל תקין" / "2 אירועים פתוחים");
+2. open events, each one line: headline + since when + owner;
+3. resolved events, one line each;
+4. repeating patterns (the same entity again and again);
+5. scan health (whether the scan itself ran; say so if it was blind).
+A quiet period is one line. At most 5 items per section, then "+N".
 
-### B3. Daily report (09:00)
-```
-דוח בוקר: לילה שקט / 2 אירועים, 1 עדיין פתוח
-דורש פעולה היום:
-• ירידה בתעבורה בהופ 3, פתוח מ-02:10, לקוח א' מושפע. הבעלים: צוות רשת
-נסגר בלילה:
-• עומס בשרת Y, 03:00–03:25, חלף לבד, ללא השפעה
-מגמה: חוק 47 חרג 3 לילות ברצף. כדאי לבדוק את הקונפיגורציה
-בריאות הסריקה: תקינה / 4 ריצות נכשלו (Prometheus)
-```
-Order: **needs action → resolved → trend → scan health**. A quiet night is one line.
-
-### B4. Where to change
-- `skills/anomaly-scan/SKILL.md`, `skills/daily-summary/SKILL.md`: replace the format sections with B1 and B3
-  (Hebrew output, these exact sections). Add a `skills/anomaly-digest/` skill and a cron job for B2,
-  if the owner wants it.
-- Scripts: add `severity`, `status`, `customer_impact` and `event_id` to the findings (rules in `noc.yaml`
-  `severity:` and `customer_rules:`). Keep the wakeAgent gate. A resolved event wakes the model only to post
-  the "resolved" line in its thread.
-- `evals/`: add 5 cases per message type and grade the 4 questions (what/impact/where/now).
-
-**Acceptance test (5-second test).** Show 10 real messages to a team member for 5 seconds each. They must be
-able to say severity, impact, where, and what to do. Target: 9 of 10.
+### B4. Done when
+- 10 recent real situations re-rendered in the new format are shown to the owner side by side with the old ones.
+- **5-second test:** a team member sees each message for 5 seconds and can say what broke, where, how bad,
+  and what to do. Target: 9 of 10.
+- The same event no longer produces repeated messages while it is ongoing.
+- Eval cases are added for the three message types.
 
 ---
 
