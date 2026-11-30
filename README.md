@@ -117,3 +117,5 @@ python3 -m pytest -q tests
 ```
 
 The tests run offline against fake HTTP, so no monitoring stack is needed.
+
+Architecture: see [`ARCHITECTURE.md`](ARCHITECTURE.md).
