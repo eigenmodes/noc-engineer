@@ -18,6 +18,16 @@ The older guides stay as the detailed specs; each stage names its spec in "Detai
 5. Changes go through git and the normal deploy. `start.sh` overwrites `config.yaml` on restart.
 6. Restart only gracefully (Stage 1). Never kill the pod mid-turn.
 
+## Owner's list → where it is covered
+| Owner's item (30/11) | Stage |
+|---|---|
+| Keep improving according to the document | The whole plan, stages 0–10 |
+| Decide whether the Grafana monitoring of the bot is needed | 2: yes, minimal (3 alerts); the full dashboard is optional |
+| Keep tracking the structure of the reports | 7, plus the weekly check in 7 |
+| Turn on the Jira poller | 8: live from day one, no shadow stage |
+| Jira updates as comments only | 8: enforced in code + Jira permissions; the read-only conflict is fixed in 8.0 |
+| Put the session number in Jira, to continue from the same place | 8: context record `INV-…` + session id + thread link, in the issue property |
+
 ## Order at a glance
 | # | Stage | Why at this place |
 |---|---|---|
@@ -162,11 +172,26 @@ what to do.
   - no repeated messages per event;
   - no raw metric names;
   - CI test: every metric has a catalog entry.
+- **Keep tracking, weekly (after approval):**
+  - 10 random alerts from the week through the 5-second test;
+  - the count of "(לא ממופה)" values, which must go down;
+  - repeated messages per event, which must be 0;
+  - the owner's comments on the format.
+  Fixes go into the catalog and the formats. Log the results in `PRODUCTION-STATUS.md`.
 - **Gate:** report and wait.
 - Details: `guides/2026-11-29/llm-guides/UX-FIXES.md` §B (B-SIM, B0–B5); `guides/2026-11-29/llm-guides/metric-catalog.draft.yaml`.
 
 ## Stage 8: Jira (audit → comment-only → poller → context)
 **Goal:** the poller live from day one (no shadow), writing comments only, with context continuity per investigation.
+- **8.0 Fix the "read-only" conflict first.** Today the instructions say "read-only", so the model may refuse when asked
+  to comment on a Jira ticket. Find every such rule: `SOUL.md`, skills (e.g. "you are read-only"), and system prompts.
+  Change it to one precise rule, everywhere:
+  > Read-only on production systems. The ONLY writes allowed: a Jira comment via `noc.py jira-comment`, and creating a
+  > Jira ticket via `noc.py jira-create` after showing a preview and getting an explicit "yes". Never change status,
+  > assignee or fields.
+  Also check the approvals deny list. Jira writes must go through the dedicated script, never through `curl -X POST`
+  (which stays denied), and the script name must not match any deny glob. Test both ways: "תגיב על NOC-123 שבדקנו
+  ונמצא X" must post one comment; "תסגור את NOC-123" must be refused with an explanation.
 - **Before = the audit:**
   - fill the 18-capability table for the existing Jira skill and tools;
   - list the conflicts (for example, a transition call);
