@@ -25,6 +25,8 @@ Read this file first. It says what to read, in what order, and what to do for ea
 8. Report to the owner (Nir) in Hebrew, bottom line first. Files for agents stay in English.
 
 ## 3. Read in this order
+> **Production work: execute `2026-11-30/MASTER-PLAN.md`, stage by stage, with the owner's approval between stages.** The rows below are the detailed specs it points to.
+
 | # | File | Why |
 |---|---|---|
 | 1 | `README.md` (repo root) | layout, install, what is still TBD |
