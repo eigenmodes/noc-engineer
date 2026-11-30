@@ -13,6 +13,46 @@ Before writing code, verify every Hermes fact below on the deployed version.
 
 ---
 
+## 0. FIRST TASK: audit the existing Jira skill, then talk to the owner (before any code)
+
+A Jira skill and Jira tooling already exist in the owner's environment, e.g. `skills/jira-ticket/` and the create-ticket
+code the owner added. Do not rebuild them. Check what they already do, against the list below.
+
+1. Read the existing Jira skill(s) and every script or tool they call. Record each capability with its file and function.
+2. Fill this table in `JIRA-SKILL-AUDIT.md` (next to the code). Status: ✅ exists / ⚠ partial / ❌ missing:
+
+| # | Capability needed | Status | Where (file:function) | Gap / note |
+|---|---|---|---|---|
+| 1 | Search tickets (JQL, project, updated since) | | | |
+| 2 | Get a ticket: summary, description, comments, reporter, status | | | |
+| 3 | Add a comment (public) | | | |
+| 4 | Add an internal / restricted comment (if Jira supports it) | | | |
+| 5 | Create a ticket with preview + explicit confirm | | | |
+| 6 | Team / custom field on create (department routing) | | | |
+| 7 | Set/get issue property `noc.context` (§2) | | | |
+| 8 | Labels on create (`INV-…`, `noc-skip` honored) | | | |
+| 9 | NO transition / assign / edit / delete exposed (§1) | | | |
+| 10 | Write allowlist enforced in the HTTP client | | | |
+| 11 | Skip the bot's own comments | | | |
+| 12 | Idempotency (no duplicate comment) | | | |
+| 13 | Errors: 401/403/404/429/5xx handled, retries, no partial writes | | | |
+| 14 | Secrets/redaction in comments and logs | | | |
+| 15 | Tenant check (customer of the ticket vs context record) | | | |
+| 16 | Hebrew comment format (נצפה/השערה/המלצה) | | | |
+| 17 | Skill text: when to use, and when NOT to (no status change, ask before create) | | | |
+| 18 | Tests that exist today for the above | | | |
+
+3. **Stop and talk to the owner.** Send a short Hebrew summary, bottom line first:
+   - what already exists;
+   - what is missing, and what you propose for each gap;
+   - anything in the existing skill that conflicts with this guide (for example, a transition call);
+   - questions: the Jira version (issue properties? restricted comments?), the bot user's permissions, the project keys,
+     and the team field id.
+   Make no changes until the owner has answered and approved the adjustments.
+4. Only then run §1–§3, reusing the existing code wherever it fits.
+
+---
+
 ## 1. Comment-only: enforce it in code, not in the prompt
 
 A skill instruction is a request, not a limit. Enforce in three layers:
@@ -168,6 +208,7 @@ Never inject one customer's record into another customer's run.
 ---
 
 ## 5. Done when
+- §0 audit done and adjustments approved by the owner.
 - All tests in §4 pass. The Jira permission test shows 403 on transition.
 - The poller is live with comment-only behavior, and is idempotent across restarts.
 - 3 real tickets were handled with context: one created from chat, one customer-created with an `INV-…`, and one followed
