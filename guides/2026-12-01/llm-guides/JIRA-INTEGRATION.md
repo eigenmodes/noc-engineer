@@ -42,6 +42,18 @@ code the owner added. Do not rebuild them. Check what they already do, against t
 | 17 | Skill text: when to use, and when NOT to (no status change, ask before create) | | | |
 | 18 | Tests that exist today for the above | | | |
 
+2b. **Owner's must-have scenarios (01/12).** For each scenario, confirm that the existing skill and code can do it
+   end to end, or list exactly what is missing:
+
+| # | Scenario | Must do | Status / gap |
+|---|---|---|---|
+| A | **Create a ticket from an investigation's output** | Title, description = the findings with the path line and evidence; links the `INV-…` record (§2); team field = the right team; preview → explicit "yes" → create | |
+| B | **Create a plain ticket the customer asked for** (no investigation) | Collect the missing fields by asking (title, description, team, priority as the project needs); preview → "yes" → create; no invented details | |
+| C | **Read the Meteor team's tickets, like the poller** | JQL for the Meteor team (team field / project / component: ask the owner which); list open ones; read summary, description, comments | |
+| D | **Comment on them** | `jira-comment` on a Meteor ticket, with the path line and evidence, idempotent; nothing else changes on the ticket | |
+
+   Then put A–D into the report for the owner.
+
 3. **Stop and talk to the owner.** Send a short Hebrew summary, bottom line first:
    - what already exists;
    - what is missing, and what you propose for each gap;
@@ -185,6 +197,18 @@ Never inject one customer's record into another customer's run.
 - Ticket created by Rafiki from chat → the property is set, the record exists, `inv_id` matches, the label is present.
 - Customer-created ticket that contains `INV-…` → linked on the first poll.
 
+### 4.4b Owner's end-to-end acceptance (Meteor team)
+On the real Jira, after the owner approves (or on the TEST project if one mirrors the Meteor setup):
+1. **Create from an investigation** (scenario A): a chat investigation → "תפתח משימה לצוות מטאור" → preview → "כן". The
+   ticket exists with the findings, the path line, the `INV-…` label and the `noc.context` property, and the team field = Meteor.
+2. **Create a plain request** (scenario B): "תפתח משימה לצוות מטאור: <customer request>". The bot asks for any missing
+   field, shows a preview, creates on "כן", and invents nothing.
+3. **The poller pulls ALL open Meteor tickets** (scenario C). Its JQL returns the same set as the Jira UI filter for the
+   Meteor team (compare counts and keys). Nothing is missed, and closed or `noc-skip` tickets are excluded.
+4. **The poller investigates and comments on an open ticket** (scenario D). For an open Meteor ticket: one investigation
+   run, then ONE comment with the path line + evidence. A second poll adds nothing. The ticket status, assignee and fields are unchanged.
+5. Report the keys used, and screenshots or links of the comments, to the owner.
+
 ### 4.5 Context continuity
 - Create an investigation in a DM → force compression (long conversation, or the compression command) → poller resume
   with the stored session id lands on the compressed tip (verify `resolve_resume_session_id`).
@@ -209,7 +233,8 @@ Never inject one customer's record into another customer's run.
 ---
 
 ## 5. Done when
-- §0 audit done and adjustments approved by the owner.
+- §0 audit done (including scenarios A–D) and adjustments approved by the owner.
+- §4.4b acceptance passed on the Meteor team's tickets.
 - All tests in §4 pass. The Jira permission test shows 403 on transition.
 - The poller is live with comment-only behavior, and is idempotent across restarts.
 - 3 real tickets were handled with context: one created from chat, one customer-created with an `INV-…`, and one followed

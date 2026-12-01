@@ -106,6 +106,11 @@ Details: `llm-guides/PATH-IN-ANSWERS.md`, `../2026-11-29/llm-guides/UX-FIXES.md`
 ## 4. Jira: comments allowed, everything else blocked
 **Before:**
 - Audit the existing Jira skill and code (the 18-capability table).
+- Check that the skill covers the owner's 4 scenarios (JIRA-INTEGRATION §0 step 2b):
+  - A: create a ticket from an investigation's output;
+  - B: create a plain ticket the customer asked for;
+  - C: read the Meteor team's tickets, like the poller;
+  - D: comment on them.
 - Find every "read-only" rule (SOUL, skills such as `customer-question`, prompts).
 - Note the deny-list globs that could block the write.
 - Note that `NOC_JIRA_ALLOW_COMMENT` is `false` by default, which blocks every comment.
@@ -140,6 +145,10 @@ Details: `llm-guides/JIRA-INTEGRATION.md` §0–§1.
 - the bot's own update → nothing;
 - two runs at once → still one comment;
 - Jira 500 → no partial write.
+- **Acceptance on the Meteor team (§4.4b):**
+  - the poller pulls ALL open Meteor tickets, the same set as the Jira filter;
+  - it investigates an open ticket and posts exactly one comment, with the path line;
+  - the ticket is otherwise unchanged.
 Details: `llm-guides/JIRA-INTEGRATION.md` §3–§4.
 
 ## 6. Session number in Jira: continue from the same place
