@@ -25,7 +25,7 @@ Read this file first. It says what to read, in what order, and what to do for ea
 8. Report to the owner (Nir) in Hebrew, bottom line first. Files for agents stay in English.
 
 ## 3. Read in this order
-> **Production work: execute `2026-11-30/MASTER-PLAN.md`: the owner's 6 items, one at a time, before/after + approval between items.** The rows below are the detailed specs it points to.
+> **Production work: execute `2026-12-01/MASTER-PLAN.md`: the owner's 6 items, one at a time, before/after + approval between items.** The rows below are the detailed specs it points to.
 
 | # | File | Why |
 |---|---|---|
@@ -44,7 +44,7 @@ If `guides/hermes-agent/` is empty: `git submodule update --init --depth 1`.
 ## 4. What to do, by task
 | Task | Read | Do |
 |---|---|---|
-| **Jira: comment-only poller + context continuity** | `2026-11-30/llm-guides/JIRA-INTEGRATION.md` | enforce comment-only in code + Jira permissions; context record per INV linked via issue property; new run injects context; tests §4 |
+| **Jira: comment-only poller + context continuity** | `2026-12-01/llm-guides/JIRA-INTEGRATION.md` | enforce comment-only in code + Jira permissions; context record per INV linked via issue property; new run injects context; tests §4 |
 | **Bad UX: /discard after restart, messages not to the point, slow** | `2026-11-29/llm-guides/UX-FIXES.md` | A: graceful restart + drain; B: rewrite anomaly/summary/daily messages (code decides severity, 4 questions first); C: what the upgrade does and does not fix |
 | **Sessions mix? Stable under many users?** | `SESSION-ISOLATION-AND-LOAD.md` | apply the 4 settings, ask the 3 owner decisions, run tests I-1..I-5 and L-1..L-4 |
 | **Upgrade Hermes, keep all settings** | `UPGRADE-TO-LATEST.md` | `deploy/upgrade_settings.py snapshot/check/apply`, `diff-defaults` old vs new, `hermes config check/migrate`, test namespace first |

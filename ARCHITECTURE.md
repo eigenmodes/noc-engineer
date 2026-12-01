@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **System** | Rafiki, the NOC agent (repo `noc-engineer`, Hermes profile) |
-| **Status** | Pilot in production use; hardening in progress (`guides/2026-11-30/MASTER-PLAN.md`) |
+| **Status** | Pilot in production use; hardening in progress (`guides/2026-12-01/MASTER-PLAN.md`) |
 | **Runtime** | Hermes Agent v0.22.5 (Nous Research); target v0.23.5 |
 | **Owner** | Nir Alon, NOC |
 | **Last reviewed** | 2026-11-30 |
@@ -301,7 +301,7 @@ noc-engineer/
 
 ## 12. Roadmap
 
-The current plan is `guides/2026-11-30/MASTER-PLAN.md`:
+The current plan is `guides/2026-12-01/MASTER-PLAN.md`:
 1. Fewer model calls and visible progress.
 2. Liveness alerts.
 3. Report structure.

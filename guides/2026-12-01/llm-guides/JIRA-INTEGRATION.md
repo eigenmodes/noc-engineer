@@ -59,13 +59,14 @@ A skill instruction is a request, not a limit. Enforce in three layers:
 
 | Layer | Rule |
 |---|---|
-| Tool surface | The Jira tool Rafiki can call exposes `jira-comment`, `jira-get` and `jira-search`, plus the existing `jira-create` with confirmation. No transition, assign, edit, link or delete command exists in the tool. Any such code path that exists today is removed or put behind a flag that stays off |
-| Switches | `NOC_JIRA_ALLOW_CLOSE=false` and `NOC_JIRA_ALLOW_ROUTE=false` stay false. Plus a hard allowlist in code: the only write endpoints are `POST /rest/api/2/issue/{key}/comment` and `POST /rest/api/2/issue` (create), plus the context property in §2 |
+| Tool surface | The Jira tool Rafiki can call exposes `jira-comment`, `jira-get` and `jira-search`, plus ticket creation with confirmation (the owner's existing create code in the work repo; in this repo `noc.py` has `jira-get`, `jira-search`, `jira-comment` only, so `jira-create` must be ADDED here if needed). No transition, assign, edit, link or delete command exists in the tool. Any such code path that exists today is removed or put behind a flag that stays off |
+| Switches | `NOC_JIRA_ALLOW_COMMENT=true` (it is `false` by default in `noc.yaml`, which blocks every comment). `NOC_JIRA_ALLOW_CLOSE=false` and `NOC_JIRA_ALLOW_ROUTE=false` stay false (if they exist). Plus a hard allowlist in code: the only write endpoints are `POST /rest/api/2/issue/{key}/comment` and `POST /rest/api/2/issue` (create), plus the context property in §2 |
 | Jira account | The bot's Jira user gets "Add comments" and "Browse projects" (plus "Create issues" where creation is used). It does NOT get "Transition", "Edit" or "Assign". Ask the Jira admin. Then even a bug cannot change status |
 
 Comment content (Hebrew, short, evidence first):
 ```
 🔎 Rafiki · INV-2026-1130-07
+מסלול: <path line, see PATH-IN-ANSWERS.md>
 נצפה: <fact + evidence link>
 השערה: <if any, labelled>
 המלצה: <next step, who>
@@ -136,7 +137,7 @@ So a session id alone is a fragile pointer. Store a **context record**, and trea
    session.
 
 **A person opens a new chat about the ticket** ("תמשיך את NOC-123" or "INV-…"):
-- The skill tells Rafiki to run `noc.py jira-context NOC-123` (or `inv-get INV-…`). It returns the record plus new comments.
+- The skill tells Rafiki to run `noc.py jira-context NOC-123` (a NEW command to add; it does not exist yet). It returns the record plus new comments.
   Rafiki says in one line what is already known, then continues.
 
 **Tenant isolation:** load a record only if its `tenant` matches the ticket's customer (or the asker is internal staff).

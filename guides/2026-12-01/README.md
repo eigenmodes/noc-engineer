@@ -1,12 +1,24 @@
-# 01/12/2026
+# 01/12/2026: הוראות ל-LLM (מאוחד)
 
 ```
 2026-12-01/
-└── llm-guides/
-    ├── EVALS-FROM-SESSIONS.md   בניית שאלות eval מסשנים אמיתיים (פרטי + ערוץ) דרך hermes sessions export
-    └── PATH-IN-ANSWERS.md       כל תשובה מתחילה בשורת מסלול: ספקית → Keysight → שרת/ממשק/פורט → חוק → דבק → Kafka, עם סטטוס לכל הופ
+├── MASTER-PLAN.md                ★ לביצוע: 7 סעיפים (0–6) לפי סדר, לפני/אחרי ואישור שלך בכל סעיף
+└── llm-guides/                   פירוט לכל סעיף
+    ├── EVALS-FROM-SESSIONS.md    סעיף 0: שאלות eval מסשנים אמיתיים, לפחות 2 לכל skill
+    ├── FEWER-LLM-ROUNDS.md       סעיף 1: פחות הופים למודל, כלי investigate, קריאות מקבילות
+    ├── PATH-IN-ANSWERS.md        סעיף 3: שורת מסלול בכל תשובה, לפני Keysight ← צוות אופאל
+    └── JIRA-INTEGRATION.md       סעיפים 4–6: תגובות בלבד, poller, המשכיות הקשר (INV + מספר סשן)
 ```
 
-להעביר ל-LLM: "קרא את `guides/2026-12-01/llm-guides/EVALS-FROM-SESSIONS.md`, בנה 15–30 מקרים, הרץ baseline ודווח."
+להעביר ל-LLM: "קרא את `guides/2026-12-01/MASTER-PLAN.md`, בצע סעיף 0 בלבד, דווח וחכה לאישור."
 
-להעביר ל-LLM: "קרא את `guides/2026-12-01/llm-guides/PATH-IN-ANSWERS.md`, בצע שלב 0 (אישור המסלול מולי) לפני שינוי."
+## מה תוקן בבדיקה לפני האיחוד
+- **נוסף סעיף 0 (evals).** בלי evals אמיתיים, ה"אחרי" של כל סעיף לא מוכיח כלום.
+- **סדר: "תגובות בלבד" לפני ה-poller.** poller חי לא ירוץ לפני שהאכיפה קיימת.
+- **`NOC_JIRA_ALLOW_COMMENT` ברירת מחדל `false`.** זה חוסם כל תגובה; נוסף להוראות להפעיל.
+- **פקודות שלא קיימות עדיין** (`investigate`, `jira-context`, `jira-create` בריפו הזה) סומנו "להוסיף", לא "קיים".
+- **ההתראות כבר קיימות** ב-`deploy/monitoring.yaml`, אבל ה-endpoint של OTLP עדיין placeholder. בלעדיו לא מגיעים מדדים ואף התראה לא יורה. סעיף 2 בודק את זה.
+- **שורת המסלול** נוספה גם לתגובות Jira ולכלי investigate.
+
+## מאתמול (30/11), נשאר שם
+`guides/2026-11-30/`: מסמכי הארכיטקטורה (העותקים; המקור בשורש: `ARCHITECTURE.md`, `ARCHITECTURE-LITE.md`).

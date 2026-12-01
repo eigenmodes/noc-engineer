@@ -21,7 +21,7 @@ Write the table to `PRODUCTION-STATUS.md`. The fix depends on which class domina
 
 | Class | Fix |
 |---|---|
-| Exploration: the model "looks around" query by query | **Composite tool** `noc.py investigate --server A [--interface eth2] [--port 3] [--since 10:00]`: in ONE call it runs the standard checks for the 7 catalog metrics, compares them with last week, and returns a compact verdict (what is abnormal, where, since when, with evidence links). The model gets the picture in one hop |
+| Exploration: the model "looks around" query by query | **Composite tool** `noc.py investigate --server A [--interface eth2] [--port 3] [--since 10:00]`: in ONE call it runs the standard checks for the 7 catalog metrics, compares them with last week, and returns a compact verdict: one status per hop, in path order (see `PATH-IN-ANSWERS.md`), plus what is abnormal, where, since when, and evidence links. It is a NEW command; it does not exist in `noc.py` yet. The model gets the picture in one hop |
 | Sequential-but-independent | Skill text: "Plan first. Issue all independent queries in ONE reply, as parallel tool calls. Do not wait for one result to ask for another unless it depends on it." Hermes runs read-only tool calls from one reply concurrently; `agent.parallel_tool_call_guidance` (default true) must stay on |
 | Large outputs | Tools return aggregates, not raw series: top-N rows, the deviation vs baseline, a short verdict, and a link to the full graph. Hard cap on output size; truncated output says so and gives the next filter to use |
 | Error retries | Tools return clear errors with a hint (`"no data for label interface=eth9; known interfaces: eth0..eth3"`), so the next hop is right the first time |
