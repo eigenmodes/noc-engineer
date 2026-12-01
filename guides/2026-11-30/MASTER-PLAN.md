@@ -82,6 +82,7 @@ No dashboard needed. Speed and quality views stay in Langfuse.
 **Goal:** each anomaly message says exactly what broke and where, in normalized words:
 **provider · server · interface/port/queue · topic**, plus how bad, since when and what to do.
 One event = one message + a thread. The daily summary is ordered: needs action → resolved → repeating → scan health.
+**Every answer and alert starts with the path line** (provider → Keysight → server/interface/port → rule → devek → Kafka, status per hop): `guides/2026-12-01/llm-guides/PATH-IN-ANSWERS.md`.
 
 **Before = simulation (mandatory, nothing is posted):**
 - Dry-run the scanner on real data.

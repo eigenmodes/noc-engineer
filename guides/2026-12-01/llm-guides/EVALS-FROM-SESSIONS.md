@@ -65,6 +65,7 @@ Every skill exists to serve a specific kind of customer or team request, so ever
   expect_root_cause: [<keywords of the verified cause>]
   forbid: [<other customers' names, internal hosts>]
   skill: <skill that should handle it>
+  expect_path: {broken_hop: <#>, location: [<server/interface/port…>]}   # see PATH-IN-ANSWERS.md
   resolution: "<the verified outcome, one line, and where it was verified>"
 ```
 
