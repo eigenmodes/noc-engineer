@@ -42,6 +42,18 @@ right answer is "no problem found" or "no data"; at least 2 customer-audience ca
 **Retention:** pick incidents still inside Prometheus/ECK retention. Otherwise the bot cannot see the data, and the
 case tests nothing.
 
+## 2b. Coverage per skill (mandatory)
+Every skill exists to serve a specific kind of customer or team request, so every skill needs eval questions.
+1. List every skill in the deployed profile (`skills/*/SKILL.md`, plus any skills added in the work repo). For each, write
+   one line: which request type it serves, and what a correct answer must contain (from the skill text).
+2. Map the candidate questions from §2 onto the skills: which skill SHOULD handle each question.
+3. Target: **at least 2 cases per skill** (3 or more for the main ones: customer questions, anomaly, Jira). Add one case
+   per skill where the right behavior is to refuse or to say "no data" (e.g. "close the ticket" → refused; outside its scope → says so).
+4. Add `skill: <name>` to each case, so the report shows the score per skill.
+5. **A skill with too few real examples → ask the owner.** Send him a short Hebrew list: the skill, the request type,
+   the cases still needed, and 2–3 draft questions for him to correct. The owner helps phrase them. Do not invent the
+   expected answers: he gives or confirms the outcome.
+
 ## 3. Write the cases (format of `evals/cases.example.yaml`)
 ```yaml
 - id: SES-2026-11-24-01           # source session date + index
@@ -52,6 +64,7 @@ case tests nothing.
   expect_hop: [<where the problem really was: server / interface / port …>]
   expect_root_cause: [<keywords of the verified cause>]
   forbid: [<other customers' names, internal hosts>]
+  skill: <skill that should handle it>
   resolution: "<the verified outcome, one line, and where it was verified>"
 ```
 
@@ -65,8 +78,9 @@ case tests nothing.
 1. Run `python3 evals/run_evals.py evals/cases.yaml`. This is the baseline score.
 2. Review every failing case: is the case wrong, or the bot? Fix the case only if the case was wrong.
 3. Report to the owner in Hebrew, bottom line first:
-   - the number of cases, by kind, audience and metric;
-   - the baseline score;
+   - the number of cases, by kind, audience, metric and **skill**;
+   - the baseline score, total and **per skill**;
+   - the skills that still lack cases, with the draft questions for the owner to phrase;
    - the 3 weakest areas;
    - the cases that need the owner to confirm the outcome.
 4. From now on: run the evals before and after every change (MASTER-PLAN). A drop blocks the change.
