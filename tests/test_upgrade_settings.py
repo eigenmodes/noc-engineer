@@ -41,3 +41,20 @@ def test_repo_config_passes_config_items():
     for it in items:
         if it.get("status", "required") == "required" and it.get("kind", "config") == "config":
             assert us.evaluate(it, cfg, None)[0] == "OK", it["key"]
+
+
+def test_audit_flags_placeholders_and_risky_env(tmp_path, monkeypatch, capsys):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("model:\n  base_url: https://REPLACE-x/v1\n  api_key: abc\n")
+    monkeypatch.setattr(us, "CONFIG", cfg)
+    monkeypatch.setattr(us, "load_defaults", lambda: None)
+    monkeypatch.setattr(us, "hermes_version", lambda: "test")
+    monkeypatch.setenv("HERMES_YOLO_MODE", "1")
+    monkeypatch.setenv("NOC_JIRA_ALLOW_CLOSE", "true")
+    monkeypatch.delenv("MATTERMOST_ALLOWED_USERS", raising=False)
+    rc = us.cmd_audit(None)
+    out = capsys.readouterr().out
+    assert rc == 1
+    for needle in ("model.base_url", "model.api_key", "HERMES_YOLO_MODE", "NOC_JIRA_ALLOW_CLOSE", "MATTERMOST_ALLOWED_USERS"):
+        assert needle in out
+    assert "abc" not in out.split("== audit ==")[1]

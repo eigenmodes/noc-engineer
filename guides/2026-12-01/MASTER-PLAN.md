@@ -9,6 +9,7 @@
 4. Send the owner a short Hebrew report: bottom line first, a before/after table, risks.
 5. **Wait for the owner's approval** before the next item.
 
+Before and after every item, run `upgrade_settings.py audit` (`guides/2026-12-02/llm-guides/CONFIG-ENV-AUDIT.md`).
 Log every item in `PRODUCTION-STATUS.md`. Verify every Hermes key on the deployed version (`hermes --version`,
 `hermes config check`); never invent keys or commands. Never change `group_sessions_per_user: false`.
 

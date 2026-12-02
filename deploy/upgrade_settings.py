@@ -6,6 +6,8 @@
                                             installed Hermes defaults; exit 1 on a required failure
   upgrade_settings.py apply [--recommended] set missing/mismatched values with `hermes config set`
                                             (Hermes validates each key); owner_decision items are never applied
+  upgrade_settings.py audit                 check + placeholders, required env (distribution.yaml), risky values,
+                                            secrets in config.yaml; exit 1 on any FAIL
   upgrade_settings.py diff-defaults OLD.json NEW.json
                                             list config keys added/removed between two Hermes versions
                                             (dump with: python3 -c "import json,hermes_cli.config_defaults as c;
@@ -167,6 +169,62 @@ def cmd_snapshot(args):
     return 0
 
 
+PLACEHOLDER_MARKERS = ("REPLACE", "TBD", "change-me", "changeme", "example.com")
+SECRET_WORDS = ("token", "secret", "password", "api_key", "apikey")
+
+
+def _walk(d, prefix=""):
+    for k, v in (d or {}).items():
+        kk = f"{prefix}{k}"
+        if isinstance(v, dict):
+            yield from _walk(v, kk + ".")
+        else:
+            yield kk, v
+
+
+def cmd_audit(args):
+    rc = cmd_check(args)
+    fails = 0
+    cfg = yaml.safe_load(CONFIG.read_text()) if CONFIG.exists() else {}
+    print("\n== audit ==")
+
+    def out(state, key, msg):
+        nonlocal fails
+        if state == "FAIL":
+            fails += 1
+        print(f"{state:6} {key:58} {msg}")
+
+    for k, v in _walk(cfg):
+        if isinstance(v, str) and any(m.lower() in v.lower() for m in PLACEHOLDER_MARKERS):
+            out("FAIL", k, "placeholder value, not configured")
+        last = k.rsplit(".", 1)[-1].lower()
+        if isinstance(v, str) and v and any(w in last for w in SECRET_WORDS) and not last.endswith("_env"):
+            out("FAIL", k, "literal secret in config.yaml: move it to an env var / k8s Secret")
+    dist = HERE.parent / "distribution.yaml"
+    if dist.exists():
+        for e in (yaml.safe_load(dist.read_text()) or {}).get("env_requires", []):
+            name, req = e.get("name"), e.get("required", False)
+            if not os.environ.get(name):
+                out("FAIL" if req else "INFO", name, "required env not set" if req else "optional env not set")
+    env = os.environ
+    if env.get("HERMES_YOLO_MODE"):
+        out("FAIL", "HERMES_YOLO_MODE", "set: approvals are bypassed")
+    au = env.get("MATTERMOST_ALLOWED_USERS", "")
+    if au.strip() in ("", "*"):
+        out("FAIL", "MATTERMOST_ALLOWED_USERS", "empty or '*': anyone can talk to the bot")
+    if env.get("HERMES_LANGFUSE_CAPTURE", "sanitized") not in ("sanitized", "metadata", "off", ""):
+        out("WARN", "HERMES_LANGFUSE_CAPTURE", "not 'sanitized': raw payloads may reach traces")
+    if env.get("NOC_JIRA_ALLOW_COMMENT", "false").lower() != "true":
+        out("WARN", "NOC_JIRA_ALLOW_COMMENT", "false: every Jira comment is blocked")
+    for sw in ("NOC_JIRA_ALLOW_CLOSE", "NOC_JIRA_ALLOW_ROUTE"):
+        if env.get(sw, "false").lower() == "true":
+            out("FAIL", sw, "true: Jira must stay comment-only")
+    if env.get("API_SERVER_ENABLED", "").lower() == "true":
+        out("WARN", "API_SERVER_ENABLED", "true: an HTTP API exposes all sessions; only if approved, cluster-internal")
+    print(f"\naudit failures: {fails}")
+    return 1 if (fails or rc) else 0
+
+
 def cmd_diff(args):
     a, b = json.loads(Path(args.old).read_text()), json.loads(Path(args.new).read_text())
     fa, fb = flat(a), flat(b)
@@ -188,11 +246,12 @@ def main():
     a = sub.add_parser("apply")
     a.add_argument("--recommended", action="store_true")
     sub.add_parser("snapshot")
+    sub.add_parser("audit")
     d = sub.add_parser("diff-defaults")
     d.add_argument("old")
     d.add_argument("new")
     args = p.parse_args()
-    return {"check": cmd_check, "apply": cmd_apply, "snapshot": cmd_snapshot, "diff-defaults": cmd_diff}[args.cmd](args)
+    return {"check": cmd_check, "apply": cmd_apply, "snapshot": cmd_snapshot, "audit": cmd_audit, "diff-defaults": cmd_diff}[args.cmd](args)
 
 
 if __name__ == "__main__":
