@@ -8,6 +8,9 @@
     └── CODE-REVIEW.md        קוד ריוויו לכל רכיב במערכת: קונפיג, דיפלוי, SOUL, skills, כלים, cron, ניטור, evals
 ```
 
+עודכן היום גם: `guides/UPGRADE-TO-LATEST.md`, שדרוג 22.5 → 23.6 (מתוכנן, לא בוצע). כולל מה משתנה, גיבוי, staging על עותק של state.db, בדיקות, פרודקשיין ו-rollback.
+`deploy/hermes-image.env` מצביע עכשיו על v0.23.6 כיעד.
+
 סדר מומלץ:
 1. AGENT-PROTECTION, החל מ-P1 (חסימת פקודות slash ללא-צוות), כי זה הפער הכי גדול.
 2. PERFORMANCE-TEST, PT-1..PT-3, כדי לקבל baseline לפני סעיף 1 ב-MASTER-PLAN.

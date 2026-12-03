@@ -25,7 +25,7 @@ Write the table to `PRODUCTION-STATUS.md`. The fix depends on which class domina
 | Sequential-but-independent | Skill text: "Plan first. Issue all independent queries in ONE reply, as parallel tool calls. Do not wait for one result to ask for another unless it depends on it." Hermes runs read-only tool calls from one reply concurrently; `agent.parallel_tool_call_guidance` (default true) must stay on |
 | Large outputs | Tools return aggregates, not raw series: top-N rows, the deviation vs baseline, a short verdict, and a link to the full graph. Hard cap on output size; truncated output says so and gives the next filter to use |
 | Error retries | Tools return clear errors with a hint (`"no data for label interface=eth9; known interfaces: eth0..eth3"`), so the next hop is right the first time |
-| Wrong first step | Skills per question type name the first batch of checks. Raise `skills.index_desc_limit` to 200 after the upgrade (v0.23.5), so the model picks the right skill |
+| Wrong first step | Skills per question type name the first batch of checks. Raise `skills.index_desc_limit` to 200 after the upgrade (v0.23.6, `UPGRADE-TO-LATEST.md`), so the model picks the right skill |
 | Auxiliary calls on the same overloaded model | `auxiliary.title_generation.enabled: false` (titles are not needed on Mattermost). Measure `auxiliary.background_review`, and turn it off if it costs a call per turn with no value. Route the auxiliaries you keep (compression) to a smaller/faster model if one exists (`auxiliary.<task>.model` / `provider`) |
 | Runaway turns | Set `agent.max_turns` (default unset) to a sane cap, e.g. 12. When it hits the cap, the model answers with what it has and says what is still unchecked. Pick the number from the measurement in §1 |
 

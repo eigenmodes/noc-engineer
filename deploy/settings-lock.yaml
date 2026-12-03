@@ -1,5 +1,5 @@
 # Settings we own. They must survive every Hermes upgrade.
-# Checked and applied by deploy/upgrade_settings.py. Keys verified to exist in Hermes v0.22.5 AND v0.23.5.
+# Checked and applied by deploy/upgrade_settings.py. Keys verified to exist in Hermes v0.22.5, v0.23.5 AND v0.23.6 (checked 2026-12-03).
 #
 # status:
 #   required        - must hold; `apply` sets it
