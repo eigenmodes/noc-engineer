@@ -7,7 +7,7 @@
 │   └── architecture.html     המקור לעריכה (פותחים בדפדפן; ייצוא מחדש = צילום מסך של ה-canvas)
 ├── RAFIKI-OVERVIEW.md        לבעלים ולצוות (עברית): ארכיטקטורה טכנית כולל Langfuse ו-Grafana, 4 כובעים, תהליך evals, מה נעשה, מה הלאה, החלטות וסיכונים
 └── llm-guides/               ל-LLM שמבצע ברפו של העבודה (אנגלית)
-    ├── AGENT-PROTECTION.md   הגנה מלקוחות ומ-Hermes עצמו: 6 בקרות ליבה (C1–C6), רובן קונפיג, עם בדיקה לכל אחת. אפשרויות כבדות ב-"Later"
+    ├── AGENT-PROTECTION.md   הגנה מלקוחות ומ-Hermes עצמו: 6 בקרות (C1–C6). לכל אחת: מה מגן, מה יכול להישבר, איך מזהים, rollback ועלות. שינוי אחד לכל ריסטרט
     ├── PERFORMANCE-TEST.md   בדיקת ביצועים: baseline מ-Langfuse בלי קוד חדש, ואז זמני כלים ומקביליות
     └── CODE-REVIEW.md        קוד ריוויו לכל רכיב: קונפיג, דיפלוי, SOUL, skills, כלים, cron, ניטור, evals. ריוויו בלבד, התוצר הוא קובץ ממצאים
 ```
@@ -18,7 +18,7 @@
 - `deploy/settings-lock.yaml`: הגדרות ההגנה.
 
 סדר מומלץ:
-1. AGENT-PROTECTION, החל מ-C1 (רק הצוות שולט בבוט), כי זה הפער הכי גדול.
+1. AGENT-PROTECTION לפי הסדר שבסוף המסמך: C4 (בדיקות קריאה בלבד, בלי סיכון), ואז C1.
 2. PERFORMANCE-TEST, שלב 1 (Langfuse), כדי לקבל baseline לפני סעיף 1 ב-MASTER-PLAN.
 3. CODE-REVIEW: ריוויו בלבד, בלי שינויי קוד.
 

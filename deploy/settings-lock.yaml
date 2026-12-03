@@ -99,7 +99,7 @@ settings:
   - key: agent.disabled_toolsets
     check: nonempty
     status: recommended
-    why: Drop file, code_execution, delegation, cronjob, browser, computer_use, kanban for chat and cron (C2).
+    why: Drop code_execution, delegation, cronjob, browser, computer_use, kanban (C2). NOT file - the Jira flow writes /tmp/inv.json.
   - key: platforms.mattermost.extra.group_allow_admin_from
     check: nonempty
     status: owner_decision
@@ -113,15 +113,15 @@ settings:
   - key: agent.max_turns
     check: nonempty
     status: recommended
-    why: Default null = unlimited iterations per turn. Calibrate ~2x p99 hops from Langfuse (start 30).
+    why: Default null = unlimited. Set to ~3x the max hops of successful turns (Langfuse, 30 days); too low truncates real work.
   - key: agent.budget_warning_ratio
-    value: 0.75
+    value: 0.8
     status: recommended
     why: One "wrap up now" notice at 75% of max_turns.
   - key: agent.run_budget_seconds
     check: nonempty
     status: recommended
-    why: Default null = no wall-clock cap per turn; gateway_timeout only fires when idle (start 600).
+    why: Default null = no cap; gateway_timeout only fires when idle. ~3x the max successful turn duration (Langfuse).
   - key: tool_loop_guardrails.non_interactive_hard_stop_enabled
     value: true
     status: required
