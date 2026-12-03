@@ -82,3 +82,5 @@ security:
   redact_secrets: true
   protected_instruction_files: true
 command_allowlist: []
+tool_loop_guardrails:
+  non_interactive_hard_stop_enabled: true

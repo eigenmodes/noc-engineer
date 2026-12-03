@@ -117,6 +117,24 @@ settings:
     status: owner_decision
     why: Same for DMs; scopes are independent (P1).
 
+  # ---- runaway loops (AGENT-PROTECTION.md P11) -----
+  - key: agent.max_turns
+    check: nonempty
+    status: recommended
+    why: Default null = unlimited iterations per turn. Calibrate ~2x p99 hops from Langfuse (start 30).
+  - key: agent.budget_warning_ratio
+    value: 0.75
+    status: recommended
+    why: One "wrap up now" notice at 75% of max_turns.
+  - key: agent.run_budget_seconds
+    check: nonempty
+    status: recommended
+    why: Default null = no wall-clock cap per turn; gateway_timeout only fires when idle (start 600).
+  - key: tool_loop_guardrails.non_interactive_hard_stop_enabled
+    value: true
+    status: required
+    why: Hard-stops repeated failing/no-progress tool calls on Mattermost and cron (default true; pinned).
+
   # ---- monitoring -----------------------------------------------------------
   - key: monitoring.gateway_health_export.enabled
     value: true
