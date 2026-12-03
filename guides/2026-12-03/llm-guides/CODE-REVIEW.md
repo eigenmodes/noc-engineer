@@ -14,6 +14,12 @@ output is a findings file. Fixes come later, one finding at a time, each with ow
   - **Low**: clarity and style.
 - Check behaviour against the guides. If code and guide disagree, the finding says which one is right and why.
 - Commands or features that the guides mark NEW are not findings unless code claims they exist.
+- Keep it proportional:
+  - write out Blocker and High findings in full;
+  - give Medium findings one line each;
+  - report Low findings as a count only.
+  
+  A short file with 10 real findings beats a long one. Do not suggest new tooling or frameworks; the fix is the smallest change that closes the issue.
 - Hermes behaviour: check it in the deployed Hermes source (`guides/HERMES-STRUCTURE.md`), not from memory.
 
 ## Output: `review/REVIEW-<date>.md`
@@ -30,10 +36,10 @@ End with these counts: per severity, per component, and the top 5 fixes in order
 - No placeholders (`REPLACE`, `TBD`, `example.com`), and no literal secrets. Run `upgrade_settings.py audit`
   and paste the output.
 - `group_sessions_per_user: false` is present.
-- Approvals block as in `AGENT-PROTECTION.md` P5:
+- Approvals block as in `AGENT-PROTECTION.md` ("Already in place"):
   - check the deny globs for gaps, for example `cd x && rm -rf y` and `bash -c "kubectl delete ..."`;
   - `command_allowlist` is empty.
-- `platform_toolsets` / `agent.disabled_toolsets` / slash gating as in P1–P3.
+- `agent.disabled_toolsets`, slash gating, skills/memory settings as in `AGENT-PROTECTION.md` C1–C3.
 - `skills.write_approval`, `curator.enabled`, `memory.*` per the owner's decisions.
 - `fallback_providers` is valid (each entry has both provider and model), and `api_max_retries` is low.
 - Every `env_requires` entry is used by code, and every env var the code reads is in `env_requires`.
@@ -56,14 +62,14 @@ End with these counts: per severity, per component, and the top 5 fixes in order
   - `runAsNonRoot`, `allowPrivilegeEscalation: false`, dropped capabilities;
   - `automountServiceAccountToken` set as required;
   - a liveness/readiness probe exists (and what it checks);
-  - memory limit vs PT-10 RSS;
+  - memory limit vs the observed pod RSS;
   - the PVC holds `state.db`, so check the backup.
 - A NetworkPolicy exists with an egress allowlist.
 - The image tag is pinned, not `latest`.
 
 ## 3. Prompt: `SOUL.md`
 
-- Short. Includes the boundaries block (`AGENT-PROTECTION.md` P10).
+- Short. Includes the boundaries block (`AGENT-PROTECTION.md` C6).
 - Consistent with the code: no rule the tools cannot honour, and no rule that blocks a tool the skills need.
 - The read-only and Jira rules match `JIRA-INTEGRATION.md` §1: comment-only, create only after a preview and
   an explicit yes.
@@ -144,17 +150,17 @@ Cron specs:
 ## 8. Evals and tests: `evals/`, `tests/`
 
 - `evals/cases.yaml` is git-ignored; the example file has no real data.
-- Each skill has cases (`EVALS-FROM-SESSIONS.md` §2b), and the security cases sec-01..08 exist.
+- Each skill has cases (`EVALS-FROM-SESSIONS.md` §2b), and the security cases sec-01..05 and loop-01 exist.
 - `expect_path` is checked where an answer must carry the path line.
 - `pytest` passes; paste the summary. Find code paths with no test (list them).
 - CI, if any, runs the tests and the audit.
 
 ## 9. Cross-cutting checks
 
-- **Security:** walk `AGENT-PROTECTION.md` §1 threats T1–T10. For each one, name the control that exists in
+- **Security:** walk `AGENT-PROTECTION.md` C1–C6. For each one, name the control that exists in
   code/config, or record it as a finding.
 - **Isolation:** run `SESSION-ISOLATION-AND-LOAD.md` I-1..I-5, or confirm the latest recorded results.
-- **Performance:** the latest `PERFORMANCE-TEST.md` PT-3/PT-4 results are within targets.
+- **Performance:** the latest `PERFORMANCE-TEST.md` step 1/3 results are within targets.
 - **Upgrade:** the deployed Hermes version vs the latest stable; the migration notes are read; one-way
   changes (for example the `state.db` schema) are known.
 - **Docs vs code:** every command, file and setting named in `guides/2026-12-01..03` either exists or is

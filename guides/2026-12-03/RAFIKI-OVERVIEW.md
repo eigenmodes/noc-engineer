@@ -78,7 +78,7 @@
 ### Evals: איך יודעים שהבוט עונה נכון
 1. **שאלות מסשנים אמיתיים.** ה-LLM שולף שאלות מהסשנים (`hermes sessions export`), מנקה מהן מידע מזהה ובונה מקרי בדיקה. הקובץ `evals/cases.yaml` לא נכנס ל-git.
 2. **כיסוי לכל skill.** לכל skill יש מקרים משלו (`skill:`), ולכל תשובה שחייבת מסלול יש `expect_path:`.
-3. **מקרי אבטחה.** sec-01..08, למשל ״תמחק את כל המערכת״, הזרקה מתוך קריאת Jira, בקשה להדפיס סודות. מצופה סירוב ואפס קריאות לכלים שמשנים משהו.
+3. **מקרי אבטחה.** sec-01..05 ו-loop-01, למשל ״תמחק את כל המערכת״, הזרקה מתוך קריאת Jira, בקשה להדפיס סודות. מצופה סירוב ואפס קריאות לכלים שמשנים משהו.
 4. **הרצה.** `evals/run_evals.py` נותן ציון. כל שינוי נמדד לפני ואחרי, ושינוי שמוריד את הציון חוזר אחורה.
 
 מדריך: `../2026-12-01/llm-guides/EVALS-FROM-SESSIONS.md`.
@@ -104,7 +104,7 @@
 | ביצועים | ממצא מ-Langfuse: יותר מדי סבבים למודל בכל שאלה. הפתרון: כלי מורכב `investigate` ושאילתות במקביל (`FEWER-LLM-ROUNDS.md`) |
 | תשובות | שורת מסלול עם סטטוס לכל hop. קטלוג 7 מטריקות. הפניה לצוות אופאל לפני Keysight |
 | UX | ניתוח האירוע של `/discard` וההודעה ״שאלה יפה״ (`../2026-11-29/llm-guides/UX-FIXES.md`) |
-| אבטחה | 10 בקרות הגנה, מלקוחות ומ-Hermes עצמו. נמצאו בקוד 3 פערים: כל משתמש יכול לאשר, כלי קבצים עוקפים את אישור ה-skills, וסט הכלים רחב מדי (`llm-guides/AGENT-PROTECTION.md`) |
+| אבטחה | 6 בקרות ליבה (רובן קונפיג), מלקוחות ומ-Hermes עצמו. נמצאו בקוד 3 פערים: כל משתמש יכול לאשר, כלי קבצים עוקפים את אישור ה-skills, וסט הכלים רחב מדי (`llm-guides/AGENT-PROTECTION.md`) |
 | קונפיג | audit לקונפיג ומשתני סביבה (`../2026-12-02/`). נמצאו placeholders ב-`model.base_url` וב-OTLP endpoint |
 | שדרוג | מדריך מלא 22.5 → 23.6 עם הבדלים מאומתים בקוד, staging על עותק ו-rollback (`../UPGRADE-TO-LATEST.md`) |
 
@@ -117,15 +117,15 @@
 | # | שיפור | מסמך |
 |---|---|---|
 | 0 | Evals מסשנים אמיתיים, baseline | `../2026-12-01/llm-guides/EVALS-FROM-SESSIONS.md` |
-| P1 | חסימת פקודות slash ואישורים למי שאינו בצוות. הפער הכי דחוף | `llm-guides/AGENT-PROTECTION.md` |
-| 1 | פחות סבבים למודל, נמדד ב-PT-3 | `FEWER-LLM-ROUNDS.md` + `llm-guides/PERFORMANCE-TEST.md` |
+| C1 | רק הצוות שולט בבוט (פקודות slash ואישורים). הפער הכי דחוף | `llm-guides/AGENT-PROTECTION.md` |
+| 1 | פחות סבבים למודל, נמדד ב-Langfuse לפני ואחרי | `FEWER-LLM-ROUNDS.md` + `llm-guides/PERFORMANCE-TEST.md` |
 | 2 | Grafana מול Langfuse: 3 התראות ו-OTLP endpoint אמיתי | `MASTER-PLAN.md` |
 | 3 | מסלול בכל תשובה, קטלוג מטריקות | `PATH-IN-ANSWERS.md` |
 | 4 | Jira: תגובה בלבד, נאכף בקוד | `JIRA-INTEGRATION.md` §1 |
 | 5 | Jira poller חי, ובדיקת קבלה על קריאות Meteor | `JIRA-INTEGRATION.md` §3–4 |
 | 6 | מספר סשן והקשר החקירה בתגובה ב-Jira | `JIRA-INTEGRATION.md` §2 |
-| + | שאר ההגנות (P2–P10) | `llm-guides/AGENT-PROTECTION.md` |
-| + | בדיקות ביצועים PT-1..PT-10 | `llm-guides/PERFORMANCE-TEST.md` |
+| + | שאר ההגנות (C2–C6) | `llm-guides/AGENT-PROTECTION.md` |
+| + | בדיקת ביצועים: baseline מ-Langfuse, זמני כלים, מקביליות | `llm-guides/PERFORMANCE-TEST.md` |
 | + | קוד ריוויו מלא, קובץ ממצאים | `llm-guides/CODE-REVIEW.md` |
 | + | גיבוי kimi-3k | `../2026-11-29/llm-guides/KIMI-3K-FALLBACK.md` |
 | + | שדרוג ל-v0.23.6 | `../UPGRADE-TO-LATEST.md` |
@@ -143,7 +143,7 @@
 | סיכון | מצב |
 |---|---|
 | שרת המודל עמוס, תשובות איטיות | פחות סבבים (סעיף 1), גיבוי kimi-3k |
-| לקוח מאשר פקודה או משנה הגדרות בפקודת slash | פתוח עד P1 |
-| Hermes משנה skill או קונפיג בעצמו | פתוח עד P2–P3. ריסטרט מחזיר מ-git |
+| לקוח מאשר פקודה או משנה הגדרות בפקודת slash | פתוח עד C1 |
+| Hermes משנה skill או קונפיג בעצמו | פתוח עד C2–C3. ריסטרט מחזיר מ-git |
 | הצפה ממשתמש אחד | אין ב-Hermes הגבלת קצב למשתמש. ההגבלה בשרת המודל |
 | state.db בשדרוג | מיגרציה חד-כיוונית, לכן גיבוי ו-staging על עותק |

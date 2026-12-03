@@ -67,23 +67,23 @@ settings:
   - key: skills.write_approval
     value: true
     status: recommended
-    why: Every skill_manage change is staged for /skills approve. Default false (P3).
+    why: Every skill_manage change is staged for /skills approve. Default false (C3).
   - key: skills.guard_agent_created
     value: true
     status: recommended
-    why: Security-scan skills the agent writes (P3).
+    why: Security-scan skills the agent writes (C3).
   - key: skills.ledger
     value: true
     status: required
-    why: Before/after hash of every skill change; enables hermes curator rollback (P3).
+    why: Before/after hash of every skill change; enables hermes curator rollback (C3).
   - key: curator.enabled
     value: false
     status: recommended
-    why: No background archiving/consolidation of skills. Default true (P3).
+    why: No background archiving/consolidation of skills. Default true (C3).
   - key: auxiliary.background_review.enabled
     value: false
     status: recommended
-    why: No background fork that writes skills/memory after turns. Default true (P3).
+    why: No background fork that writes skills/memory after turns. Default true (C3).
   - key: security.redact_secrets
     value: true
     status: required
@@ -91,33 +91,25 @@ settings:
   - key: security.protected_instruction_files
     value: true
     status: required
-    why: Writes to SOUL.md/AGENTS.md always need approval (P3).
+    why: Writes to SOUL.md/AGENTS.md always need approval (C3).
   - key: command_allowlist
     value: []
     status: required
-    why: Non-empty means someone ran /approve always (P5).
+    why: Non-empty means someone ran /approve always (C1/approvals).
   - key: agent.disabled_toolsets
     check: nonempty
     status: recommended
-    why: Global floor - no file writes, execute_code, delegation, cronjob, browser anywhere (P2).
-  - key: platform_toolsets.mattermost
-    check: nonempty
-    status: owner_decision
-    why: Default hermes-mattermost includes write_file, execute_code, skill_manage, cronjob (P2).
-  - key: platform_toolsets.cron
-    check: nonempty
-    status: owner_decision
-    why: Default hermes-cron is as wide as chat (P2).
+    why: Drop file, code_execution, delegation, cronjob, browser, computer_use, kanban for chat and cron (C2).
   - key: platforms.mattermost.extra.group_allow_admin_from
     check: nonempty
     status: owner_decision
-    why: Without it every channel user can /approve and run /skills, /memory (P1).
+    why: Without it every channel user can /approve and run /skills, /memory (C1).
   - key: platforms.mattermost.extra.allow_admin_from
     check: nonempty
     status: owner_decision
-    why: Same for DMs; scopes are independent (P1).
+    why: Same for DMs; scopes are independent (C1).
 
-  # ---- runaway loops (AGENT-PROTECTION.md P11) -----
+  # ---- runaway loops (AGENT-PROTECTION.md C5) -----
   - key: agent.max_turns
     check: nonempty
     status: recommended

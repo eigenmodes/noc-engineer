@@ -37,7 +37,7 @@ Files used here:
 | Config keys we use | — | — | **None removed.** Every key in our `config.yaml` and `settings-lock.yaml` exists in v0.23.6 (checked by script). The 39 removed keys are browser/voice/wecom/skills_hub, which we do not use |
 | Alert metrics | `hermes.gateway.up`, `hermes.platform.up`, `hermes.cron.*` | same names | The alerts in `deploy/monitoring.yaml` keep working. Added: `hermes.gateway.memory_pressure` and `hermes.gateway.previous_exit` (useful, see §2.1) |
 | Approvals | anyone allowed in the chat can answer, unless slash gating is on | `approvals.approvers` (default `["*"]`), `approvals.approvers_only` (default `false`) | Behaviour stays the same until configured. The slash gating from `2026-12-03/llm-guides/AGENT-PROTECTION.md` P1 still applies: under `["*"]`, a user without the `approve` command is refused (`gateway/approval_actor.py`) |
-| Self-protection keys (`skills.write_approval`, `curator.enabled`, `auxiliary.background_review.enabled`, `security.*`, `command_allowlist`, `agent.disabled_toolsets`, `platform_toolsets.*`, slash gating) | present | present | P1–P10 stay valid after the upgrade |
+| Self-protection keys (`skills.write_approval`, `curator.enabled`, `auxiliary.background_review.enabled`, `security.*`, `command_allowlist`, `agent.disabled_toolsets`, slash gating, `agent.max_turns`, `tool_loop_guardrails`) | present | present | AGENT-PROTECTION C1–C6 stay valid after the upgrade |
 | `agent.clarify_timeout` | 3600 | **90** s | **A behaviour change:** an unanswered clarify question now expires after 90 s |
 
 Rollback note: v0.22.5 records schema 32, and its code was not proven to refuse or safely open a schema-34
@@ -61,11 +61,11 @@ None of these keys exist in v0.22.5. Add them to `settings-lock.yaml` in the sam
 
 | Key | Default | Proposal | Why |
 |---|---|---|---|
-| `approvals.approvers` | `["*"]` | team-lead Mattermost user IDs | Only they answer approvals and clarify prompts. Complements slash gating (P1) |
+| `approvals.approvers` | `["*"]` | team-lead Mattermost user IDs | Only they answer approvals and clarify prompts. Complements slash gating (C1) |
 | `approvals.approvers_only` | `false` | `true` | The requester is never implicitly an approver. A customer cannot approve their own request; any admitted user can still **deny** |
 | `agent.clarify_timeout` | `90` | keep 90, or 300 for customer DMs | See §1 |
 | `skills.index_desc_limit` | `60` (60..1024) | `200` | Skill descriptions are cut to 60 chars in the index, so the model picks skills worse. Costs a few tokens per turn |
-| `compression.prepare_ahead` | `false` | `true` (after PERFORMANCE-TEST PT-7) | The next summary is written in the background, so there is no compaction pause in a user's turn. Adds one background LLM call |
+| `compression.prepare_ahead` | `false` | `true` (only if Langfuse shows compaction pauses) | The next summary is written in the background, so there is no compaction pause in a user's turn. Adds one background LLM call |
 | `MATTERMOST_BOT_USERS` (env) | empty | IDs of other bots in our channels | Marks them as bots, so `gateway.bot_loop_guard` (on, `max_hops: 4`) stops bot-to-bot loops |
 | `delegation.auto_resume` | `false` | keep `false` | It resumes child tasks unattended and spends tokens |
 | `runtime.malloc_arena_max` | `4` | keep | Lower gateway RAM |
@@ -80,7 +80,7 @@ server-side).
 1. `hermes --version` → record it.
 2. `python3 deploy/upgrade_settings.py snapshot` → copies config.yaml and the version into `$HERMES_HOME/backups/`.
 3. `python3 deploy/upgrade_settings.py check` and `audit` → 0 required failures. Fix those first. Save both outputs.
-4. Record the baseline: evals score, `PERFORMANCE-TEST.md` PT-3 (T-final, hops), `hermes cron list`.
+4. Record the baseline: evals score, `PERFORMANCE-TEST.md` step 1 (duration, hops), `hermes cron list`.
 5. **Backup** with the gateway scaled to 0, so nothing writes during the copy (`MIGRATION-v0.22.5-to-v0.23.3.md` §3):
    - a PVC snapshot, or a copy of the whole `HERMES_HOME`, covering `state.db` (plus `-wal`/`-shm`), `sessions/`,
      `data/`, `cron/`, `skills/`, `config.yaml` and `.env`;
@@ -97,14 +97,14 @@ server-side).
    Diff against the §3.3 outputs.
 7. Tests (all must pass):
    - `deploy/e2e_check.py` is all green;
-   - the evals are not lower than the baseline, and the security cases sec-01..08 pass;
+   - the evals are not lower than the baseline, and the security cases sec-01..05 and loop-01 pass;
    - `SESSION-ISOLATION-AND-LOAD.md` I-1..I-5 and L-1;
    - the old sessions are readable: `hermes sessions list`, and resume one old DM session;
    - `hermes cron list`: the same jobs and schedules, `attach_to_session` still holds (`deploy/cron_settings.py`),
      and one manual run of `anomaly-scan` delivers;
    - approvals: a dangerous command waits; a non-admin cannot approve; an admin can; `/deny` works;
    - a clarify question expires after 90 s (or the configured value);
-   - `PERFORMANCE-TEST.md` PT-3 is not worse than the baseline;
+   - duration and hops (Langfuse) are not worse than the baseline;
    - the metrics reach Prometheus and the 3 liveness alerts evaluate (no "no data").
 8. Report the staging results to the owner. **Production waits for the owner's go.**
 
