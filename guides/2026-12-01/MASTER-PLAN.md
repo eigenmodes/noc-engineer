@@ -178,4 +178,7 @@ Details: `llm-guides/JIRA-INTEGRATION.md` §2, §4.5.
 - isolation and load tests: `../SESSION-ISOLATION-AND-LOAD.md`;
 - the kimi-3k fallback: `../2026-11-29/llm-guides/KIMI-3K-FALLBACK.md`;
 - the upgrade: `../UPGRADE-TO-LATEST.md`;
-- hardening: `../PRODUCTION-READINESS.md`.
+- hardening: `../PRODUCTION-READINESS.md`;
+- protection from customers and from Hermes itself: `../2026-12-03/llm-guides/AGENT-PROTECTION.md`;
+- performance tests: `../2026-12-03/llm-guides/PERFORMANCE-TEST.md`;
+- full code review: `../2026-12-03/llm-guides/CODE-REVIEW.md`.

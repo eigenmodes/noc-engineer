@@ -72,3 +72,13 @@ approvals:
     - '*curl*--data*'
     - '*curl* -d *'
     - 'rm -rf *'
+
+# Self-protection floor (all Hermes defaults, pinned so an upgrade or a chat command cannot drift them).
+# The stronger controls (write approval, curator off, toolsets, slash gating) are owner decisions:
+# guides/2026-12-03/llm-guides/AGENT-PROTECTION.md.
+skills:
+  ledger: true
+security:
+  redact_secrets: true
+  protected_instruction_files: true
+command_allowlist: []

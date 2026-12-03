@@ -63,6 +63,60 @@ settings:
     status: required
     why: Deny list of mutating commands (kubectl/oc/helm/argocd/psql/ssh/curl writes). Kept in config.yaml.
 
+  # ---- self-protection (guides/2026-12-03/llm-guides/AGENT-PROTECTION.md) -----
+  - key: skills.write_approval
+    value: true
+    status: recommended
+    why: Every skill_manage change is staged for /skills approve. Default false (P3).
+  - key: skills.guard_agent_created
+    value: true
+    status: recommended
+    why: Security-scan skills the agent writes (P3).
+  - key: skills.ledger
+    value: true
+    status: required
+    why: Before/after hash of every skill change; enables hermes curator rollback (P3).
+  - key: curator.enabled
+    value: false
+    status: recommended
+    why: No background archiving/consolidation of skills. Default true (P3).
+  - key: auxiliary.background_review.enabled
+    value: false
+    status: recommended
+    why: No background fork that writes skills/memory after turns. Default true (P3).
+  - key: security.redact_secrets
+    value: true
+    status: required
+    why: Masks key-like strings in tool output (P8).
+  - key: security.protected_instruction_files
+    value: true
+    status: required
+    why: Writes to SOUL.md/AGENTS.md always need approval (P3).
+  - key: command_allowlist
+    value: []
+    status: required
+    why: Non-empty means someone ran /approve always (P5).
+  - key: agent.disabled_toolsets
+    check: nonempty
+    status: recommended
+    why: Global floor - no file writes, execute_code, delegation, cronjob, browser anywhere (P2).
+  - key: platform_toolsets.mattermost
+    check: nonempty
+    status: owner_decision
+    why: Default hermes-mattermost includes write_file, execute_code, skill_manage, cronjob (P2).
+  - key: platform_toolsets.cron
+    check: nonempty
+    status: owner_decision
+    why: Default hermes-cron is as wide as chat (P2).
+  - key: platforms.mattermost.extra.group_allow_admin_from
+    check: nonempty
+    status: owner_decision
+    why: Without it every channel user can /approve and run /skills, /memory (P1).
+  - key: platforms.mattermost.extra.allow_admin_from
+    check: nonempty
+    status: owner_decision
+    why: Same for DMs; scopes are independent (P1).
+
   # ---- monitoring -----------------------------------------------------------
   - key: monitoring.gateway_health_export.enabled
     value: true

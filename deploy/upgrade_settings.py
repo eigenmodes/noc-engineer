@@ -36,10 +36,12 @@ CONFIG = Path(os.environ.get("HERMES_CONFIG", HOME / "config.yaml"))
 
 # Keys read by the gateway or model layer that DEFAULT_CONFIG does not seed.
 EXTRA_KNOWN_PREFIXES = ("group_sessions_per_user", "thread_sessions_per_user", "model.", "streaming.",
-                        "display.platforms.", "fallback_providers", "custom_providers", "mcp_servers")
+                        "display.platforms.", "fallback_providers", "custom_providers", "mcp_servers",
+                        "platform_toolsets", "platforms.")
 # Free-form subtrees: their children are user data, not schema keys.
 FREEFORM = ("approvals.deny", "display.platforms", "monitoring.export.otlp.headers_env", "custom_providers",
-            "fallback_providers", "agent.reasoning_overrides", "mcp_servers", "model", "skills.config")
+            "fallback_providers", "agent.reasoning_overrides", "mcp_servers", "model", "skills.config",
+            "platform_toolsets", "platforms")
 
 MISSING = object()
 
