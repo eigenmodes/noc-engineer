@@ -67,6 +67,7 @@ noc-engineer cron create "*/5 * * * *" "Follow the anomaly-scan skill on the scr
 noc-engineer cron create "0 9 * * *" "Follow the daily-summary skill on the digest above and write the 09:00 message for the team." --name daily-summary --script anomaly_digest.py --skill daily-summary --skill noc-tools --deliver mattermost
 noc-engineer cron create "*/2 * * * *" "Follow the grafana-alert skill on the new alerts above. If there are none, answer exactly [SILENT]." --name grafana-alerts --script grafana_poll.py --skill grafana-alert --skill noc-tools --skill noc-environment --deliver mattermost
 noc-engineer cron create "*/5 * * * *" "Follow the jira-ticket skill on the tickets above. If there are none, answer exactly [SILENT]." --name jira-tickets --script jira_poll.py --skill jira-ticket --skill noc-tools --skill noc-environment --deliver mattermost
+noc-engineer cron create "* * * * *" "Post staged skill changes to the approvals channel." --name skill-approvals --script skill_approvals_watch.py --no-agent --deliver mattermost:$MATTERMOST_APPROVALS_CHANNEL
 noc-engineer gateway run
 ```
 

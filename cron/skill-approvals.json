@@ -1,0 +1,8 @@
+{
+  "name": "skill-approvals",
+  "schedule": "* * * * *",
+  "script": "skill_approvals_watch.py",
+  "no_agent": true,
+  "prompt": "Post staged skill changes to the approvals channel.",
+  "deliver": "mattermost:${MATTERMOST_APPROVALS_CHANNEL}"
+}

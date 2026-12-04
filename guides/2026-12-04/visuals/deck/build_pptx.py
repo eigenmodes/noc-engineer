@@ -331,6 +331,34 @@ def build():
     text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 10)
 
+    # 11 skill change approval
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "שינוי skills", "Hermes משנה skill רק באישור")
+    steps = [("בקשה", "Hermes רוצה לשנות skill או ליצור skill חדש"),
+             ("המתנה", "השינוי נשמר בצד ולא נכנס לתוקף. התשובות ממשיכות כרגיל"),
+             ("ערוץ אישורים", "תוך דקה מופיעה הודעה בערוץ ייעודי: מה משתנה, ופקודות מוכנות לאישור או לדחייה"),
+             ("החלטה", "רק הבעלים מאשר או דוחה, ישירות מהערוץ")]
+    w, gap = 380, (1680 - 4 * 380) / 3
+    cx = 1800
+    for i, (h, d) in enumerate(steps):
+        cx -= w
+        hl = i == 2
+        box(s, cx, 260, w, 360, fill="appBg" if hl else "card", line="accent" if hl else "line", lw=3 if hl else 2)
+        c = s.shapes.add_shape(MSO_SHAPE.OVAL, px(cx + w - 26 - 44), px(286), px(44), px(44))
+        c.fill.solid(); c.fill.fore_color.rgb = C["accent"]; c.line.fill.background()
+        text(s, cx + w - 26 - 44, 286, 44, 44, str(i + 1), size=22, color="card", bold=True, align="c", anchor="m", ltr=True)
+        text(s, cx + 24, 346, w - 48, 50, h, size=32, color="ink", bold=True)
+        text(s, cx + 24, 404, w - 48, 200, d, size=27, color="ink3")
+        if i < 3:
+            text(s, cx - gap, 420, gap, 50, "←", size=40, color="ink3", align="c", anchor="m", ltr=True)
+        cx -= gap
+    box(s, 120, 660, 1680, 84, fill="accentSoft", line="accent", lw=1)
+    text(s, 150, 660, 1620, 84, [[("בדוח הבוקר:   ", {"bold": True}), ("מספר הבקשות שממתינות מ-Hermes", {})]], size=28, color="accent", anchor="m")
+    box(s, 120, 764, 1680, 84, fill="okSoft")
+    text(s, 150, 764, 1620, 84, [[("git הוא המקור:   ", {"bold": True}), ("ה-skills שלנו נטענים מ-git בכל startup. שינוי שאושר נכנס ל-git דרך ריוויו", {})]], size=28, color="ok", anchor="m")
+    footer(s, 11)
+
     # 9 monitoring
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
@@ -354,7 +382,7 @@ def build():
         text(s, cx + 44, ty, 732, 320, ["• " + t for t in items], size=30, spacing=1.4)
         box(s, cx + 44, 800, 732, 2, fill="line", radius=False)
         text(s, cx + 44, 812, 732, 80, use, size=25, color="ink3")
-    footer(s, 11)
+    footer(s, 12)
 
     # 10 principles
     s = prs.slides.add_slide(blank)
@@ -371,7 +399,7 @@ def build():
         text(s, cx + 52, cy + 56, pw - 104, 80, n, size=64, color="accent", bold=True)
         text(s, cx + 52, cy + 150, pw - 104, 120, h, size=42, color="darkInk", bold=True, ltr=(h == "Read-only"))
         text(s, cx + 52, cy + 280, pw - 104, 200, d, size=30, color="darkSoft")
-    footer(s, 12, dark=True)
+    footer(s, 13, dark=True)
 
     out = HERE / "rafiki-architecture-detailed.pptx"
     prs.save(out)

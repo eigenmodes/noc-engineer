@@ -9,6 +9,7 @@ env_requires:
   - {name: MATTERMOST_TOKEN, description: "Bot account token", required: true}
   - {name: MATTERMOST_ALLOWED_USERS, description: "User IDs (26 chars, comma-separated) allowed to talk to the agent", required: true}
   - {name: MATTERMOST_HOME_CHANNEL, description: "Team channel ID for cron output", required: true}
+  - {name: MATTERMOST_APPROVALS_CHANNEL, description: "Channel ID (26 chars) where staged skill changes are posted for approval (cron skill-approvals)", required: false}
   - {name: MATTERMOST_REPLY_MODE, description: "off = answer in the channel; thread = answer in a thread", required: false, default: "off"}
   - {name: PROMETHEUS_URL, description: "Prometheus / Thanos Query", required: true}
   - {name: PROMETHEUS_TOKEN, description: "Read-only token", required: false}

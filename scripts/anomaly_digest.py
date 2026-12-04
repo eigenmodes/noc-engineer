@@ -34,10 +34,17 @@ def digest(runs: list[dict], findings: list[dict]) -> dict:
             "errors": dict(errors)}
 
 
+def pending_approvals(home: Path) -> dict:
+    """Staged Hermes writes waiting for a person (skills.write_approval / memory.write_approval)."""
+    return {sub: len(list((home / "pending" / sub).glob("*.json"))) if (home / "pending" / sub).is_dir() else 0
+            for sub in ("skills", "memory")}
+
+
 def main() -> int:
     since = n.now() - timedelta(hours=24)
-    print(json.dumps(digest(n.read_jsonl("anomaly_runs.jsonl", since), n.read_jsonl("anomalies.jsonl", since)),
-                     ensure_ascii=False))
+    out = digest(n.read_jsonl("anomaly_runs.jsonl", since), n.read_jsonl("anomalies.jsonl", since))
+    out["pending_approvals"] = pending_approvals(n.HERMES_HOME)
+    print(json.dumps(out, ensure_ascii=False))
     for f in ("anomaly_runs.jsonl", "anomalies.jsonl"):
         n.prune_jsonl(f, keep_days=7)
     return 0

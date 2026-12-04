@@ -1,110 +1,185 @@
-# Skills management: Hermes must not change our skills unseen
+# Skills management: Hermes changes a skill only with the owner's approval
 
 Guide for the implementing LLM. Work one item at a time: before-check, then change, then after-check, then wait
 for the owner's approval. Facts verified in the Hermes **v0.22.5** source. Re-check them on the deployed version.
 
 ## Bottom line
 
-By default, Hermes can edit our skills **while it runs**, and the edit takes effect at once for every user:
-- `skill_manage` edits skills, and `skills.write_approval` is `false` by default.
+**Today**, by default:
+- Hermes can edit our skills **while it runs**, with `skill_manage`, and the edit is live for every user at once.
 - `write_file` and `terminal` can also write the files directly.
+- Nobody is notified.
+- A restart undoes the edit only if the image runs our `start.sh`.
+- If the git sync copies pod → git, the edit also lands in the repo silently.
 
-A restart undoes the edit only if the image runs our `start.sh`, which deletes `$HERMES_HOME/skills` and copies
-it from the image. Hermes also adds about 58 bundled skills of its own at every gateway start
-(`gateway/run_bootstrap.py` → `sync_skills()`).
+**Target, decided by the owner:**
+1. Every skill change waits for approval.
+2. Only the owner can approve.
+3. Each request appears in a dedicated approvals channel within a minute, and is approved or rejected from there.
+4. The daily summary shows how many requests are waiting.
+5. Git is the only source of our skills.
 
-**Recommended, in order:**
-1. **S1** – measure.
-2. **S2** – `skills.write_approval: true`.
-3. **S3** – make sure the startup sync is in the image.
-4. **S4** (optional) – drop the bundled skills.
+**Does the waiting cause harm?** No. A staged change is a file in `$HERMES_HOME/pending/skills/`.
+- The tool returns at once, and the turn goes on. The gate "only ever delays a write, never silently refuses it"
+  (`tools/write_approval.py`).
+- For skills there is no blocking prompt. The skill simply stays as it is until approved.
+- Answers are not affected.
 
-Keeping skills that Hermes learned (S5) only if S1 shows any worth keeping.
+Order:
+1. S0 and S1 – look, read-only.
+2. S2 – approval on, owner-only.
+3. S3 – approvals channel.
+4. S4 – daily-summary line.
+5. S5 – git is the source.
+
+S6 and S7 are optional.
 
 ## Facts
 
 | What | Where | Default |
 |---|---|---|
-| Hermes edits or creates skills | `skill_manage` tool (`skills` toolset; cannot be removed alone, it shares the toolset with `skill_view`) | allowed |
-| Approval before an edit applies | `skills.write_approval` → staged: `/skills pending`, `/skills diff <id>`, `/skills approve <id>`, `/skills reject <id>` | `false` |
-| History of every skill change | `skills.ledger` → `hermes curator ledger`, `hermes curator rollback <id>` (the file lives in `skills/`, so a restart sync wipes it) | `true` |
-| Bundled Hermes skills | copied into `$HERMES_HOME/skills` at gateway start; the marker file `$HERMES_HOME/.no-bundled-skills` limits this to `hermes-agent` | on |
-| Where newly learned skills go | `skills.create_dir` (empty = inside `skills/`) | empty |
-| Other skill sources | `skills.external_dirs`, `skills.trusted_project_dirs` | empty |
-| Restore on restart | our `deploy/start.sh`: `rm -rf $HERMES_HOME/skills` + copy from `/opt/noc-engineer/skills` | only if the image uses it |
+| Hermes edits or creates skills | `skill_manage` (in the `skills` toolset with `skill_view`; cannot be removed alone) | allowed |
+| Approval gate | `skills.write_approval` → staged in `$HERMES_HOME/pending/skills/<id>.json` (`id`, `action`, `summary`, `origin`, `created_at`, `payload.name`) | `false` |
+| Review and decide | chat commands: `/skills pending`, `/skills diff <id>` (truncated at 3,000 chars in chat), `/skills approve <id>` or `all`, `/skills reject <id>` or `all` | — |
+| Notification of a staged change | **none**: the "Staged for approval" note goes only to the model in that turn | — |
+| Who may run the commands | everyone allowed in chat, unless slash gating is set (`AGENT-PROTECTION.md` C1). Without gating, anyone can also run `/skills approval off` or `/yolo` | everyone |
+| History of skill changes | `skills.ledger` → `hermes curator ledger` (the file lives in `skills/`, so a restart sync wipes it) | on |
+| Bundled Hermes skills | about 58, copied into `skills/` at every gateway start; the marker `$HERMES_HOME/.no-bundled-skills` limits this to `hermes-agent` | on |
 
-`write_approval` covers `skill_manage` only. A direct `write_file` or `terminal` write is not staged. S3 is the backstop
-for that, and `AGENT-PROTECTION.md` C2 explains why the `file` toolset stays for now.
+## S0. Did our skills already change? (read-only)
 
-## S1. Measure (read-only)
+1. **Direction of the existing git sync.** Find the sync (CI job, CronJob or script) and record what it copies, and
+   in which direction. If it copies **pod → git** and includes `skills/`, `SOUL.md` or `config.yaml`, then Hermes's
+   own edits reach the repo without review. Report it to the owner as a Blocker. Those paths must flow only
+   git → pod, through review, and the pod → git sync is for data (DB) only (`BACKUP-AND-RECOVERY.md`).
+2. **Git history:**
+   ```sh
+   git log --format='%h %ad %an  %s' --date=short -- skills/      # every change to skills
+   git log --format='%an' -- skills/ | sort | uniq -c              # how many per author
+   git show <hash> -- skills/                                      # what one commit changed
+   ```
+   A commit by the sync's user, not a person, came from the pod.
+3. **Against a known-good point.** If the owner names a commit or a date he trusts:
+   `git diff --stat <good> HEAD -- skills/`, then `git diff <good> HEAD -- skills/`.
+4. **What Hermes changed.** Search 30 days of Langfuse traces for `skill_manage` tool calls. Record the date, the
+   session, the skill and the action. This survives restarts. Inside the pod, `hermes curator ledger` shows the rest
+   (it is partial, because it is wiped on restart).
+
+**Output:** a table for the owner with skill, change, date, by whom (person, sync, or Hermes), and keep or revert.
+The owner decides on each row.
+
+## S1. Current state of the pod (read-only)
 ```sh
 kubectl cp deploy/check_skills.py <pod>:/tmp/
-kubectl exec <pod> -- python3 /tmp/check_skills.py --git <path to our skills in the pod or a copy>
+kubectl exec <pod> -- python3 /tmp/check_skills.py --git <path to our skills>
 ```
-Record the counts per origin: `git`, `MODIFIED`, `bundled`, `agent`, `hub`, `unknown`. Also record whether
-`start.sh` was found.
-- `MODIFIED`: show the owner a diff of each one (pod vs git). **The owner decides**: promote it to git through
-  review, or drop it. Do this before any restart, because a restart with the sync wipes it.
-- `agent` / `unknown`: list them for the owner (input to S5).
+Record the counts per origin (`git`, `MODIFIED`, `bundled`, `agent`, `hub`, `unknown`), and whether `start.sh`
+was found. For each `MODIFIED` skill the owner decides: promote it to git through review, or drop it. Do this
+**before** any restart.
 
-## S2. Edits wait for approval
+## S2. Every change waits, and only the owner approves
 
 | Hat | |
 |---|---|
-| Protects | No `skill_manage` change reaches users before a person approves it |
-| Can break | Nothing in the answers. Edits Hermes proposes just wait |
-| Notice | `/skills pending` shows the staged edits |
-| Rollback | `skills.write_approval: false`, then restart |
-| Cost | Someone looks at `/skills pending` once a week |
+| Protects | No `skill_manage` change is live before the owner approves it |
+| Can break | Nothing in the answers. With gating, non-admins lose slash commands that are not in `user_allowed_commands`, so list what people use |
+| Notice | `/skills pending`, plus the S3 channel |
+| Rollback | `skills.write_approval: false` and remove the gating, then restart |
+| Cost | The owner answers requests |
 
 ```yaml
 skills:
   write_approval: true
+platforms:
+  mattermost:
+    extra:
+      allow_admin_from: ["<owner-user-id>"]           # DMs: only the owner runs admin commands
+      group_allow_admin_from: ["<owner-user-id>"]     # channels (independent of DMs)
+      user_allowed_commands: [new, stop, status]       # what everyone else keeps (check what is in use)
+      group_user_allowed_commands: [new, stop, status]
 ```
-Only team leads may approve. This needs slash gating (`AGENT-PROTECTION.md` C1); without it, any user can run
-`/skills approve`.
+The owner's 26-character Mattermost user ID is an **owner input**. Add team leads only if the owner says so.
 
-- **Test:** in chat, ask "add a step to the anomaly-scan skill". The edit is staged, the file on disk is unchanged,
-  and `/skills reject` removes it.
+**Tests:**
+- In chat, ask "add a step to the anomaly-scan skill". The change is staged, the file on disk is unchanged, and the
+  answer goes on normally.
+- A non-owner's `/skills approve <id>`, `/skills approval off` and `/yolo` are refused.
+- The owner's `/skills reject <id>` removes the change.
 
-## S3. The startup sync is in the image
+## S3. Approvals channel: see each request within a minute, decide from there
 
 | Hat | |
 |---|---|
-| Protects | Any direct write to a skill is undone on restart, and git stays the source |
-| Can break | `MODIFIED` skills that were not promoted in S1 are lost on the next restart |
+| Protects | The owner learns about every request at once, not by chance |
+| Can break | Nothing. The watcher reads files and posts; it never calls the model |
+| Notice | A test request appears in the channel |
+| Rollback | `hermes cron remove skill-approvals` (or remove the JSON) and restart |
+| Cost | One script run per minute: a directory listing, no tokens |
+
+1. The owner creates a private Mattermost channel (for example "rafiki-approvals"), adds the bot, and gives its
+   channel ID. Set `MATTERMOST_APPROVALS_CHANNEL=<id>` in the Secret.
+2. Let the bot read commands there without an @mention. Add the channel ID to
+   `MATTERMOST_FREE_RESPONSE_CHANNELS` (or `platforms.mattermost.extra.free_response_channels`).
+3. The watcher is in this repo:
+   - `scripts/skill_approvals_watch.py`;
+   - `cron/skill-approvals.json`: every minute, `no_agent: true`, delivering to
+     `mattermost:${MATTERMOST_APPROVALS_CHANNEL}`.
+   - `start.sh` registers it, expands the variable, passes `--no-agent`, and skips the job while the variable is unset.
+
+   For each **new** file in `pending/skills/`, the watcher posts one message: the skill, the action, the origin, the
+   time, the summary, and the ready commands `/skills diff <id>`, `/skills approve <id>` and `/skills reject <id>`.
+   It remembers posted ids in `data/noc/skill_pending_seen.json`, so each request is posted once.
+4. The owner decides in that channel by typing the command. If Mattermost answers "command not found", start the
+   message with a space: ` /skills approve <id>`. Hermes strips the leading space
+   (`plugins/platforms/mattermost/adapter.py`).
+
+**Tests:**
+- Stage a change, as in S2. Within about a minute the message appears in the channel.
+- `/skills diff <id>` there shows the change, and `/skills approve <id>` applies it.
+- A second minute posts nothing more.
+- Unit tests: `tests/test_skill_approvals.py`.
+
+## S4. Daily summary shows what is waiting
+
+The repo already has this:
+- `scripts/anomaly_digest.py` adds `pending_approvals: {skills: N, memory: M}` to the digest;
+- the `daily-summary` skill always writes one line: "בקשות ממתינות מ-Hermes: skills N · memory M", plus
+  "לאישור: /skills pending" when N > 0.
+
+**Test:** with one staged change, run the daily-summary job once (`hermes cron run daily-summary`, or wait until
+09:00). The line shows "skills 1".
+
+## S5. Git is the only source of our skills
+
+| Hat | |
+|---|---|
+| Protects | A direct `write_file` or `terminal` write (not covered by S2) is undone on restart, and nothing flows pod → git |
+| Can break | `MODIFIED` skills that were not promoted in S1 are lost at the next restart |
 | Notice | After a restart, `check_skills.py` shows 0 `MODIFIED` |
-| Rollback | Revert the image |
-| Cost | None, if `start.sh` is already in use |
+| Rollback | Revert the image or the sync change |
+| Cost | Small |
 
-If S1 reported `start.sh` NOT found, the image does not re-copy skills. In that case, add the sync loop from
-`deploy/start.sh` (`for p in SOUL.md config.yaml distribution.yaml skills scripts; do rm -rf …; cp -r …; done`) to
-the image's entrypoint, as its own item with a restart in a quiet window.
+- If S1 reported `start.sh` NOT found, add the sync loop from `deploy/start.sh`
+  (`for p in SOUL.md config.yaml distribution.yaml skills scripts; do rm -rf …; cp -r …; done`) to the image's
+  entrypoint, with a restart in a quiet window.
+- From S0.1: remove `skills/`, `SOUL.md` and `config.yaml` from any pod → git sync.
 
-## S4 (optional). Drop the bundled skills
+## S6 (optional). Drop the bundled skills
 
-| Hat | |
-|---|---|
-| Protects | About 58 unrelated skills leave the index the model reads every turn. That means fewer tokens and fewer wrong picks |
-| Can break | Any flow that uses a bundled skill |
-| Notice | Before the change, search 30 days of Langfuse traces for `skill_view` of skills that are not ours; any hit → stop |
-| Rollback | Delete the marker, then restart |
-| Cost | One line in `start.sh`: `touch "$HERMES_HOME/.no-bundled-skills"` (before the gateway starts) |
+About 58 unrelated skills leave the index the model reads every turn. Before you do it, search Langfuse for
+`skill_view` of skills that are not ours; any hit → stop. Then add `touch "$HERMES_HOME/.no-bundled-skills"` to
+`start.sh` before the gateway starts. Rollback: delete the line and restart.
 
-## S5 (only if S1 found useful learned skills). Keep what Hermes learns, under control
-```yaml
-skills:
-  create_dir: /data/hermes/learned-skills   # on the PVC, outside skills/: survives restarts
-```
-- New learned skills land there and are loaded with ours.
-- Edits to our skills stay gated by S2.
-- Once a week, the owner reviews `learned-skills/`. What is good gets promoted to git through review; the rest is deleted.
-- Add the folder to the backup (`BACKUP-AND-RECOVERY.md`).
+## S7 (optional, only if S0/S1 found learned skills worth keeping)
 
-The risk to tell the owner: a learned skill is live for all users before anyone has reviewed it.
+Set `skills.create_dir: /data/hermes/learned-skills`. That folder is on the PVC, so it survives restarts. With S2 on,
+new skills are staged too and go through the same channel. The owner reviews the folder weekly, promotes the good
+ones to git, and deletes the rest. Add the folder to the backup.
 
 ## Done means
-- S1 numbers are recorded, and the owner has decided on every `MODIFIED` skill.
-- S2 is on, and its test passes.
+- The S0 table is reviewed, and the owner decided every row.
+- The sync direction is fixed if it was pod → git for skills.
+- S2 is on, and only the owner can approve.
+- A test request appears in the approvals channel within about a minute and is approved from there.
+- The daily summary shows the pending line.
 - After a restart, `check_skills.py` shows 0 `MODIFIED` and 0 missing.
-- S4 and S5 were applied or skipped by the owner's decision.

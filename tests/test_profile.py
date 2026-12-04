@@ -37,11 +37,14 @@ def test_soul_routes_to_every_skill():
 
 def test_cron_jobs_reference_real_skills_and_scripts():
     jobs = [json.loads(p.read_text()) for p in sorted((ROOT / "cron").glob("*.json"))]
-    assert len(jobs) == 4
+    assert len(jobs) == 5
     for job in jobs:
-        assert set(job["skills"]) <= set(SKILLS), job["name"]
+        assert set(job.get("skills", [])) <= set(SKILLS), job["name"]
         assert (ROOT / "scripts" / job["script"]).exists()
         assert job["name"] in (ROOT / "README.md").read_text()
+        if job.get("no_agent"):
+            assert not job.get("skills"), "no_agent jobs never reach a model"
+            continue
         assert "[SILENT]" in job["prompt"] or job["name"] == "daily-summary"
 
 
@@ -67,7 +70,10 @@ def test_prompt_files_have_no_dev_notes():
 
 def test_mattermost_and_own_messages():
     for f in (ROOT / "cron").glob("*.json"):
-        assert json.loads(f.read_text())["deliver"] == "mattermost", f.name
+        j = json.loads(f.read_text())
+        # the approvals watcher posts to its own channel; every other job goes to the home channel
+        expected = "mattermost:${MATTERMOST_APPROVALS_CHANNEL}" if j["name"] == "skill-approvals" else "mattermost"
+        assert j["deliver"] == expected, f.name
     assert yaml.safe_load((ROOT / "config.yaml").read_text())["group_sessions_per_user"] is False
     skill = (ROOT / "skills" / "customer-question" / "SKILL.md").read_text()
     assert "## Your own messages" in skill and "cron/output" in skill

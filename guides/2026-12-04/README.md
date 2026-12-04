@@ -2,10 +2,10 @@
 
 ```
 2026-12-04/
-├── visuals/deck/                    מצגת Rafiki · NOC Agent · Architecture למנהלים (12 שקפים, עובדת בלי רשת)
+├── visuals/deck/                    מצגת Rafiki · NOC Agent · Architecture למנהלים (13 שקפים, עובדת בלי רשת)
 │   ├── rafiki-architecture-detailed.pdf    להצגה
 │   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL)
-│   ├── png/slide-01..12.png                שקף-שקף, להכנסה למסמכים או למצגת אחרת
+│   ├── png/slide-01..13.png                שקף-שקף, להכנסה למסמכים או למצגת אחרת
 │   └── deck.html, build_pptx.py            המקור לעריכה ובנייה מחדש
 ├── ARCH-PRESENTATION-PREP.md   הכנה להצגת ארכיטקטורה: מה אומרים, שאלות קשות ופערים, לפי נושא
 └── llm-guides/
