@@ -10,7 +10,8 @@
 ├── ARCH-PRESENTATION-PREP.md   הכנה להצגת ארכיטקטורה: מה אומרים, שאלות קשות ופערים, לפי נושא
 └── llm-guides/
     ├── BACKUP-AND-RECOVERY.md   גיבוי ושחזור: מה ב-git, מה בגיבוי מחוץ ל-git, בדיקת ה-sync הקיים, runbook לקריסה, תרגול שחזור
-    └── SESSIONS-AUTO-PRUNE.md   הפעלת ניקוי אוטומטי של sessions ישנים, כדי ש-state.db לא יגדל בלי סוף
+    ├── SESSIONS-AUTO-PRUNE.md   הפעלת ניקוי אוטומטי של sessions ישנים, כדי ש-state.db לא יגדל בלי סוף
+    └── SKILLS-MANAGEMENT.md     ‏Hermes לא משנה את ה-skills שלנו בלי שנדע: בדיקת מקור, write_approval, sync בעלייה, skills מובנים, למידה מבוקרת
 ```
 
 העיקרון: git מחזיק את כל מה שצריך כדי לבנות את המערכת מחדש. השיחות והמצב נשמרים בגיבוי, או ב-repo פרטי נפרד (אפשרות 3: ענף לכל יום בשבוע ב-force push, כך שהגודל לא גדל), והסודות ב-vault.
