@@ -3,6 +3,29 @@
 Guide for the implementing LLM. Work one item at a time: before-check, then change, then after-check, then wait
 for the owner's approval. Facts verified in the Hermes **v0.22.5** source. Re-check them on the deployed version.
 
+## How to run this guide (interactive, with the owner)
+
+Work through it **with the owner, one step at a time**:
+1. Before each step, say in one or two Hebrew lines what the step does and what it can break.
+2. **Ask for the inputs the step needs** (table below) and wait for the answers. Never guess an ID, a URL or a
+   decision. If an answer is missing, stop at that step.
+3. Run the step. Show the result: the before/after output or the table.
+4. Ask "ממשיכים לשלב הבא?" and wait. Never run two steps in one go.
+
+| Step | Ask the owner for |
+|---|---|
+| S0 | URL and branch of the snapshot repo; a commit or date he trusts as "good" (optional); access to Langfuse |
+| S0/S1 | for each changed or `MODIFIED` skill: keep (promote to git through a PR) or drop |
+| S1 | the path of our skills inside the pod, or permission to copy them in |
+| S2 | **his Mattermost user ID** (26 chars; Profile → Copy ID); whether anyone else may approve; which slash commands users use today (to keep them for non-admins) |
+| S3 | **the approvals channel ID** (channel name → View Info → copy ID), after he creates the channel and adds the bot; confirm the bot may answer there without an @mention |
+| S4 | nothing (shows the line after the first run) |
+| S5 | whether the image runs our `start.sh` (if S1 did not find it); a quiet window for the restart |
+| S6 | drop the bundled skills: yes/no (after the Langfuse check) |
+| S7 | keep skills Hermes learns: yes/no |
+
+Every config change needs a restart. Agree the time with the owner before it.
+
 ## Bottom line
 
 **Today**, by default:
