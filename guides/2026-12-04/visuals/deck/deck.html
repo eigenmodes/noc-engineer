@@ -259,7 +259,7 @@
   <div class="abs hd">
     <img src="rafiki-logo-512.png" alt="">
     <div><div class="eb">במבט אחד</div><h2>Rafiki על דף אחד</h2></div>
-    <div class="badges"><span class="badge en">Read-only</span><span class="badge">הכול בתוך הארגון</span><span class="badge en">Hermes v0.22.5</span></div>
+    <div class="badges"><span class="badge en">Read-only</span><span class="badge en">Hermes v0.22.5</span></div>
   </div>
 
   <div class="abs c entry" style="top:188px;height:200px">
@@ -270,60 +270,60 @@
   </div>
   <div class="abs c entry" style="top:408px;height:272px">
     <div class="ttl"><span class="ic" style="background:var(--accentSoft)">⏱️</span>Cron</div>
-    <div class="sb" style="line-height:1.62"><div>סריקת אנומליות · כל 5 דק׳</div><div>התראות Grafana · כל 2 דק׳</div><div>קריאות Jira · כל 5 דק׳</div><div>דוח בוקר · 09:00</div></div>
+    <div class="sb" style="line-height:1.62"><div>סריקת אנומליות · כל 5 דקות</div><div>Grafana alerts · כל 2 דקות</div><div>Jira tickets · כל 5 דקות</div><div>דוח בוקר · 09:00</div></div>
     <div class="sb" style="font-size:17px;color:var(--accent);font-weight:700">הקוד מחליט אם יש חדש · המודל רק מנסח</div>
     <span class="ref">שקף 3</span>
   </div>
 
   <div class="abs pod">
-    <div class="ph"><span class="ic">⚙️</span><div><h3 class="en" style="text-align:right">Hermes Gateway</h3><div class="ps">המוח: מחזיק שיחות, מפעיל כלים ומנהל אישורים</div></div></div>
+    <div class="ph"><span class="ic">⚙️</span><div><h3 class="en" style="text-align:right">Hermes Gateway</h3><div class="ps">המוח: מנהל sessions, מריץ tools ואוכף approvals</div></div></div>
     <div class="mods">
-      <div class="mod"><span class="e">🗂️</span><b>sessions</b><small><span class="en">state.db</span> (SQLite) על PVC קבוע</small></div>
-      <div class="mod"><span class="e">📘</span><b>SOUL + 7 Skills</b><small>זהות, כללים וידע. מגיעים <span style="white-space:nowrap">מ-git</span> בכל עלייה</small><span class="ref">שקף 6</span></div>
-      <div class="mod"><span class="e">🛡️</span><b>אישורים</b><small>manual + deny list<br>cron / unattended: deny</small><span class="ref">11–12</span></div>
-      <div class="mod"><span class="e">🔧</span><b>כלים</b><small><span class="en">noc.py</span> דרך terminal<br>metrics · logs · alerts · jira</small></div>
-      <div class="mod"><span class="e">🔎</span><b>Langfuse plugin</b><small>trace לכל תור<br>capture: sanitized</small></div>
-      <div class="mod"><span class="e">❤️</span><b>Health exporter</b><small>מטריקות חיים ב-<span class="en">OTLP</span><br>gateway · chat · cron</small></div>
+      <div class="mod"><span class="e">🗂️</span><b>Sessions</b><small><span class="en">state.db</span> (SQLite) על PVC</small></div>
+      <div class="mod"><span class="e">📘</span><b>SOUL + 7 Skills</b><small>זהות, כללים וידע. נטענים <span style="white-space:nowrap">מ-git</span> בכל startup</small><span class="ref">שקף 6</span></div>
+      <div class="mod"><span class="e">🛡️</span><b>Approvals</b><small>manual + deny list<br>cron / unattended: deny</small><span class="ref">11–12</span></div>
+      <div class="mod"><span class="e">🔧</span><b>Tools</b><small><span class="en">noc.py</span> דרך terminal<br>metrics · logs · alerts · jira</small></div>
+      <div class="mod"><span class="e">🔎</span><b>Langfuse plugin</b><small>trace לכל שאלה<br>capture: sanitized</small></div>
+      <div class="mod"><span class="e">❤️</span><b>Health exporter</b><small>Health metrics ב-<span class="en">OTLP</span><br>gateway · chat · cron</small></div>
     </div>
-    <div class="pf"><span>אימג׳ נעול</span><span>Recreate · רפליקה אחת</span><span>קונפיג נבדק ב-audit</span></div>
+    <div class="pf"><span>image נעול</span><span>replica אחת</span><span>config נבדק ב-audit</span></div>
     <span class="ref" style="top:18px;left:20px">שקפים 4–5</span>
   </div>
 
   <div class="abs c sources">
     <div class="lbl">מקורות נתונים</div>
-    <div class="ro">🔒 קריאה בלבד</div>
-    <div class="src"><span class="en">Prometheus / Thanos</span><i>מטריקות</i></div>
-    <div class="src"><span class="en">Grafana</span><i>התראות · viewer</i></div>
-    <div class="src"><span class="en">ECK</span><i>לוגים</i></div>
+    <div class="ro">🔒 Read-only</div>
+    <div class="src"><span class="en">Prometheus / Thanos</span><i>metrics</i></div>
+    <div class="src"><span class="en">Grafana</span><i>alerts · viewer</i></div>
+    <div class="src"><span class="en">ECK</span><i>logs</i></div>
     <div class="src"><span class="en">Kafka</span><i>קצב כתיבה</i></div>
-    <div class="src"><span class="en">Keysight</span><i>קווים · פורטים</i></div>
+    <div class="src"><span class="en">Keysight</span><i>ports</i></div>
     <div class="src"><span class="en">NetClass · King</span><i>חוקים · שרתים</i></div>
-    <div class="src"><span class="en">Jira</span><i>קריאה + תגובה</i></div>
+    <div class="src"><span class="en">Jira</span><i>read + comment</i></div>
   </div>
   <div class="wl en" style="top:400px;left:504px">GET</div>
 
   <div class="abs c bottom" style="right:120px">
-    <div class="lbl">מודל</div>
+    <div class="lbl">LLM</div>
     <div class="ttl"><span class="ic" style="background:var(--accentSoft)">🧠</span><span class="en">DeepSeek V4</span></div>
-    <div class="sb"><div>על vLLM פנימי. ניתוח וניסוח</div><div>prompt caching בשרת המודל</div></div>
+    <div class="sb"><div>vLLM פנימי · ניתוח וניסוח</div><div>prompt caching בשרת המודל</div></div>
     <span class="ref">שקף 10</span>
   </div>
   <div class="abs c bottom" style="right:546px">
-    <div class="lbl">כרטיסים</div>
+    <div class="lbl">Tickets</div>
     <div class="ttl"><span class="ic" style="background:var(--blueSoft)">🎫</span><span class="en">Jira</span></div>
-    <div class="sb"><div>קורא קריאות וחוקר אותן</div><div>הכתיבה היחידה: תגובה, מאחורי מתג</div></div>
+    <div class="sb"><div>קורא tickets וחוקר אותם</div><div>הכתיבה היחידה: comment, מאחורי מתג</div></div>
     <span class="ref">שקף 3</span>
   </div>
   <div class="abs c bottom tele" style="right:972px">
-    <div class="lbl">תצפיתיות · תשובות</div>
+    <div class="lbl en" style="text-align:right">Observability · traces</div>
     <div class="ttl"><span class="ic" style="background:var(--teleSoft)">🔭</span><span class="en">Langfuse</span></div>
-    <div class="sb"><div>למה תשובה איטית או שגויה?</div><div>סבבים למודל · כלים · טוקנים · זמן</div></div>
+    <div class="sb"><div>למה תשובה איטית או שגויה?</div><div class="en" style="text-align:right">LLM calls · tools · tokens · latency</div></div>
     <span class="ref">שקף 13</span>
   </div>
   <div class="abs c bottom tele" style="right:1398px">
-    <div class="lbl">תצפיתיות · חיים</div>
+    <div class="lbl en" style="text-align:right">Observability · health</div>
     <div class="ttl"><span class="ic" style="background:var(--teleSoft)">📈</span><span class="en">Grafana</span></div>
-    <div class="sb"><div class="en" style="text-align:right">OTel → Prometheus → Grafana</div><div>3 התראות: בוט · צ׳אט · cron</div></div>
+    <div class="sb"><div class="en" style="text-align:right">OTel → Prometheus → Grafana</div><div class="en" style="text-align:right">3 alerts: gateway · chat · cron</div></div>
     <span class="ref">שקף 13</span>
   </div>
 
@@ -331,7 +331,7 @@
     <div class="op"><b>💾 גיבוי</b><small>קוד ב-git, ה-DB מגובה</small><span class="ref">7</span></div>
     <div class="op"><b>🧠 זיכרון</b><small>context מסוכם, skills לפי צורך</small><span class="ref">8</span></div>
     <div class="op"><b>⚡ עומסים</b><small>pod אחד, הקוד מסנן לפני המודל</small><span class="ref">9</span></div>
-    <div class="op"><b>♻️ Prompt caching</b><small>התחילית לא מעובדת מחדש</small><span class="ref">10</span></div>
+    <div class="op"><b>♻️ Prompt caching</b><small>ה-prefix לא מעובד מחדש</small><span class="ref">10</span></div>
     <div class="op"><b>🧪 מה הלאה</b><small>Sandbox ושיפור באישור</small><span class="ref">14</span></div>
   </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
