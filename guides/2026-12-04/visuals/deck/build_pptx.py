@@ -201,17 +201,23 @@ def build():
         if i < 4:
             text(s, cx - gap, 430, gap, 50, "←", size=40, color="ink3", align="c", anchor="m", ltr=True)
         cx -= gap
-    box(s, 120, 660, 1680, 80, fill="accentSoft", line="accent", lw=1)
-    text(s, 150, 660, 1620, 80, [[("ייעול בעזרת Langfuse:   ", {"bold": True}),
-                                  ("התחקור הראה כ-12 hops של LLM ↔ כלי בכל שאלה. עכשיו כל הכלים רצים קודם, וה-LLM נקרא רק בסוף", {})]],
-         size=26, color="accent", anchor="m")
-    box(s, 120, 756, 1680, 80, fill="okSoft")
-    text(s, 150, 756, 1620, 80, [[("בכל קריאה לכלי   ", {"bold": True}),
-                                  ("פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת secrets בפלט", {})]],
-         size=26, color="ok", anchor="m")
-    box(s, 120, 852, 1680, 80, fill="teleSoft")
-    text(s, 150, 852, 1620, 80, [[("מאחורי הקלעים   ", {"bold": True}),
-                                  ("כל תור נרשם ב-Langfuse · metrics נשלחים ל-Grafana", {})]], size=26, color="tele", anchor="m")
+    # lower area: bands (right) + example answer (left)
+    bx, bw = 900, 900
+    bands = [("ייעול בעזרת Langfuse:", "התחקור הראה כ-12 hops של LLM ↔ כלי בכל שאלה. עכשיו כל הכלים רצים קודם, וה-LLM נקרא רק בסוף", "accentSoft", "accent"),
+             ("בכל קריאה לכלי:", "פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת secrets בפלט", "okSoft", "ok"),
+             ("מאחורי הקלעים:", "כל תור נרשם ב-Langfuse · metrics נשלחים ל-Grafana", "teleSoft", "tele")]
+    by = 670
+    for h, d, fill, col in bands:
+        box(s, bx, by, bw, 92, fill=fill)
+        text(s, bx + 24, by + 8, bw - 48, 80, [[(h + " ", {"bold": True}), (d, {})]], size=22, color=col, anchor="m")
+        by += 104
+    box(s, 120, 670, 752, 300, fill="card", line="ink2")
+    text(s, 144, 684, 704, 30, "דוגמה לתשובה הסופית · להמחשה, לא נתונים אמיתיים", size=21, color="accent", bold=True)
+    text(s, 144, 724, 704, 240, [
+        [("מסלול: ", {"bold": True, "color": "ink"}), ("Keysight K1 קו 12 ✅ ← שרת A eth2 ❌ ← חוק 47 ⚪ מושפע ← Kafka ⚪ מושפע", {})],
+        [("ממצא: ", {"bold": True, "color": "ink"}), ("In drop בשרת A, ממשק eth2, מ-10:42. פי 8 מאותה שעה בשבוע שעבר", {})],
+        [("ראיות: ", {"bold": True, "color": "ink"}), ("Prometheus, in_drop של שרת A, בין 10:30 ל-11:00", {})],
+        [("המלצה: ", {"bold": True, "color": "ink"}), ("לבדוק את הממשק בשרת A לפני טיפול בחוק", {})]], size=22, spacing=1.3)
     footer(s, 4)
 
     # 5 tree

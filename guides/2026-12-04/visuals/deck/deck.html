@@ -62,7 +62,7 @@
 
   /* flow */
   .flow{display:flex;align-items:stretch;gap:0}
-  .step{flex:1;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:26px 24px;min-height:330px;position:relative}
+  .step{flex:1;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:24px 22px;min-height:300px;position:relative}
   .step .n{font-size:22px;font-weight:800;color:#fff;background:var(--accent);width:44px;height:44px;border-radius:50%;
     display:grid;place-items:center;margin-bottom:16px}
   .step h3{font-size:30px}
@@ -137,6 +137,16 @@
   .ml li:last-child{border-bottom:none}
   .ml li b{color:var(--ink)}
   .ml .c1{border-top:8px solid var(--accent)} .ml .c2{border-top:8px solid var(--blue)} .ml .c3{border-top:8px solid var(--ok)}
+
+  .lower{display:grid;grid-template-columns:1fr 760px;gap:28px;margin-top:22px;align-items:stretch}
+  .lower .band{margin-top:0;margin-bottom:14px;padding:16px 24px;font-size:24px;flex-direction:column;align-items:flex-start;gap:4px}
+  .lower .band b{font-size:24px}
+  .lower .band:last-child{margin-bottom:0}
+  .answer{background:#fff;border:2px solid var(--ink2);border-radius:20px;padding:22px 28px;box-shadow:0 6px 18px rgba(74,58,45,.10)}
+  .atag{font-size:21px;font-weight:700;color:var(--accent);margin-bottom:12px}
+  .aline{font-size:24px;line-height:1.4;padding:7px 0;border-bottom:1.5px solid var(--line);color:var(--ink2)}
+  .aline:last-child{border-bottom:none}
+  .aline b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -213,9 +223,20 @@
     <div class="arrow">←</div>
     <div class="step"><div class="n">5</div><h3>תשובה</h3><p>ממצא, ראיות, שורת מסלול עם סטטוס לכל hop, והמלצה</p></div>
   </div>
-  <div class="band win"><b>📉 ייעול בעזרת Langfuse</b><span>התחקור הראה כ-12 hops של LLM ↔ כלי בכל שאלה. עכשיו כל הכלים רצים קודם, וה-LLM נקרא רק בסוף</span></div>
-  <div class="band guard"><b>🛡️ בכל קריאה לכלי</b><span>פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת secrets בפלט</span></div>
-  <div class="band tele"><b>🔭 מאחורי הקלעים</b><span>כל תור נרשם ב-Langfuse · metrics נשלחים ל-Grafana</span></div>
+  <div class="lower">
+    <div class="bands">
+      <div class="band win"><b>📉 ייעול בעזרת Langfuse</b><span>התחקור הראה כ-12 hops של LLM ↔ כלי בכל שאלה. עכשיו כל הכלים רצים קודם, וה-LLM נקרא רק בסוף</span></div>
+      <div class="band guard"><b>🛡️ בכל קריאה לכלי</b><span>פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת secrets בפלט</span></div>
+      <div class="band tele"><b>🔭 מאחורי הקלעים</b><span>כל תור נרשם ב-Langfuse · metrics נשלחים ל-Grafana</span></div>
+    </div>
+    <div class="answer">
+      <div class="atag">דוגמה לתשובה הסופית · להמחשה, לא נתונים אמיתיים</div>
+      <div class="aline"><b>מסלול:</b> Keysight K1 קו 12 ✅ ← שרת A eth2 ❌ ← חוק 47 ⚪ מושפע ← Kafka ⚪ מושפע</div>
+      <div class="aline"><b>ממצא:</b> In drop בשרת A, ממשק eth2, מ-10:42. פי 8 מאותה שעה בשבוע שעבר</div>
+      <div class="aline"><b>ראיות:</b> Prometheus, in_drop של שרת A, בין 10:30 ל-11:00</div>
+      <div class="aline"><b>המלצה:</b> לבדוק את הממשק בשרת A לפני טיפול בחוק</div>
+    </div>
+  </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
 </section>
 
