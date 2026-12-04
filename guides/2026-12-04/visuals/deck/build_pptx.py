@@ -92,7 +92,7 @@ def header(slide, eyebrow, title, dark=False):
 
 def footer(slide, n, dark=False):
     col = "darkSoft" if dark else "ink3"
-    text(slide, 120, 1000, 900, 34, "Rafiki · ארכיטקטורה מפורטת", size=22, color=col)
+    text(slide, 120, 1000, 900, 34, "Rafiki · NOC Agent Architecture", size=22, color=col)
     text(slide, 1700, 1000, 100, 34, str(n), size=22, color=col, align="l", ltr=True)
 
 
@@ -119,21 +119,21 @@ def build():
     bg(s, "dark")
     box(s, 1660, 330, 140, 10, fill="accent", radius=False)
     text(s, 700, 360, 1100, 170, "Rafiki", size=150, color="darkInk", bold=True)
-    text(s, 560, 540, 1240, 60, "סוכן NOC על Hermes Agent · ארכיטקטורה מפורטת", size=44, color="darkSoft")
-    for i, t in enumerate(["קריאה בלבד", "הכול בתוך הארגון", "Hermes v0.22.5"]):
+    text(s, 560, 540, 1240, 60, "NOC Agent · Architecture", size=44, color="darkSoft", ltr=True, align="r")
+    for i, t in enumerate(["Read-only", "Hermes v0.22.5"]):
         bx = 1800 - (i + 1) * 300 - i * 16
         b = box(s, bx, 660, 300, 64, line="darkSoft")
-        text(s, bx, 660, 300, 64, t, size=28, color="darkInk", bold=True, align="c", anchor="m", ltr=(i == 2))
+        text(s, bx, 660, 300, 64, t, size=28, color="darkInk", bold=True, align="c", anchor="m", ltr=True)
     s.shapes.add_picture(str(HERE / "rafiki-logo-512.png"), px(120), px(330), px(420), px(420))
 
     # 2 four hats
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
     header(s, "מה המערכת עושה", "סוכן אחד, ארבעה כובעים")
-    text(s, 120, 250, 1680, 70, [[("עונה, סורק, מדווח וחוקר. ", {}), ("בלי לשנות שום דבר בפרודקשיין.", {"color": "accent"})]],
+    text(s, 120, 250, 1680, 70, [[("עונה, סורק, מדווח וחוקר. ", {}), ("בלי לשנות שום דבר ב-Production.", {"color": "accent"})]],
          size=48, color="ink", bold=True)
     hats = [("שירות לקוחות", "עונה בצ׳אט ומאתר את מקור התקלה, עם ראיות ושורת מסלול", "blueSoft"),
-            ("ניטור אנומליות", "כל 5 דקות משווה 7 מטריקות לשבוע שעבר, ומתריע רק על חריגה חדשה", "accentSoft"),
+            ("ניטור אנומליות", "כל 5 דקות משווה 7 metrics לשבוע שעבר, ומתריע רק על חריגה חדשה", "accentSoft"),
             ("דוחות ותובנות", "סיכום בוקר ב-09:00: מה פתוח, מה נסגר ומה חוזר", "okSoft"),
             ("טיפול בתקלות", "קורא קריאות Jira וחוקר אותן. הכתיבה היחידה: תגובה", "teleSoft")]
     cw = (1680 - 3 * 32) / 4
@@ -149,12 +149,12 @@ def build():
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
     header(s, "מי זה Hermes", "Hermes היא מערכת ההפעלה, Rafiki הוא האפליקציה")
-    cols = [("Hermes Agent", "קוד פתוח של Nous Research · אימג׳ נעול v0.22.5", "card", "line",
-             ["חיבור ל-Mattermost: ערוצים והודעות פרטיות", "סשנים והיסטוריה (state.db)", "לולאת מודל ↔ כלים",
-              "טעינת skills ו-cron מובנה", "אישורים, חסימות והסתרת סודות", "plugins (Langfuse) ומטריקות חיים"]),
-            ("Rafiki: מה שאנחנו כתבנו", "ריפו אחד ב-git, הכול נבדק בריוויו", "appBg", "accent",
+    cols = [("Hermes Agent", "קוד פתוח של Nous Research · image נעול v0.22.5", "card", "line",
+             ["חיבור ל-Mattermost: ערוצים ו-DM - הודעות פרטיות", "sessions והיסטוריה (state.db)", "Model ↔ Tools loop",
+              "טעינת skills ו-cron מובנה", "אישורים, חסימות והסתרת secrets", "plugins (Langfuse) ו-metrics על מצב הבוט"]),
+            ("Rafiki: מה שאנחנו כתבנו", "repo אחד ב-git, הכול נבדק בריוויו", "appBg", "accent",
              ["SOUL.md: זהות, כללים וניתוב", "7 skills: הידע הצוותי, צעד אחר צעד", "noc.py: הכלים לכל מקורות הנתונים",
-              "4 סקריפטי cron: הקוד מחליט מה חדש", "config.yaml: מודל, אישורים, ניטור", "דיפלוי: אימג׳, k8s ו-start.sh"])]
+              "4 cron scripts: הקוד מחליט מה חדש", "config.yaml: מודל, אישורים, ניטור", "deploy: image, k8s ו-start.sh"])]
     for i, (h, tag, fill, line, items) in enumerate(cols):
         cx = 960 + 20 if i == 0 else 120
         box(s, cx, 260, 820, 580, fill=fill, line=line, lw=3 if i else 2)
@@ -170,10 +170,10 @@ def build():
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
     header(s, "Hermes מבפנים", "מה קורה לשאלה, מההודעה עד התשובה")
-    steps = [("הודעה", "משתמש כותב ב-Mattermost, בערוץ או בהודעה פרטית"),
-             ("שיוך לסשן", "הודעה פרטית: סשן לכל משתמש. ערוץ: סשן משותף לצוות"),
-             ("בניית הקשר", "SOUL.md, ה-skill המתאים וההיסטוריה של הסשן"),
-             ("לולאת מודל ↔ כלים", "DeepSeek V4 בוחר כלי, noc.py קורא מ-Prometheus, ECK, Grafana, Kafka, Keysight ו-Jira, והתוצאה חוזרת למודל"),
+    steps = [("הודעה", "משתמש כותב ב-Mattermost, בערוץ או ב-DM - הודעה פרטית"),
+             ("שיוך ל-session", "DM - הודעה פרטית: session לכל משתמש. ערוץ: session משותף לצוות"),
+             ("בניית הקשר", "SOUL.md, ה-skill המתאים וההיסטוריה של ה-session"),
+             ("Model ↔ Tools loop", "DeepSeek V4 בוחר כלי, noc.py קורא מ-Prometheus, ECK, Grafana, Kafka, Keysight ו-Jira, והתוצאה חוזרת למודל"),
              ("תשובה", "ממצא, ראיות, שורת מסלול עם סטטוס לכל hop, והמלצה")]
     widths = [290, 290, 290, 400, 290]
     gap = (1680 - sum(widths)) / 4
@@ -192,25 +192,25 @@ def build():
         cx -= gap
     box(s, 120, 720, 1680, 80, fill="okSoft")
     text(s, 150, 720, 1620, 80, [[("בכל קריאה לכלי   ", {"bold": True}),
-                                  ("פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת סודות בפלט", {})]],
+                                  ("פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת secrets בפלט", {})]],
          size=26, color="ok", anchor="m")
     box(s, 120, 820, 1680, 80, fill="teleSoft")
     text(s, 150, 820, 1620, 80, [[("מאחורי הקלעים   ", {"bold": True}),
-                                  ("כל תור נרשם ב-Langfuse · מטריקות חיים נשלחות ל-Grafana", {})]], size=26, color="tele", anchor="m")
+                                  ("כל תור נרשם ב-Langfuse · metrics נשלחים ל-Grafana", {})]], size=26, color="tele", anchor="m")
     footer(s, 4)
 
     # 5 tree
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "איך הריפו בנוי", "עץ הקבצים: מה יש בכל ענף")
+    header(s, "איך ה-repo בנוי", "עץ הקבצים: מה יש בכל ענף")
     rows = [("SOUL.md", "הזהות והכללים של Rafiki, ולאיזה skill לפנות", True),
             ("config.yaml", "הגדרות Hermes: מודל, אישורים, סשנים, ניטור", True),
-            ("distribution.yaml", "אילו משתני סביבה וסודות נדרשים (שמות בלבד)", False),
-            ("skills/", "7 skills: שאלות לקוח, אנומליות, דוח יומי, התראות Grafana, Jira, כלים, ידע סביבה", True),
+            ("distribution.yaml", "אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)", False),
+            ("skills/", "7 skills: שאלות לקוח, אנומליות, דוח יומי, Grafana alerts, Jira, כלים, ידע סביבה", True),
             ("   noc-tools/scripts/noc.py", "הכלים: health, metrics, logs, alerts, jira (קריאה + תגובה)", False),
             ("scripts/", "קוד ה-cron: סריקת אנומליות, דוח, poll ל-Grafana ול-Jira", True),
             ("cron/", "4 משימות מתוזמנות: מתי רצות ולאן נשלחות", False),
-            ("deploy/", "Dockerfile, k8s, start.sh, נעילת הגדרות, התראות ניטור", True),
+            ("deploy/", "Dockerfile, k8s, start.sh, נעילת הגדרות, alerts", True),
             ("evals/  tests/", "בדיקות איכות תשובות ובדיקות קוד", False)]
     rh = 70
     box(s, 120, 260, 1680, 40 + rh * len(rows), fill="card", line="line")
@@ -226,11 +226,11 @@ def build():
     # 6 sync
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "Sync", "בכל עלייה: קוד נקי מ-git, ואותו מצב")
-    cards = [("git ← אימג׳", "הריפו נבנה לאימג׳ עם גרסה נעולה", ["הקוד, ה-skills והקונפיג", "יושב ב-/opt/noc-engineer", "לא משתנה בזמן ריצה"], "card", "line", 470),
-             ("start.sh בכל עלייה", "לפני שהבוט מתחיל לרוץ:", ["מחליף 5 נתיבים: SOUL, config, distribution, skills, scripts",
+    header(s, "Sync", "בכל startup: קוד נקי מ-git, ואותו מצב")
+    cards = [("git ← image", "ה-repo נבנה ל-image עם גרסה נעולה", ["הקוד, ה-skills וה-config", "יושב ב-/opt/noc-engineer", "לא משתנה בזמן ריצה"], "card", "line", 470),
+             ("start.sh בכל startup", "לפני שהבוט מתחיל לרוץ:", ["מחליף 5 נתיבים: SOUL, config, distribution, skills, scripts",
               "רושם משימות cron שחסרות", "מוודא שה-plugin של Langfuse מותקן", "מפעיל את ה-gateway"], "appBg", "accent", 560),
-             ("PVC: נשמר בין עליות", "/data/hermes", ["היסטוריית שיחות (state.db)", "מצב ה-cron והפלטים שלו",
+             ("PVC: נשמר בין restarts", "/data/hermes", ["היסטוריית שיחות (state.db)", "מצב ה-cron והפלטים שלו",
               "אנומליות, audit ומניעת כפילויות", "plugins"], "blueBg", "blue", 470)]
     gap = (1680 - sum(c[-1] for c in cards)) / 2
     cx = 1800
@@ -244,7 +244,7 @@ def build():
             text(s, cx - gap, 480, gap, 60, "←", size=56, color="ink3", align="c", anchor="m", ltr=True)
         cx -= gap
     box(s, 120, 820, 1680, 76, fill="bg2")
-    text(s, 150, 820, 1620, 76, "שינוי שנעשה בתוך הפוד נמחק בריסטרט. מה שקובע הוא מה שנמצא ב-git.", size=32, color="ink", bold=True, anchor="m")
+    text(s, 150, 820, 1620, 76, "שינוי שנעשה בתוך ה-pod נמחק ב-restart. מה שקובע הוא מה שנמצא ב-git.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 6)
 
     # 7 security 1/2
@@ -254,7 +254,7 @@ def build():
     table(s, 120, 260, 1680, [
         ("approvals.mode: manual", "פקודה מסוכנת נעצרת עד שאדם מאשר"),
         ("cron_mode / unattended_mode: deny", "כשאין אדם מול המסך, פקודה מסוכנת נחסמת"),
-        ("approvals.deny", "40 תבניות שחסומות תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf"),
+        ("approvals.deny", "40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf"),
         ("command_allowlist: []", "אין פקודה שאושרה לתמיד"),
         ("tool_loop_guardrails", "קריאות כושלות שחוזרות על עצמן נעצרות"),
         ("NOC_JIRA_ALLOW_COMMENT", "הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)")])
@@ -266,13 +266,13 @@ def build():
     header(s, "אבטחה · 2/2", "מי מדבר עם הבוט, ומה נשמר")
     table(s, 120, 260, 1680, [
         ("MATTERMOST_ALLOWED_USERS", "רק משתמשים שברשימה יכולים לדבר עם הבוט"),
-        ("group_sessions_per_user: false", "הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות"),
-        ("security.redact_secrets", "מפתחות וטוקנים מוסתרים בפלט"),
+        ("group_sessions_per_user: false", "DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות"),
+        ("security.redact_secrets", "מפתחות ו-tokens מוסתרים בפלט"),
         ("protected_instruction_files", "שינוי ב-SOUL.md תמיד דורש אישור"),
-        ("HERMES_LANGFUSE_CAPTURE: sanitized", "ב-traces: סודות מוסתרים ושדות מקוצרים"),
-        ("Kubernetes Secret", "הסודות לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)
+        ("HERMES_LANGFUSE_CAPTURE: sanitized", "ב-traces: secrets מוסתרים ושדות מקוצרים"),
+        ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)
     box(s, 120, 830, 1680, 76, fill="bg2")
-    text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות ובקונפיג, לא בפרומפט.", size=32, color="ink", bold=True, anchor="m")
+    text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 8)
 
     # 9 monitoring
@@ -280,11 +280,11 @@ def build():
     bg(s, "bg")
     header(s, "ניטור", "שתי שאלות, שני כלים")
     mons = [("Langfuse", "מה קרה בתשובה?", "tele", "teleBg", None,
-             ["trace לכל תור", "כמה סבבים למודל", "אילו כלים ושאילתות רצו", "טוקנים וזמן לכל שלב", "שגיאות"],
+             ["trace לכל תור", "כמה סבבים למודל", "אילו כלים ו-queries רצו", "tokens וזמן לכל שלב", "שגיאות"],
              "משמש לאבחון תשובה איטית או שגויה, ולמדידה לפני ואחרי כל שינוי"),
             ("Grafana", "האם הבוט חי?", "blue", "blueBg", "Hermes → OTLP → OTel Collector → Prometheus → Grafana",
              ["Hermes (gateway) למעלה", "מחובר ל-Mattermost", "ה-cron רץ בזמן"],
-             "3 התראות. בוט שנפל לא שולח traces, ולכן צריך את שניהם")]
+             "3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם")]
     for i, (h, q, col, fill, pipe, items, use) in enumerate(mons):
         cx = 980 if i == 0 else 120
         box(s, cx, 260, 820, 640, fill=fill, line=col, lw=3)
@@ -303,18 +303,18 @@ def build():
     # 10 principles
     s = prs.slides.add_slide(blank)
     bg(s, "dark")
-    header(s, "בשורה התחתונה", "ארבעה עקרונות", dark=True)
+    header(s, "בשורה התחתונה", "שלושה עקרונות", dark=True)
     prs_ = [("1", "הקוד מחליט, המודל מנסח", "חישוב, סינון והחלטה מה חדש נעשים בקוד דטרמיניסטי"),
-            ("2", "קריאה בלבד", "שום שינוי בפרודקשיין. ב-Jira מותר רק להגיב"),
-            ("3", "הכול בתוך הארגון", "המודל, Langfuse והניטור רצים אצלנו"),
-            ("4", "git הוא המקור", "אימג׳ נעול, הגדרות נעולות, וכל ריסטרט חוזר ל-git")]
+            ("2", "Read-only", "שום שינוי ב-Production. ב-Jira מותר רק להגיב"),
+            ("3", "git הוא המקור", "image נעול, הגדרות נעולות, וכל restart חוזר ל-git")]
+    pw = (1680 - 2 * 40) / 3
     for i, (n, h, d) in enumerate(prs_):
-        cx = 980 if i % 2 == 0 else 120
-        cy = 270 if i < 2 else 590
-        box(s, cx, cy, 820, 290, fill="darkCard", line="darkCard")
-        text(s, cx + 52, cy + 40, 716, 80, n, size=64, color="accent", bold=True)
-        text(s, cx + 52, cy + 126, 716, 60, h, size=42, color="darkInk", bold=True)
-        text(s, cx + 52, cy + 192, 716, 80, d, size=30, color="darkSoft")
+        cx = 1800 - (i + 1) * pw - i * 40
+        cy = 300
+        box(s, cx, cy, pw, 520, fill="darkCard", line="darkCard")
+        text(s, cx + 52, cy + 56, pw - 104, 80, n, size=64, color="accent", bold=True)
+        text(s, cx + 52, cy + 150, pw - 104, 120, h, size=42, color="darkInk", bold=True, ltr=(h == "Read-only"))
+        text(s, cx + 52, cy + 280, pw - 104, 200, d, size=30, color="darkSoft")
     footer(s, 10, dark=True)
 
     out = HERE / "rafiki-architecture-detailed.pptx"

@@ -2,7 +2,7 @@
 
 ```
 2026-12-04/
-├── visuals/deck/                    מצגת ארכיטקטורה מפורטת למנהלים (10 שקפים, עובדת בלי רשת)
+├── visuals/deck/                    מצגת Rafiki · NOC Agent · Architecture למנהלים (10 שקפים, עובדת בלי רשת)
 │   ├── rafiki-architecture-detailed.pdf    להצגה
 │   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL)
 │   ├── png/slide-01..10.png                שקף-שקף, להכנסה למסמכים או למצגת אחרת

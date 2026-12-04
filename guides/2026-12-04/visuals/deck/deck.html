@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Rafiki · ארכיטקטורה מפורטת</title>
+<title>Rafiki · NOC Agent · Architecture</title>
 <style>
   /* Offline-safe: no web fonts. Arial (Windows/Mac) or Liberation Sans (Linux) both carry Hebrew. */
   :root{
@@ -118,7 +118,8 @@
   /* closing */
   .closing{background:var(--dark);color:var(--darkInk)}
   .closing h2{color:var(--darkInk)}
-  .principles{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+  .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:40px}
+  .pr{min-height:520px}
   .pr{background:#2a1f18;border-radius:24px;padding:56px 52px;border:2px solid #3d2e23}
   .pr .num{font-size:64px;font-weight:800;color:var(--accent);line-height:1}
   .pr h3{color:var(--darkInk);font-size:42px;margin:14px 0 10px}
@@ -132,8 +133,8 @@
 <section class="slide cover" id="s1">
   <div class="accentbar"></div>
   <h1>Rafiki</h1>
-  <div class="sub">סוכן <span class="en">NOC</span> על <span class="en">Hermes Agent</span> · ארכיטקטורה מפורטת</div>
-  <div class="tags"><span>קריאה בלבד</span><span>הכול בתוך הארגון</span><span class="en">Hermes v0.22.5</span></div>
+  <div class="sub en" style="text-align:right">NOC Agent · Architecture</div>
+  <div class="tags"><span class="en">Read-only</span><span class="en">Hermes v0.22.5</span></div>
   <img class="logo" src="rafiki-logo-512.png" alt="Rafiki">
 </section>
 
@@ -141,14 +142,14 @@
 <section class="slide" id="s2">
   <div class="eyebrow">מה המערכת עושה</div>
   <h2>סוכן אחד, ארבעה כובעים</h2>
-  <div class="statement">עונה, סורק, מדווח וחוקר. <b>בלי לשנות שום דבר בפרודקשיין.</b></div>
+  <div class="statement">עונה, סורק, מדווח וחוקר. <b>בלי לשנות שום דבר ב-Production.</b></div>
   <div class="g4">
     <div class="card"><div class="ico" style="background:var(--blueSoft)">💬</div><h3>שירות לקוחות</h3><p>עונה בצ׳אט ומאתר את מקור התקלה, עם ראיות ושורת מסלול</p></div>
-    <div class="card"><div class="ico" style="background:var(--accentSoft)">📈</div><h3>ניטור אנומליות</h3><p>כל 5 דקות משווה 7 מטריקות לשבוע שעבר, ומתריע רק על חריגה חדשה</p></div>
+    <div class="card"><div class="ico" style="background:var(--accentSoft)">📈</div><h3>ניטור אנומליות</h3><p>כל 5 דקות משווה 7 metrics לשבוע שעבר, ומתריע רק על חריגה חדשה</p></div>
     <div class="card"><div class="ico" style="background:var(--okSoft)">📋</div><h3>דוחות ותובנות</h3><p>סיכום בוקר ב-09:00: מה פתוח, מה נסגר ומה חוזר</p></div>
     <div class="card"><div class="ico" style="background:var(--teleSoft)">🎫</div><h3>טיפול בתקלות</h3><p>קורא קריאות Jira וחוקר אותן. הכתיבה היחידה: תגובה</p></div>
   </div>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>2</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
 </section>
 
 <!-- 3. Who is Hermes -->
@@ -158,31 +159,31 @@
   <div class="g2">
     <div class="card os">
       <h3 class="en" style="text-align:right">Hermes Agent</h3>
-      <div class="tag">קוד פתוח של Nous Research · אימג׳ נעול <span class="en">v0.22.5</span></div>
+      <div class="tag">קוד פתוח של Nous Research · image נעול <span class="en">v0.22.5</span></div>
       <ul>
-        <li>חיבור ל-Mattermost: ערוצים והודעות פרטיות</li>
-        <li>סשנים והיסטוריה (<span class="en">state.db</span>)</li>
-        <li>לולאת מודל ↔ כלים</li>
+        <li>חיבור ל-Mattermost: ערוצים ו-DM - הודעות פרטיות</li>
+        <li>sessions והיסטוריה (<span class="en">state.db</span>)</li>
+        <li>Model ↔ Tools loop</li>
         <li>טעינת skills ו-cron מובנה</li>
-        <li>אישורים, חסימות והסתרת סודות</li>
-        <li>plugins (Langfuse) ומטריקות חיים</li>
+        <li>אישורים, חסימות והסתרת secrets</li>
+        <li>plugins (Langfuse) ו-metrics על מצב הבוט</li>
       </ul>
     </div>
     <div class="card app">
       <h3>Rafiki: מה שאנחנו כתבנו</h3>
-      <div class="tag">ריפו אחד ב-git, הכול נבדק בריוויו</div>
+      <div class="tag">repo אחד ב-git, הכול נבדק בריוויו</div>
       <ul>
         <li><span class="en">SOUL.md</span>: זהות, כללים וניתוב</li>
         <li>7 skills: הידע הצוותי, צעד אחר צעד</li>
         <li><span class="en">noc.py</span>: הכלים לכל מקורות הנתונים</li>
-        <li>4 סקריפטי cron: הקוד מחליט מה חדש</li>
+        <li>4 cron scripts: הקוד מחליט מה חדש</li>
         <li><span class="en">config.yaml</span>: מודל, אישורים, ניטור</li>
-        <li>דיפלוי: אימג׳, k8s ו-<span class="en">start.sh</span></li>
+        <li>deploy: image, k8s ו-<span class="en">start.sh</span></li>
       </ul>
     </div>
   </div>
   <div class="bottomline">לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו כותבים את הידע והכללים.</div>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>3</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>3</span></div>
 </section>
 
 <!-- 4. What happens to a question -->
@@ -190,52 +191,52 @@
   <div class="eyebrow">Hermes מבפנים</div>
   <h2>מה קורה לשאלה, מההודעה עד התשובה</h2>
   <div class="flow">
-    <div class="step"><div class="n">1</div><h3>הודעה</h3><p>משתמש כותב ב-Mattermost, בערוץ או בהודעה פרטית</p></div>
+    <div class="step"><div class="n">1</div><h3>הודעה</h3><p>משתמש כותב ב-Mattermost, בערוץ או ב-DM - הודעה פרטית</p></div>
     <div class="arrow">←</div>
-    <div class="step"><div class="n">2</div><h3>שיוך לסשן</h3><p>הודעה פרטית: סשן לכל משתמש<br>ערוץ: סשן משותף לצוות</p></div>
+    <div class="step"><div class="n">2</div><h3>שיוך ל-session</h3><p>DM - הודעה פרטית: session לכל משתמש<br>ערוץ: session משותף לצוות</p></div>
     <div class="arrow">←</div>
-    <div class="step"><div class="n">3</div><h3>בניית הקשר</h3><p><span class="en">SOUL.md</span>, ה-skill המתאים וההיסטוריה של הסשן</p></div>
+    <div class="step"><div class="n">3</div><h3>בניית הקשר</h3><p><span class="en">SOUL.md</span>, ה-skill המתאים וההיסטוריה של ה-session</p></div>
     <div class="arrow">←</div>
-    <div class="step model"><div class="n">4</div><h3>לולאת מודל ↔ כלים</h3><p>DeepSeek V4 מחליט איזה כלי להריץ ← <span class="en">noc.py</span> קורא מ-Prometheus, ECK, Grafana, Kafka, Keysight, Jira ← התוצאה חוזרת למודל</p></div>
+    <div class="step model"><div class="n">4</div><h3>Model ↔ Tools loop</h3><p>DeepSeek V4 מחליט איזה כלי להריץ ← <span class="en">noc.py</span> קורא מ-Prometheus, ECK, Grafana, Kafka, Keysight, Jira ← התוצאה חוזרת למודל</p></div>
     <div class="arrow">←</div>
     <div class="step"><div class="n">5</div><h3>תשובה</h3><p>ממצא, ראיות, שורת מסלול עם סטטוס לכל hop, והמלצה</p></div>
   </div>
-  <div class="band guard"><b>🛡️ בכל קריאה לכלי</b><span>פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת סודות בפלט</span></div>
-  <div class="band tele"><b>🔭 מאחורי הקלעים</b><span>כל תור נרשם ב-Langfuse · מטריקות חיים נשלחות ל-Grafana</span></div>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>4</span></div>
+  <div class="band guard"><b>🛡️ בכל קריאה לכלי</b><span>פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת secrets בפלט</span></div>
+  <div class="band tele"><b>🔭 מאחורי הקלעים</b><span>כל תור נרשם ב-Langfuse · metrics נשלחים ל-Grafana</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
 </section>
 
 <!-- 5. File tree -->
 <section class="slide" id="s5">
-  <div class="eyebrow">איך הריפו בנוי</div>
+  <div class="eyebrow">איך ה-repo בנוי</div>
   <h2>עץ הקבצים: מה יש בכל ענף</h2>
   <div class="tree">
     <div class="row hl"><div class="path">SOUL.md</div><div class="what">הזהות והכללים של Rafiki, ולאיזה skill לפנות</div></div>
     <div class="row hl"><div class="path">config.yaml</div><div class="what">הגדרות Hermes: מודל, אישורים, סשנים, ניטור</div></div>
-    <div class="row"><div class="path">distribution.yaml</div><div class="what">אילו משתני סביבה וסודות נדרשים (שמות בלבד)</div></div>
-    <div class="row hl"><div class="path">skills/</div><div class="what">7 skills: שאלות לקוח, אנומליות, דוח יומי, התראות Grafana, Jira, כלים, ידע סביבה</div></div>
+    <div class="row"><div class="path">distribution.yaml</div><div class="what">אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)</div></div>
+    <div class="row hl"><div class="path">skills/</div><div class="what">7 skills: שאלות לקוח, אנומליות, דוח יומי, Grafana alerts, Jira, כלים, ידע סביבה</div></div>
     <div class="row"><div class="path sub">noc-tools/scripts/noc.py</div><div class="what">הכלים: health, metrics, logs, alerts, jira (קריאה + תגובה)</div></div>
     <div class="row hl"><div class="path">scripts/</div><div class="what">קוד ה-cron: סריקת אנומליות, דוח, poll ל-Grafana ול-Jira</div></div>
     <div class="row"><div class="path">cron/</div><div class="what">4 משימות מתוזמנות: מתי רצות ולאן נשלחות</div></div>
-    <div class="row hl"><div class="path">deploy/</div><div class="what">Dockerfile, k8s, <span class="en">start.sh</span>, נעילת הגדרות, התראות ניטור</div></div>
+    <div class="row hl"><div class="path">deploy/</div><div class="what">Dockerfile, k8s, <span class="en">start.sh</span>, נעילת הגדרות, alerts</div></div>
     <div class="row"><div class="path">evals/  tests/</div><div class="what">בדיקות איכות תשובות ובדיקות קוד</div></div>
   </div>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>5</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>5</span></div>
 </section>
 
 <!-- 6. Sync -->
 <section class="slide" id="s6">
   <div class="eyebrow">Sync</div>
-  <h2>בכל עלייה: קוד נקי מ-git, ואותו מצב</h2>
+  <h2>בכל startup: קוד נקי מ-git, ואותו מצב</h2>
   <div class="sync">
     <div class="card">
-      <h3>git ← אימג׳</h3>
-      <p>הריפו נבנה לאימג׳ עם גרסה נעולה</p>
-      <ul><li>הקוד, ה-skills והקונפיג</li><li>יושב ב-<span class="en">/opt/noc-engineer</span></li><li>לא משתנה בזמן ריצה</li></ul>
+      <h3>git ← image</h3>
+      <p>ה-repo נבנה ל-image עם גרסה נעולה</p>
+      <ul><li>הקוד, ה-skills וה-config</li><li>יושב ב-<span class="en">/opt/noc-engineer</span></li><li>לא משתנה בזמן ריצה</li></ul>
     </div>
     <div class="arrow">←</div>
     <div class="card start">
-      <h3><span class="en">start.sh</span> בכל עלייה</h3>
+      <h3><span class="en">start.sh</span> בכל startup</h3>
       <p>לפני שהבוט מתחיל לרוץ:</p>
       <ul>
         <li>מחליף 5 נתיבים: SOUL, config, distribution, skills, scripts</li>
@@ -246,13 +247,13 @@
     </div>
     <div class="arrow">←</div>
     <div class="card pvc">
-      <h3>PVC: נשמר בין עליות</h3>
+      <h3>PVC: נשמר בין restarts</h3>
       <p><span class="en">/data/hermes</span></p>
       <ul><li>היסטוריית שיחות (<span class="en">state.db</span>)</li><li>מצב ה-cron והפלטים שלו</li><li>אנומליות, audit ומניעת כפילויות</li><li>plugins</li></ul>
     </div>
   </div>
-  <div class="bottomline">שינוי שנעשה בתוך הפוד נמחק בריסטרט. מה שקובע הוא מה שנמצא ב-git.</div>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>6</span></div>
+  <div class="bottomline">שינוי שנעשה בתוך ה-pod נמחק ב-restart. מה שקובע הוא מה שנמצא ב-git.</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
 </section>
 
 <!-- 7. Security: actions -->
@@ -263,12 +264,12 @@
     <tr><th>הגדרה</th><th>מה היא עושה</th></tr>
     <tr><td class="k">approvals.mode: manual</td><td>פקודה מסוכנת נעצרת עד שאדם מאשר</td></tr>
     <tr><td class="k">cron_mode / unattended_mode: deny</td><td>כשאין אדם מול המסך, פקודה מסוכנת נחסמת</td></tr>
-    <tr><td class="k">approvals.deny</td><td>40 תבניות שחסומות תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf</td></tr>
+    <tr><td class="k">approvals.deny</td><td>40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf</td></tr>
     <tr><td class="k">command_allowlist: []</td><td>אין פקודה שאושרה לתמיד</td></tr>
     <tr><td class="k">tool_loop_guardrails</td><td>קריאות כושלות שחוזרות על עצמן נעצרות</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>7</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
 </section>
 
 <!-- 8. Security: access & data -->
@@ -278,14 +279,14 @@
   <table>
     <tr><th>הגדרה</th><th>מה היא עושה</th></tr>
     <tr><td class="k">MATTERMOST_ALLOWED_USERS</td><td>רק משתמשים שברשימה יכולים לדבר עם הבוט</td></tr>
-    <tr><td class="k">group_sessions_per_user: false</td><td>הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות</td></tr>
-    <tr><td class="k">security.redact_secrets</td><td>מפתחות וטוקנים מוסתרים בפלט</td></tr>
+    <tr><td class="k">group_sessions_per_user: false</td><td>DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות</td></tr>
+    <tr><td class="k">security.redact_secrets</td><td>מפתחות ו-tokens מוסתרים בפלט</td></tr>
     <tr><td class="k">protected_instruction_files</td><td>שינוי ב-SOUL.md תמיד דורש אישור</td></tr>
-    <tr><td class="k">HERMES_LANGFUSE_CAPTURE: sanitized</td><td>ב-traces: סודות מוסתרים ושדות מקוצרים</td></tr>
-    <tr><td class="k">Kubernetes Secret</td><td>הסודות לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
+    <tr><td class="k">HERMES_LANGFUSE_CAPTURE: sanitized</td><td>ב-traces: secrets מוסתרים ושדות מקוצרים</td></tr>
+    <tr><td class="k">Kubernetes Secret</td><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
   </table>
-  <div class="bottomline">ההגנה יושבת בהרשאות ובקונפיג, לא בפרומפט.</div>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>8</span></div>
+  <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
 </section>
 
 <!-- 9. Monitoring -->
@@ -296,7 +297,7 @@
     <div class="card lf">
       <h3 class="en" style="text-align:right">Langfuse</h3>
       <div class="q">מה קרה בתשובה?</div>
-      <ul><li>trace לכל תור</li><li>כמה סבבים למודל</li><li>אילו כלים ושאילתות רצו</li><li>טוקנים וזמן לכל שלב</li><li>שגיאות</li></ul>
+      <ul><li>trace לכל תור</li><li>כמה סבבים למודל</li><li>אילו כלים ו-queries רצו</li><li>tokens וזמן לכל שלב</li><li>שגיאות</li></ul>
       <div class="use">משמש לאבחון תשובה איטית או שגויה, ולמדידה לפני ואחרי כל שינוי</div>
     </div>
     <div class="card gf">
@@ -304,23 +305,22 @@
       <div class="q">האם הבוט חי?</div>
       <div class="pipe en">Hermes → OTLP → OTel Collector → Prometheus → Grafana</div>
       <ul><li>Hermes (gateway) למעלה</li><li>מחובר ל-Mattermost</li><li>ה-cron רץ בזמן</li></ul>
-      <div class="use">3 התראות. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
+      <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>9</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
 </section>
 
 <!-- 10. Principles -->
 <section class="slide closing" id="s10">
   <div class="eyebrow">בשורה התחתונה</div>
-  <h2>ארבעה עקרונות</h2>
+  <h2>שלושה עקרונות</h2>
   <div class="principles">
     <div class="pr"><div class="num">1</div><h3>הקוד מחליט, המודל מנסח</h3><p>חישוב, סינון והחלטה מה חדש נעשים בקוד דטרמיניסטי</p></div>
-    <div class="pr"><div class="num">2</div><h3>קריאה בלבד</h3><p>שום שינוי בפרודקשיין. ב-Jira מותר רק להגיב</p></div>
-    <div class="pr"><div class="num">3</div><h3>הכול בתוך הארגון</h3><p>המודל, Langfuse והניטור רצים אצלנו</p></div>
-    <div class="pr"><div class="num">4</div><h3>git הוא המקור</h3><p>אימג׳ נעול, הגדרות נעולות, וכל ריסטרט חוזר ל-git</p></div>
+    <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
+    <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · ארכיטקטורה מפורטת</span><span>10</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
 </section>
 
 </body>
