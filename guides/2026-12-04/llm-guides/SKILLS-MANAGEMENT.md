@@ -10,7 +10,7 @@ for the owner's approval. Facts verified in the Hermes **v0.22.5** source. Re-ch
 - `write_file` and `terminal` can also write the files directly.
 - Nobody is notified.
 - A restart undoes the edit only if the image runs our `start.sh`.
-- If the git sync copies pod → git, the edit also lands in the repo silently.
+- The pod → git sync records it in the separate snapshot repo, where it can be compared with the source.
 
 **Target, decided by the owner:**
 1. Every skill change waits for approval.
@@ -48,10 +48,23 @@ S6 and S7 are optional.
 
 ## S0. Did our skills already change? (read-only)
 
-1. **Direction of the existing git sync.** Find the sync (CI job, CronJob or script) and record what it copies, and
-   in which direction. If it copies **pod → git** and includes `skills/`, `SOUL.md` or `config.yaml`, then Hermes's
-   own edits reach the repo without review. Report it to the owner as a Blocker. Those paths must flow only
-   git → pod, through review, and the pod → git sync is for data (DB) only (`BACKUP-AND-RECOVERY.md`).
+1. **The existing pod → git sync (owner's setup: a SEPARATE snapshot repo).** It copies the pod's state into its
+   own repo, not into the source repo the image is built from. That is the right design: each sync commit records
+   exactly what ran in the pod, and the source repo stays reviewed. Check:
+   - the target really is the separate repo, and **no** job writes pod content into the source repo;
+   - access to the snapshot repo is limited (it may hold the DB, that is customer content);
+   - it includes `skills/`, `SOUL.md` and `config.yaml`, so changes can be compared.
+
+   Compare the pod with the source:
+   ```sh
+   # in the source repo
+   git remote add pod-snapshot <snapshot-repo-url>    # once
+   git fetch pod-snapshot
+   git diff main pod-snapshot/<branch> -- skills/ SOUL.md config.yaml      # what runs in the pod but is not in main
+   # (if the paths differ in the snapshot repo, check both out and use: diff -ru <source>/skills <snapshot>/skills)
+   ```
+   History of pod changes: `git log -p -- skills/` **in the snapshot repo**. Each commit is one sync, so a change
+   between two commits happened in the pod in that window.
 2. **Git history:**
    ```sh
    git log --format='%h %ad %an  %s' --date=short -- skills/      # every change to skills
@@ -162,7 +175,7 @@ The repo already has this:
 - If S1 reported `start.sh` NOT found, add the sync loop from `deploy/start.sh`
   (`for p in SOUL.md config.yaml distribution.yaml skills scripts; do rm -rf …; cp -r …; done`) to the image's
   entrypoint, with a restart in a quiet window.
-- From S0.1: remove `skills/`, `SOUL.md` and `config.yaml` from any pod → git sync.
+- From S0.1: make sure no job writes pod content into the source repo (the snapshot repo is fine).
 
 ## S6 (optional). Drop the bundled skills
 
@@ -178,7 +191,7 @@ ones to git, and deletes the rest. Add the folder to the backup.
 
 ## Done means
 - The S0 table is reviewed, and the owner decided every row.
-- The sync direction is fixed if it was pod → git for skills.
+- The snapshot repo is confirmed separate from the source repo, with limited access, and the pod-vs-main diff is reviewed.
 - S2 is on, and only the owner can approve.
 - A test request appears in the approvals channel within about a minute and is approved from there.
 - The daily summary shows the pending line.
