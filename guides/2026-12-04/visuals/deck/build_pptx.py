@@ -223,7 +223,7 @@ def build():
     # 5 tree
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "איך ה-repo בנוי", "עץ הקבצים: מה יש בכל ענף")
+    header(s, "איך ה-repo בנוי", "Project Structure")
     rows = [("SOUL.md", "הזהות והכללים של Rafiki, ולאיזה skill לפנות", True),
             ("config.yaml", "הגדרות Hermes: מודל, אישורים, סשנים, ניטור", True),
             ("distribution.yaml", "אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)", False),
