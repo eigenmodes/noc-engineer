@@ -303,11 +303,11 @@
     </div>
     <div class="card c2">
       <h3>skills</h3>
-      <div class="q">לא נטענים כולם לכל שאלה, ולא משתנים בלי אישור</div>
+      <div class="q">לא נטענים כולם לכל שאלה</div>
       <ul>
         <li>ב-prompt נמצא רק <b>אינדקס</b>: שם ותיאור קצר לכל skill</li>
         <li>התוכן המלא נטען <b>רק כשצריך</b> אותו</li>
-        <li>כל שינוי ש-Hermes מנסה לעשות ב-skill נכנס להמתנה, עד שאדם מאשר אותו</li>
+        <li>ה-skills שלנו מנוהלים ב-git, ונבדקים בריוויו</li>
       </ul>
     </div>
     <div class="card c3">
@@ -394,24 +394,6 @@
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
 </section>
 
-<!-- 8b. Skill change approval -->
-<section class="slide" id="s8b">
-  <div class="eyebrow">שינוי skills</div>
-  <h2>Hermes משנה skill רק באישור</h2>
-  <div class="flow">
-    <div class="step"><div class="n">1</div><h3>בקשה</h3><p>Hermes רוצה לשנות skill או ליצור skill חדש</p></div>
-    <div class="arrow">←</div>
-    <div class="step"><div class="n">2</div><h3>המתנה</h3><p>השינוי נשמר בצד ולא נכנס לתוקף. התשובות ממשיכות כרגיל</p></div>
-    <div class="arrow">←</div>
-    <div class="step model"><div class="n">3</div><h3>ערוץ אישורים</h3><p>תוך דקה מופיעה הודעה בערוץ ייעודי: שורה תחתונה של מה ישתנה, ופקודות מוכנות</p></div>
-    <div class="arrow">←</div>
-    <div class="step"><div class="n">4</div><h3>החלטה</h3><p>רק הבעלים מאשר או דוחה, ישירות מהערוץ</p></div>
-  </div>
-  <div class="band win"><b>📋 בדוח הבוקר</b><span>בקשות שממתינות, ושינויים שאושרו ועוד לא ב-git</span></div>
-  <div class="band guard"><b>🔒 git הוא המקור</b><span>ה-git הראשי הוא האמת. שינוי שאושר נשמר בו אוטומטית ב-commit דרך Jenkins</span></div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
-</section>
-
 <!-- 9. Monitoring -->
 <section class="slide mon" id="s9">
   <div class="eyebrow">ניטור</div>
@@ -431,7 +413,7 @@
       <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
 </section>
 
 <!-- 10. Principles -->
@@ -443,7 +425,7 @@
     <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
     <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 </body>

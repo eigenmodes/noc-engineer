@@ -25,19 +25,13 @@ if [ -n "${HERMES_LANGFUSE_PUBLIC_KEY:-}" ]; then
 fi
 
 python3 - <<'EOF'
-import glob, json, os, subprocess
+import glob, json, subprocess
 existing = subprocess.run(["hermes", "cron", "list"], capture_output=True, text=True).stdout
 for f in sorted(glob.glob("/opt/noc-engineer/cron/*.json")):
     j = json.load(open(f))
     if j["name"] in existing:
         continue
-    deliver = os.path.expandvars(j["deliver"])
-    if "$" in deliver:
-        print("SKIPPED " + j["name"] + ": unset variable in deliver " + j["deliver"])
-        continue
-    cmd = ["hermes", "cron", "create", j["schedule"], j["prompt"], "--name", j["name"], "--deliver", deliver]
-    if j.get("no_agent"):
-        cmd += ["--no-agent"]
+    cmd = ["hermes", "cron", "create", j["schedule"], j["prompt"], "--name", j["name"], "--deliver", j["deliver"]]
     for s in j.get("skills", []):
         cmd += ["--skill", s]
     if j.get("script"):
