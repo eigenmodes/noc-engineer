@@ -120,6 +120,23 @@ def three_cards(slide, cards, top=260, h=560):
         text(slide, cx + 36, top + 150, cw - 72, h - 170, ["• " + t for t in items], size=27, spacing=1.35)
 
 
+def ref(slide, x, y, label):
+    """Small grey 'slide N' chip, x/y = top-left."""
+    w = 24 + 11 * len(label)
+    box(slide, x, y, w, 30, fill="bg2")
+    text(slide, x, y, w, 30, label, size=17, color="ink3", bold=True, align="c", anchor="m")
+
+
+def lines_tile(slide, x, y, w, h, title, lines, top=None, fill="card", line="line", lw=2, chip=None, tsize=25):
+    box(slide, x, y, w, h, fill=fill, line=line, lw=lw)
+    if top:
+        box(slide, x, y, w, 8, fill=top, radius=False)
+    text(slide, x + 18, y + 16, w - 36, 36, title, size=tsize, color="ink", bold=True)
+    text(slide, x + 18, y + 56, w - 36, h - 64, lines, size=20, spacing=1.3)
+    if chip:
+        ref(slide, x + 14, y + 14, chip)
+
+
 def build():
     prs = Presentation()
     prs.slide_width, prs.slide_height = px(W), px(H)
@@ -137,7 +154,65 @@ def build():
         text(s, bx, 660, 300, 64, t, size=28, color="darkInk", bold=True, align="c", anchor="m", ltr=True)
     s.shapes.add_picture(str(HERE / "rafiki-logo-512.png"), px(120), px(330), px(420), px(420))
 
-    # 2 four hats
+    # 2 overview: everything on one page
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "במבט אחד", "Rafiki על דף אחד")
+    box(s, 120, 238, 1680, 96, fill="card", line="line")
+    text(s, 1580, 238, 200, 96, "מה הוא עושה", size=26, color="ink", bold=True, anchor="m")
+    pills = [("שירות לקוחות", "עונה בצ׳אט ומאתר את מקור התקלה"), ("ניטור אנומליות", "כל 5 דקות, רק חריגה חדשה"),
+             ("דוח בוקר", "09:00: פתוח, נסגר, חוזר"), ("תקלות Jira", "חוקר. הכתיבה היחידה: תגובה")]
+    for i, (h, d) in enumerate(pills):
+        px_ = 1560 - (i + 1) * 312 - i * 18
+        box(s, px_, 251, 312, 70, fill="bg")
+        text(s, px_ + 16, 255, 280, 62, [[(h, {"bold": True, "color": "ink", "size": 22})], d], size=18, color="ink3", anchor="m")
+    ref(s, 136, 250, "שקף 3")
+
+    text(s, 1500, 344, 300, 34, "מסלול של שאלה", size=20, color="accent", bold=True, anchor="m")
+    ref(s, 1400, 346, "שקף 5")
+    y2, h2 = 384, 252
+    cols = [226, 620, 226, 226, 226]
+    gap = (1680 - sum(cols)) / 4
+    xs, cx = [], 1800
+    for w in cols:
+        cx -= w
+        xs.append(cx)
+        cx -= gap
+    for i in range(4):
+        text(s, xs[i] - gap, y2, gap, h2, "←", size=34, color="ink3", align="c", anchor="m", ltr=True)
+    lines_tile(s, xs[0], y2, cols[0], h2, "Mattermost", ["מורשים בלבד", "ערוץ צוות", "DM - הודעה פרטית"])
+    box(s, xs[1], y2, cols[1], h2, fill="card", line="line")
+    sw = (cols[1] - 36) / 2
+    lines_tile(s, xs[1] + 12 + sw + 12, y2 + 12, sw, h2 - 24, "Hermes",
+               ["מערכת ההפעלה", "Mattermost ו-sessions", "לולאת מודל ↔ כלים", "אישורים, חסימות ו-cron"], fill="card", line="line", chip="שקף 4")
+    lines_tile(s, xs[1] + 12, y2 + 12, sw, h2 - 24, "Rafiki",
+               ["מה שאנחנו הגדרנו", "SOUL.md: זהות וכללים", "skills: הידע של הצוות", "noc.py: כלים לקריאה בלבד"],
+               fill="appBg", line="accent", lw=3, chip="שקף 6")
+    lines_tile(s, xs[2], y2, cols[2], h2, "כלים", ["מקורות: metrics, לוגים ו-Jira", "קריאה בלבד", "כולם רצים קודם"])
+    lines_tile(s, xs[3], y2, cols[3], h2, "LLM", ["DeepSeek V4", "נקרא פעם אחת, בסוף", "עם כל התוצאות"])
+    lines_tile(s, xs[4], y2, cols[4], h2, "תשובה", ["ממצא וראיות", "שורת מסלול", "המלצה"])
+
+    y3, h3 = 656, 214
+    tw = (1680 - 4 * 16) / 5
+    tiles = [("גיבוי", ["הקוד ב-git", "ה-DB מגובה באופן קבוע", "קריסה: מקימים מ-git ומשחזרים"], "accent", "שקף 7"),
+             ("זיכרון", ["context מסוכם אוטומטית", "skills נטענים לפי צורך", "כל פלט מוגבל בגודל"], "blue", "שקף 8"),
+             ("עומסים", ["pod אחד, sessions במקביל", "הקוד מסנן לפני המודל", "כל קריאה נעצרת אחרי 20 שניות"], "ok", "שקף 9"),
+             ("אבטחה", ["פקודה מסוכנת נעצרת לאישור", "40 חסימות קבועות", "רק משתמשים מורשים"], "tele", "שקפים 10–11"),
+             ("ניטור", ["Langfuse: מה קרה בתשובה", "Grafana: האם הבוט חי"], "ink3", "שקף 12")]
+    for i, (h, ls, col, chip) in enumerate(tiles):
+        tx = 1800 - (i + 1) * tw - i * 16
+        lines_tile(s, tx, y3, tw, h3, h, ls, top=col, chip=chip, tsize=26)
+
+    y4 = 890
+    box(s, 968, y4, 832, 84, fill="dark")
+    text(s, 990, y4 + 10, 788, 30, "עקרונות · שקף 14", size=20, color="accent", bold=True)
+    text(s, 990, y4 + 42, 788, 34, "Read-only · הקוד מחליט, המודל מנסח · git הוא המקור", size=22, color="darkInk", bold=True)
+    box(s, 120, y4, 832, 84, fill="accentSoft", line="accent", lw=1)
+    text(s, 142, y4 + 10, 788, 30, "מה הלאה · שקף 13", size=20, color="accent", bold=True)
+    text(s, 142, y4 + 42, 788, 34, "Sandbox · התראה על פער · בדיקות איכות מ-Langfuse · שיפור באישור", size=22, color="ink2", bold=True)
+    footer(s, 2)
+
+    # 3 four hats
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
     header(s, "מה המערכת עושה", "סוכן אחד, ארבעה כובעים")
@@ -154,7 +229,7 @@ def build():
         box(s, cx + cw - 38 - 84, 428, 84, 84, fill=soft)
         text(s, cx + 38, 540, cw - 76, 56, h, size=40, color="ink", bold=True)
         text(s, cx + 38, 610, cw - 76, 180, d, size=30)
-    footer(s, 2)
+    footer(s, 3)
 
     # 3 Hermes = OS, Rafiki = app
     s = prs.slides.add_slide(blank)
@@ -175,7 +250,7 @@ def build():
     box(s, 120, 868, 1680, 76, fill="bg2")
     text(s, 150, 868, 1620, 76, "לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו מגדירים את הידע והכללים.",
          size=32, color="ink", bold=True, anchor="m")
-    footer(s, 3)
+    footer(s, 4)
 
     # 4 question flow
     s = prs.slides.add_slide(blank)
@@ -218,7 +293,7 @@ def build():
         [("ממצא: ", {"bold": True, "color": "ink"}), ("ירידה בקצב התעבורה בחוק הקדמי מ-10:42. הירידה נראית כבר באתר, לפני Keysight", {})],
         [("מסלול אחורי מזוכה: ", {"bold": True, "color": "ink"}), ("שרתי PA/TBK ו-Kafka תקינים ביחס לתעבורה שנכנסת", {})],
         [("המלצה: ", {"bold": True, "color": "ink"}), ("הבעיה ב-ND Bezeq, לפני Keysight. לפנות לצוות אופאל", {})]], size=22, spacing=1.3)
-    footer(s, 4)
+    footer(s, 5)
 
     # 5 tree
     s = prs.slides.add_slide(blank)
@@ -241,7 +316,7 @@ def build():
         text(s, 1260, ry, 500, rh, pth, size=28, color="accent" if hl else "ink", bold=not pth.startswith(" "),
              anchor="m", ltr=True, align="r")
         text(s, 160, ry, 1080, rh, what, size=26, anchor="m")
-    footer(s, 5)
+    footer(s, 6)
 
     # 6 backup
     s = prs.slides.add_slide(blank)
@@ -257,7 +332,7 @@ def build():
         text(s, cx + 52, 520, 716, 220, d, size=34, spacing=1.4)
     box(s, 120, 800, 1680, 90, fill="bg2")
     text(s, 150, 800, 1620, 90, "אם המערכת קורסת: מקימים אותה מחדש מ-git, ומשחזרים את ה-DB מהגיבוי.", size=32, color="ink", bold=True, anchor="m")
-    footer(s, 6)
+    footer(s, 7)
 
     # 7 memory management
     s = prs.slides.add_slide(blank)
@@ -279,7 +354,7 @@ def build():
     box(s, 120, 850, 1680, 76, fill="bg2")
     text(s, 150, 850, 1620, 76, "לכל שכבה יש גבול: ה-context מסוכם, skills נטענים לפי צורך, ופלטים נחתכים.",
          size=30, color="ink", bold=True, anchor="m")
-    footer(s, 7)
+    footer(s, 8)
 
     # 8 load
     s = prs.slides.add_slide(blank)
@@ -301,7 +376,7 @@ def build():
     box(s, 120, 850, 1680, 76, fill="bg2")
     text(s, 150, 850, 1620, 76, "pod אחד, עם request של 1Gi ו-limit של 2Gi. רוב הזמן הבוט מחכה למודל, לא ל-CPU.",
          size=30, color="ink", bold=True, anchor="m")
-    footer(s, 8)
+    footer(s, 9)
 
     # 7 security 1/2
     s = prs.slides.add_slide(blank)
@@ -314,7 +389,7 @@ def build():
         ("command_allowlist: []", "אין פקודה שאושרה לתמיד"),
         ("tool_loop_guardrails", "קריאות כושלות שחוזרות על עצמן נעצרות"),
         ("NOC_JIRA_ALLOW_COMMENT", "הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)")])
-    footer(s, 9)
+    footer(s, 10)
 
     # 8 security 2/2
     s = prs.slides.add_slide(blank)
@@ -329,7 +404,7 @@ def build():
         ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)
     box(s, 120, 830, 1680, 76, fill="bg2")
     text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
-    footer(s, 10)
+    footer(s, 11)
 
     # 9 monitoring
     s = prs.slides.add_slide(blank)
@@ -354,9 +429,39 @@ def build():
         text(s, cx + 44, ty, 732, 320, ["• " + t for t in items], size=30, spacing=1.4)
         box(s, cx + 44, 800, 732, 2, fill="line", radius=False)
         text(s, cx + 44, 812, 732, 80, use, size=25, color="ink3")
-    footer(s, 11)
+    footer(s, 12)
 
-    # 10 principles
+    # 13 what's next
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "מה הלאה", "Hermes משתפר לבד, ואנחנו מחליטים מה נשאר")
+    cards = [("Sandbox", "Hermes נוסף, נפרד מהפרודקשן. שם מפתחים skills חדשים, Hermes חופשי לשפר את עצמו, ושם רצים ה-evals. לפרודקשן מגיע רק מה שעבר.", "okSoft"),
+             ("התראה על פער", "cron משווה את רפו הגיבוי ל-main. כש-Hermes משנה skill שאין ב-main, נשלחת הודעה לערוץ ייעודי: מה השתנה, ולקדם או לוותר.", "accentSoft"),
+             ("בדיקות איכות", "cron יומי שבודק ב-Langfuse שגיאות כלים, ניסיונות חוזרים ואורך שיחה לכל skill. ירידה מול השבוע הקודם שולחת התראה.", "teleSoft"),
+             ("שיפור אוטומטי", "Hermes מציע שיפור, ה-evals ב-Sandbox בודקים אותו, וההמלצה מגיעה לערוץ. הקידום ל-main נשאר באישור שלנו.", "blueSoft")]
+    cw = (1680 - 3 * 32) / 4
+    for i, (h, d, soft) in enumerate(cards):
+        cx = 1800 - (i + 1) * cw - i * 32
+        box(s, cx, 258, cw, 436, fill="card", line="line")
+        box(s, cx + cw - 32 - 72, 292, 72, 72, fill=soft)
+        text(s, cx + 32, 384, cw - 64, 50, h, size=34, color="ink", bold=True, ltr=(h == "Sandbox"))
+        text(s, cx + 32, 444, cw - 64, 240, d, size=25, spacing=1.35)
+    box(s, 120, 724, 1680, 106, fill="card", line="line")
+    steps = ["Hermes משפר", "evals ב-Sandbox", "התראה בערוץ", "אישור שלנו", "קומיט ל-main", "deploy ב-Jenkins"]
+    gap = 44
+    stw = (1680 - 56 - gap * 5) / 6
+    for i, st in enumerate(steps):
+        sx = 1800 - 28 - (i + 1) * stw - i * gap
+        me = st == "אישור שלנו"
+        box(s, sx, 748, stw, 58, fill="accentSoft" if me else "bg", line="accent" if me else None, lw=1)
+        text(s, sx, 748, stw, 58, st, size=24, color="accent" if me else "ink", bold=True, align="c", anchor="m")
+        if i < 5:
+            text(s, sx - gap, 748, gap, 58, "←", size=30, color="ink3", align="c", anchor="m", ltr=True)
+    box(s, 120, 852, 1680, 80, fill="bg2")
+    text(s, 150, 852, 1620, 80, "השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.", size=32, color="ink", bold=True, anchor="m")
+    footer(s, 13)
+
+    # 14 principles
     s = prs.slides.add_slide(blank)
     bg(s, "dark")
     header(s, "בשורה התחתונה", "שלושה עקרונות", dark=True)
@@ -371,7 +476,7 @@ def build():
         text(s, cx + 52, cy + 56, pw - 104, 80, n, size=64, color="accent", bold=True)
         text(s, cx + 52, cy + 150, pw - 104, 120, h, size=42, color="darkInk", bold=True, ltr=(h == "Read-only"))
         text(s, cx + 52, cy + 280, pw - 104, 200, d, size=30, color="darkSoft")
-    footer(s, 12, dark=True)
+    footer(s, 14, dark=True)
 
     out = HERE / "rafiki-architecture-detailed.pptx"
     prs.save(out)
