@@ -205,8 +205,6 @@
   .map .op .ref{top:50%;transform:translateY(-50%);background:#3a2c22;color:#f3a56c}
 
 
-  /* prompt caching */
-  #s10c .card .q{font-size:24px}
 
   /* what's next */
   .nx .card{padding:34px 32px;min-height:440px;position:relative}
@@ -280,7 +278,7 @@
     <div class="mods">
       <div class="mod"><span class="e">🗂️</span><b>Sessions</b><small><span class="en">state.db</span> (SQLite) על PVC</small></div>
       <div class="mod"><span class="e">📘</span><b>SOUL + 7 Skills</b><small>זהות, כללים וידע. נטענים <span style="white-space:nowrap">מ-git</span> בכל startup</small><span class="ref">שקף 6</span></div>
-      <div class="mod"><span class="e">🛡️</span><b>Approvals</b><small>manual + deny list<br>cron / unattended: deny</small><span class="ref">11–12</span></div>
+      <div class="mod"><span class="e">🛡️</span><b>Approvals</b><small>manual + deny list<br>cron / unattended: deny</small><span class="ref">10–11</span></div>
       <div class="mod"><span class="e">🔧</span><b>Tools</b><small><span class="en">noc.py</span> דרך terminal<br>metrics · logs · alerts · jira</small></div>
       <div class="mod"><span class="e">🔎</span><b>Langfuse plugin</b><small>trace לכל שאלה<br>capture: sanitized</small></div>
       <div class="mod"><span class="e">❤️</span><b>Health exporter</b><small>Health metrics ב-<span class="en">OTLP</span><br>gateway · chat · cron</small></div>
@@ -305,8 +303,8 @@
   <div class="abs c bottom" style="right:120px">
     <div class="lbl">LLM</div>
     <div class="ttl"><span class="ic" style="background:var(--accentSoft)">🧠</span><span class="en">DeepSeek V4</span></div>
-    <div class="sb"><div>vLLM פנימי · ניתוח וניסוח</div><div>prompt caching בשרת המודל</div></div>
-    <span class="ref">שקף 10</span>
+    <div class="sb"><div>vLLM פנימי · ניתוח וניסוח</div><div>נקרא בסוף, עם כל התוצאות</div></div>
+    <span class="ref">שקף 5</span>
   </div>
   <div class="abs c bottom" style="right:546px">
     <div class="lbl">Tickets</div>
@@ -318,21 +316,20 @@
     <div class="lbl en" style="text-align:right">Observability · traces</div>
     <div class="ttl"><span class="ic" style="background:var(--teleSoft)">🔭</span><span class="en">Langfuse</span></div>
     <div class="sb"><div>למה תשובה איטית או שגויה?</div><div class="en" style="text-align:right">LLM calls · tools · tokens · latency</div></div>
-    <span class="ref">שקף 13</span>
+    <span class="ref">שקף 12</span>
   </div>
   <div class="abs c bottom tele" style="right:1398px">
     <div class="lbl en" style="text-align:right">Observability · health</div>
     <div class="ttl"><span class="ic" style="background:var(--teleSoft)">📈</span><span class="en">Grafana</span></div>
     <div class="sb"><div class="en" style="text-align:right">OTel → Prometheus → Grafana</div><div class="en" style="text-align:right">3 alerts: gateway · chat · cron</div></div>
-    <span class="ref">שקף 13</span>
+    <span class="ref">שקף 12</span>
   </div>
 
   <div class="abs ops">
     <div class="op"><b>💾 גיבוי</b><small>קוד ב-git, ה-DB מגובה</small><span class="ref">7</span></div>
     <div class="op"><b>🧠 זיכרון</b><small>context מסוכם, skills לפי צורך</small><span class="ref">8</span></div>
     <div class="op"><b>⚡ עומסים</b><small>pod אחד, הקוד מסנן לפני המודל</small><span class="ref">9</span></div>
-    <div class="op"><b>♻️ Prompt caching</b><small>ה-prefix לא מעובד מחדש</small><span class="ref">10</span></div>
-    <div class="op"><b>🧪 מה הלאה</b><small>Sandbox ושיפור באישור</small><span class="ref">14</span></div>
+    <div class="op"><b>🧪 מה הלאה</b><small>Sandbox ושיפור באישור</small><span class="ref">13</span></div>
   </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
 </section>
@@ -529,43 +526,6 @@
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
 </section>
 
-<!-- 10. Prompt caching -->
-<section class="slide ml" id="s10c">
-  <div class="eyebrow en" style="text-align:right">Prompt caching</div>
-  <h2>למה כל סבב למודל לא מתחיל מאפס</h2>
-  <div class="g3">
-    <div class="card c1">
-      <h3>מה נשמר</h3>
-      <div class="q">החלק שחוזר בכל סבב</div>
-      <ul>
-        <li>בכל סבב נשלחים שוב <b>SOUL</b>, אינדקס ה-skills, הגדרות הכלים וההיסטוריה</li>
-        <li>שרת המודל (<span class="en">vLLM</span>) שומר את התחילית הזו, ולא מעבד אותה מחדש</li>
-        <li>התוצאה: התשובה מתחילה מהר יותר, ושרת המודל עמוס פחות</li>
-      </ul>
-    </div>
-    <div class="card c2">
-      <h3>התחילית נשארת יציבה</h3>
-      <div class="q">Hermes לא משנה אותה באמצע שיחה</div>
-      <ul>
-        <li>ה-<b>system prompt</b> נבנה פעם אחת לכל session, ונשמר איתו</li>
-        <li>החלקים הקבועים נמצאים בהתחלה, והמשתנים בסוף</li>
-        <li>הזיכרון נכנס כתמונת מצב. שינוי בו נכנס ב-session הבא</li>
-      </ul>
-    </div>
-    <div class="card c3">
-      <h3>מה שובר את ה-cache</h3>
-      <div class="q">מתי המודל מעבד הכול מחדש</div>
-      <ul>
-        <li><b>compression:</b> אחרי סיכום ה-context, פעם אחת</li>
-        <li><b>מודל גיבוי:</b> אין לו cache של השיחה</li>
-        <li>session חדש, או restart של שרת המודל</li>
-      </ul>
-    </div>
-  </div>
-  <div class="bottomline">ה-cache יושב בשרת המודל, לא ב-Hermes. ההגדרה prompt_caching של Hermes מיועדת ל-Claude בלבד.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
-</section>
-
 <!-- 7. Security: actions -->
 <section class="slide" id="s7">
   <div class="eyebrow">אבטחה · 1/2</div>
@@ -579,7 +539,7 @@
     <tr><td class="k">tool_loop_guardrails</td><td>קריאות כושלות שחוזרות על עצמן נעצרות</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
 </section>
 
 <!-- 8. Security: access & data -->
@@ -596,7 +556,7 @@
     <tr><td class="k">Kubernetes Secret</td><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
   </table>
   <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
 </section>
 
 <!-- 9. Monitoring -->
@@ -618,7 +578,7 @@
       <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 <!-- 13. What's next -->
@@ -640,7 +600,7 @@
     <span class="st">deploy ב-Jenkins</span>
   </div>
   <div class="bottomline">השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
 </section>
 
 <!-- 14. Principles -->
@@ -652,7 +612,7 @@
     <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
     <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>15</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
 </section>
 
 </body>

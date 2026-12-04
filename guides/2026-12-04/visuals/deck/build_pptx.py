@@ -325,27 +325,6 @@ def build():
          size=30, color="ink", bold=True, anchor="m")
     footer(s, 9)
 
-    # 10 prompt caching
-    s = prs.slides.add_slide(blank)
-    bg(s, "bg")
-    header(s, "Prompt caching", "למה כל סבב למודל לא מתחיל מאפס")
-    three_cards(s, [
-        ("מה נשמר", "החלק שחוזר בכל סבב",
-         ["בכל סבב נשלחים שוב SOUL, אינדקס ה-skills, הגדרות הכלים וההיסטוריה",
-          "שרת המודל (vLLM) שומר את התחילית הזו, ולא מעבד אותה מחדש",
-          "התוצאה: התשובה מתחילה מהר יותר, ושרת המודל עמוס פחות"], "accent"),
-        ("התחילית נשארת יציבה", "Hermes לא משנה אותה באמצע שיחה",
-         ["ה-system prompt נבנה פעם אחת לכל session, ונשמר איתו",
-          "החלקים הקבועים נמצאים בהתחלה, והמשתנים בסוף",
-          "הזיכרון נכנס כתמונת מצב. שינוי בו נכנס ב-session הבא"], "blue"),
-        ("מה שובר את ה-cache", "מתי המודל מעבד הכול מחדש",
-         ["compression: אחרי סיכום ה-context, פעם אחת",
-          "מודל גיבוי: אין לו cache של השיחה",
-          "session חדש, או restart של שרת המודל"], "ok")])
-    box(s, 120, 850, 1680, 76, fill="bg2")
-    text(s, 150, 850, 1620, 76, "ה-cache יושב בשרת המודל, לא ב-Hermes. ההגדרה prompt_caching של Hermes מיועדת ל-Claude בלבד.",
-         size=30, color="ink", bold=True, anchor="m")
-    footer(s, 10)
 
     # 7 security 1/2
     s = prs.slides.add_slide(blank)
@@ -358,7 +337,7 @@ def build():
         ("command_allowlist: []", "אין פקודה שאושרה לתמיד"),
         ("tool_loop_guardrails", "קריאות כושלות שחוזרות על עצמן נעצרות"),
         ("NOC_JIRA_ALLOW_COMMENT", "הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)")])
-    footer(s, 11)
+    footer(s, 10)
 
     # 8 security 2/2
     s = prs.slides.add_slide(blank)
@@ -373,7 +352,7 @@ def build():
         ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)
     box(s, 120, 830, 1680, 76, fill="bg2")
     text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
-    footer(s, 12)
+    footer(s, 11)
 
     # 9 monitoring
     s = prs.slides.add_slide(blank)
@@ -398,7 +377,7 @@ def build():
         text(s, cx + 44, ty, 732, 320, ["• " + t for t in items], size=30, spacing=1.4)
         box(s, cx + 44, 800, 732, 2, fill="line", radius=False)
         text(s, cx + 44, 812, 732, 80, use, size=25, color="ink3")
-    footer(s, 13)
+    footer(s, 12)
 
     # 13 what's next
     s = prs.slides.add_slide(blank)
@@ -428,7 +407,7 @@ def build():
             text(s, sx - gap, 748, gap, 58, "←", size=30, color="ink3", align="c", anchor="m", ltr=True)
     box(s, 120, 852, 1680, 80, fill="bg2")
     text(s, 150, 852, 1620, 80, "השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.", size=32, color="ink", bold=True, anchor="m")
-    footer(s, 14)
+    footer(s, 13)
 
     # 14 principles
     s = prs.slides.add_slide(blank)
@@ -445,7 +424,7 @@ def build():
         text(s, cx + 52, cy + 56, pw - 104, 80, n, size=64, color="accent", bold=True)
         text(s, cx + 52, cy + 150, pw - 104, 120, h, size=42, color="darkInk", bold=True, ltr=(h == "Read-only"))
         text(s, cx + 52, cy + 280, pw - 104, 200, d, size=30, color="darkSoft")
-    footer(s, 15, dark=True)
+    footer(s, 14, dark=True)
 
     out = HERE / "rafiki-architecture-detailed.pptx"
     prs.save(out)
