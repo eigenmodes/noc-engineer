@@ -7,6 +7,11 @@
 │   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL)
 │   ├── png/slide-01..13.png                שקף-שקף, להכנסה למסמכים או למצגת אחרת
 │   └── deck.html, build_pptx.py            המקור לעריכה ובנייה מחדש
+├── scripts/                         עותקים לעיון. המקור הפעיל נשאר במקומו ב-repo (ה-Dockerfile וה-cron משתמשים בו)
+│   ├── check_skills.py              ← deploy/      מאיפה מגיע כל skill שטעון (git / MODIFIED / bundled / agent)
+│   ├── check_memory.py              ← deploy/      מצב הזיכרון של Hermes ותוכן רגיש בו
+│   ├── skill_approvals_watch.py     ← scripts/     שולח בקשות שינוי skill לערוץ האישורים, כל דקה
+│   └── skill-approvals.json         ← cron/        הגדרת ה-cron של ה-watcher
 ├── ARCH-PRESENTATION-PREP.md   הכנה להצגת ארכיטקטורה: מה אומרים, שאלות קשות ופערים, לפי נושא
 └── llm-guides/
     ├── BACKUP-AND-RECOVERY.md   גיבוי ושחזור: מה ב-git, מה בגיבוי מחוץ ל-git, בדיקת ה-sync הקיים, runbook לקריסה, תרגול שחזור
