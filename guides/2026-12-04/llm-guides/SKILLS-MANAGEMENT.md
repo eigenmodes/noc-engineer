@@ -6,11 +6,12 @@ skill changes; git is the truth from now on.
 **End state:**
 1. **The project and the DB are saved.** The code is in the source repo. A separate snapshot repo holds the pod's
    state, including the DB.
-2. **Every restart starts clean from git.**
+2. **Every deploy (Jenkins, from the main repo) and every restart starts clean from git.**
 3. **Hermes changes a skill only with the owner's approval.** Nobody else can approve.
 4. **Each request reaches a dedicated approvals channel within about a minute, with a clear bottom line.** The owner
    approves or rejects it from there.
-5. **An approved change reaches git through a PR.** Until then, the daily summary says it will be lost at restart.
+5. **An approved change is committed to the main repo automatically, by Jenkins.** The main repo is the truth; Jenkins
+   redeploys from it. Without the commit, an approved change would vanish at the next deploy.
 6. **The daily summary shows** what is waiting for approval and what is not yet in git.
 
 Hermes facts were verified in the **v0.22.5** source. Re-check them on the deployed version.
@@ -51,9 +52,9 @@ Hermes facts were verified in the **v0.22.5** source. Re-check them on the deplo
 Show the table. Fix a failing row only after the owner approves the fix. For details, see
 `BACKUP-AND-RECOVERY.md` §4, option 3.
 
-## Step 2. Every restart starts clean from git
+## Step 2. Every deploy and restart starts clean from git
 
-**Ask the owner:** a quiet time for one restart.
+**Ask the owner:** a quiet time for one deploy/restart (Jenkins, as he does today).
 
 **Check:** the image runs our `start.sh`. Its loop `for p in SOUL.md config.yaml distribution.yaml skills scripts; do rm -rf …; cp -r …`
 copies these paths from the image (built from git) on every start. Run:
@@ -132,24 +133,50 @@ channel ID** (channel name → View Info → copy ID). Confirm that only he is a
 
 **Rollback:** `hermes cron remove skill-approvals` and unset the variable.
 
-## Step 5. An approved change reaches git
+## Step 5. Approved change → commit to the main repo (Jenkins)
 
-Tell the owner: an approved change is live at once, but **the next restart removes it**, because step 2 restores
-git. To keep it:
-1. Take the change from the snapshot repo's next sync, or from `check_skills.py` (`MODIFIED`).
-2. Open a PR to the source repo with exactly that change.
-3. After review and merge, the next image carries it.
+Owner's setup: **the main repo is the truth.** Jenkins deploys from it when the owner changes it. The pod → git sync
+only backs up to the separate snapshot repo. So a change Hermes made, even an approved one, lives only in the pod,
+and it is wiped at the next deploy unless it is committed to main.
 
-**Ask the owner** who opens these PRs (him, or the LLM preparing the PR for his review).
+**How it is closed (credentials stay in Jenkins; the bot never gets push rights):**
+1. **The owner approves in the channel.**
+2. `scripts/skill_approvals_watch.py` (already running every minute) notices that the request left `pending/`.
+   - If the skill's content changed, it was **approved**: the script appends `{id, skill, at, hash}` to
+     `data/noc/approved_skill_changes.jsonl`.
+   - If the content did not change, it was rejected, and nothing is written.
+3. **The existing snapshot sync** carries `skills/` and `data/noc/` to the snapshot repo.
+4. **A Jenkins job** runs `deploy/promote_approved_skills.py --snapshot <snapshot checkout> --main <main checkout>`.
+   - It makes **one commit per approved change** ("Approved skill change <id>: <skill>"), and only under `skills/`.
+   - It skips bad names, and it skips a change that was edited again after approval.
+   - It records promoted ids in `deploy/promoted_skill_changes.txt`, so each change is committed once.
+   - Then Jenkins pushes.
+
+**Ask the owner:**
+- **Where the job pushes:** directly to `main` (one approval is enough, his channel approval) or a branch + PR (a
+  second look before merge). Default: directly to `main`, with Jenkins's bot user allowed past branch protection
+  for `skills/` only.
+- **When it runs:** right after each snapshot sync (recommended), or on a schedule.
+- **Should this commit trigger a deploy?** The content is already live in the pod, so no deploy is needed. A deploy
+  only restarts the pod and cuts conversations in flight. Recommended: mark these commits so Jenkins skips the deploy
+  (for example `[skip deploy]` in the message, or a path rule for `deploy/promoted_skill_changes.txt` + `skills/`),
+  and let them ship with the next planned deploy.
+
+**Test:**
+- First a dry run: `--dry-run` lists what it would commit.
+- Then approve one change in the channel. Within one sync cycle, main has one commit for it, and a second run commits nothing.
+- Unit tests: `tests/test_skill_approvals.py`.
+
+**Rollback:** disable the Jenkins job. Commits already made are reverted with `git revert`, like any commit.
 
 ## Step 6. The daily summary shows what is open
 
 Already in the repo:
 - `scripts/anomaly_digest.py` adds `pending_approvals` (skills and memory) and `skills_changed_not_in_git`.
 - The `daily-summary` skill always writes "בקשות ממתינות מ-Hermes: skills N · memory M". When there is something,
-  it adds "שונו ב-pod ועדיין לא ב-git (יימחקו ב-restart): <names>".
+  it adds "skills ששונו ב-pod ועוד לא נפרסו מ-main: <names>". After the Jenkins commit and the next deploy, the line clears.
 
-**Test:** with one pending request and one approved change not yet in git, run the daily summary
+**Test:** with one pending request and one approved change not yet deployed, run the daily summary
 (`hermes cron run daily-summary`). Both lines appear.
 
 ## Step 7. Final acceptance, with the owner
@@ -159,10 +186,11 @@ Run the full scenario once:
 2. The message arrives in the approvals channel with a clear bottom line.
 3. A non-owner cannot approve.
 4. The owner approves, and the change is live.
-5. The daily summary shows "not yet in git".
-6. A PR is merged.
-7. After a restart, `check_skills.py` shows 0 `MODIFIED`.
+5. The Jenkins job commits it to main once, and the commit names the request id.
+6. After the next deploy, `check_skills.py` shows 0 `MODIFIED`, and the change is still there because it came from main.
+7. The daily summary no longer lists it.
 8. The snapshot repo has today's commit, with the DB.
+9. A rejected request leaves no commit.
 
 Record the results in `PRODUCTION-STATUS.md`.
 

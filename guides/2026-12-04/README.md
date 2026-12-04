@@ -11,7 +11,8 @@
 │   ├── check_skills.py              ← deploy/      מאיפה מגיע כל skill שטעון (git / MODIFIED / bundled / agent)
 │   ├── check_memory.py              ← deploy/      מצב הזיכרון של Hermes ותוכן רגיש בו
 │   ├── skill_approvals_watch.py     ← scripts/     מזהה בקשות שינוי skill חדשות ומכין את העובדות להודעה בערוץ האישורים, כל דקה
-│   └── skill-approvals.json         ← cron/        הגדרת ה-cron של ה-watcher
+│   ├── skill-approvals.json         ← cron/        הגדרת ה-cron של ה-watcher
+│   └── promote_approved_skills.py   ← deploy/      ג'וב Jenkins: commit ל-main לכל שינוי skill שאישרת
 ├── ARCH-PRESENTATION-PREP.md   הכנה להצגת ארכיטקטורה: מה אומרים, שאלות קשות ופערים, לפי נושא
 └── llm-guides/
     ├── BACKUP-AND-RECOVERY.md   גיבוי ושחזור: מה ב-git, מה בגיבוי מחוץ ל-git, בדיקת ה-sync הקיים, runbook לקריסה, תרגול שחזור

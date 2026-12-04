@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "noc-too
 import noclib as n  # noqa: E402
 
 STATE = "skill_pending_seen.json"
+APPROVED_LOG = "approved_skill_changes.jsonl"   # read by the Jenkins promote job (deploy/promote_approved_skills.py)
 MAX_LINES = 40
 
 
@@ -74,11 +75,46 @@ def facts(home: Path, r: dict) -> dict:
     return f
 
 
+def skill_hash(home: Path, name: str) -> str:
+    import hashlib
+    md = skill_file(home, name)
+    if md is None:
+        return ""
+    d, x = md.parent, hashlib.sha256()
+    for f in sorted(p for p in d.rglob("*") if p.is_file() and not any(
+            part.startswith(".") or part == "__pycache__" for part in p.relative_to(d).parts)):
+        x.update(f.relative_to(d).as_posix().encode() + b"\0" + f.read_bytes())
+    return x.hexdigest()
+
+
+def record_resolved(home: Path, seen: dict, live: set) -> None:
+    """A request that left pending/ was approved if its skill changed since we first saw it, else rejected."""
+    for pid, info in seen.items():
+        if pid in live or not isinstance(info, dict):
+            continue
+        name = info.get("skill") or ""
+        now_hash = skill_hash(home, name)
+        if name and now_hash != info.get("hash"):
+            n.append_jsonl(APPROVED_LOG, {"id": pid, "skill": name, "action": info.get("action"),
+                                          "at": n.now().isoformat(), "hash": now_hash})
+
+
 def main() -> int:
     seen = n.load_state(STATE)
     items = pending(n.HERMES_HOME)
+    live = {r["id"] for r in items}
+    record_resolved(n.HERMES_HOME, seen, live)
     new = [r for r in items if r["id"] not in seen]
-    n.save_state(STATE, {r["id"]: seen.get(r["id"]) or n.now().isoformat() for r in items})
+    state = {}
+    for r in items:
+        prev = seen.get(r["id"])
+        if isinstance(prev, dict):
+            state[r["id"]] = prev
+        else:
+            name = (r.get("payload") or {}).get("name") or ""
+            state[r["id"]] = {"seen": n.now().isoformat(), "skill": name,
+                              "action": (r.get("payload") or {}).get("action"), "hash": skill_hash(n.HERMES_HOME, name)}
+    n.save_state(STATE, state)
     if not new:
         n.sleep_agent()
         return 0

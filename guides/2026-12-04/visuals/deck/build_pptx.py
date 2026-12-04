@@ -356,7 +356,7 @@ def build():
     box(s, 120, 660, 1680, 84, fill="accentSoft", line="accent", lw=1)
     text(s, 150, 660, 1620, 84, [[("בדוח הבוקר:   ", {"bold": True}), ("בקשות שממתינות, ושינויים שאושרו ועוד לא ב-git", {})]], size=28, color="accent", anchor="m")
     box(s, 120, 764, 1680, 84, fill="okSoft")
-    text(s, 150, 764, 1620, 84, [[("git הוא המקור:   ", {"bold": True}), ("ה-skills שלנו נטענים מ-git בכל startup. שינוי שאושר נכנס ל-git דרך ריוויו", {})]], size=28, color="ok", anchor="m")
+    text(s, 150, 764, 1620, 84, [[("git הוא המקור:   ", {"bold": True}), ("ה-git הראשי הוא האמת. שינוי שאושר נשמר בו אוטומטית ב-commit דרך Jenkins", {})]], size=28, color="ok", anchor="m")
     footer(s, 11)
 
     # 9 monitoring
