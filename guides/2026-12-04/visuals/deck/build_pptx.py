@@ -214,9 +214,9 @@ def build():
     box(s, 120, 670, 752, 300, fill="card", line="ink2")
     text(s, 144, 684, 704, 30, "דוגמה לתשובה הסופית · להמחשה, לא נתונים אמיתיים", size=21, color="accent", bold=True)
     text(s, 144, 724, 704, 240, [
-        [("מסלול: ", {"bold": True, "color": "ink"}), ("ND Bezeq: קצב ירד בחוק ❌ ← Keysight K1 קו 12 ⚠ ← שרתי PA/TBK ✅ ← חוק 47 ✅ ← Kafka ✅", {})],
+        [("מסלול: ", {"bold": True, "color": "ink"}), ("ND Bezeq: קצב ירד בחוק ❌ ← Keysight K1 פורט 12 ⚠ ← שרתי PA/TBK ✅ ← כתיבה ל-Kafka ✅", {})],
         [("ממצא: ", {"bold": True, "color": "ink"}), ("ירידה בקצב התעבורה בחוק הקדמי מ-10:42. הירידה נראית כבר בכניסה, לפי Keysight", {})],
-        [("מסלול אחורי מזוכה: ", {"bold": True, "color": "ink"}), ("שרתי PA/TBK, חוק 47 ו-Kafka תקינים ביחס לתעבורה שנכנסת", {})],
+        [("מסלול אחורי מזוכה: ", {"bold": True, "color": "ink"}), ("שרתי PA/TBK ו-Kafka תקינים ביחס לתעבורה שנכנסת", {})],
         [("המלצה: ", {"bold": True, "color": "ink"}), ("הבעיה ב-ND Bezeq, לפני Keysight. לפנות לצוות אופאל", {})]], size=22, spacing=1.3)
     footer(s, 4)
 
