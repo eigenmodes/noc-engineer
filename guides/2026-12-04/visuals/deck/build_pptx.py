@@ -229,8 +229,8 @@ def build():
             ("distribution.yaml", "אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)", False),
             ("skills/", "skills: הוראות והסברים על כל תחומי האחריות של הצוות", True),
             ("scripts/", "קוד דטרמיניסטי שמבצע פעולות קריאה בלבד", True),
-            ("cron/", "4 משימות מתוזמנות: מתי רצות ולאן נשלחות", False),
-            ("deploy/", "Dockerfile, k8s, start.sh, נעילת הגדרות, alerts", True),
+            ("cron/", "בדיקת אנומליה, דוח יומי ו-git sync", False),
+            ("deploy/", "OpenShift", True),
             ("evals/  tests/", "בדיקות איכות תשובות ובדיקות קוד", False)]
     rh = 70
     box(s, 120, 260, 1680, 40 + rh * len(rows), fill="card", line="line")
