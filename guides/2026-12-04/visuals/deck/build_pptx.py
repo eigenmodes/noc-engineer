@@ -223,7 +223,7 @@ def build():
     # 5 tree
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "מבנה", "Project Structure")
+    header(s, "", "Structure")
     rows = [("SOUL.md", "הזהות והכללים של Rafiki, ולאיזה skill לפנות", True),
             ("config.yaml", "הגדרות Hermes: מודל, אישורים, sessions, ניטור", True),
             ("distribution.yaml", "אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)", False),
