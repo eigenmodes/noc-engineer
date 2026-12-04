@@ -227,7 +227,7 @@ def build():
     rows = [("SOUL.md", "הזהות והכללים של Rafiki, ולאיזה skill לפנות", True),
             ("config.yaml", "הגדרות Hermes: מודל, אישורים, sessions, ניטור", True),
             ("distribution.yaml", "אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)", False),
-            ("skills/", "7 skills: שאלות לקוח, אנומליות, דוח יומי, Grafana alerts, Jira, כלים, ידע סביבה", True),
+            ("skills/", "הוראות והסברים על כל תחומי האחריות של הצוות", True),
             ("   noc-tools/scripts/noc.py", "הכלים: health, metrics, logs, alerts, jira (קריאה + תגובה)", False),
             ("scripts/", "קוד ה-cron: סריקת אנומליות, דוח, poll ל-Grafana ול-Jira", True),
             ("cron/", "4 משימות מתוזמנות: מתי רצות ולאן נשלחות", False),
