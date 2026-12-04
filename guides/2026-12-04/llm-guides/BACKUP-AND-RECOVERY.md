@@ -17,7 +17,7 @@ settings and no duplicate posts. Then we know what we lost and how long it took.
 | Kind | Examples | Home | Why |
 |---|---|---|---|
 | **A. Rebuild material** | code, config, prompts, skills, cron specs, deploy, alerts | **git** (+ the pinned image) | Reviewed, versioned, small |
-| **B. Runtime state** | conversations, cron run state, dedupe state, memory | **backup storage**, outside git | Holds customer content, changes every minute, binary (SQLite); git history would keep it forever |
+| **B. Runtime state** | conversations, cron run state, dedupe state, memory | **backup storage**, or a separate private git repo (§4 option 3), never the code repo | Holds customer content, changes every minute, binary (SQLite); git history would keep it forever |
 | **C. Secrets** | tokens, passwords | **secret manager / vault**, outside the cluster | Must survive the cluster; never in git |
 | **D. Disposable** | cache, logs, locks | nowhere | Rebuilt on start |
 
@@ -117,7 +117,31 @@ kubectl cp hermes-noc-<pod>:/data/backups/runtime-<ts>.tar.gz ./runtime-<ts>.tar
 kubectl exec deploy/hermes-noc -- sh -c 'ls -1t /data/backups/runtime-*.tar.gz | tail -n +3 | xargs -r rm'   # keep 2 locally
 ```
 
-**For either option:**
+**Option 3: a private git repo (owner's choice; use this design only).** The owner wants runtime state in git too.
+Do it with these constraints, each for a stated reason:
+
+| Constraint | Why |
+|---|---|
+| A **separate private repo** (e.g. `noc-engineer-state`). Access: the owner and team leads only. **Never the code repo** | The archive holds every customer conversation; whoever can read the repo reads them all |
+| **No history growth:** one branch per weekday (`mon`..`sun`), each a single orphan commit, **force-pushed**. That gives 7 days of retention, and the size stays bounded | A SQLite file changes on every message. Normal commits would keep a full copy each day forever (GBs), and a leaked conversation could never be removed without rewriting history |
+| **A consistent copy:** `sqlite3 backup()` as in option 2. Never `cp state.db` | Copying a live WAL database can produce a corrupt file |
+| **Run once a day at a quiet hour, from CI or a CronJob outside the pod.** Never from the Hermes pod, and not on every code push | The bot must not hold push credentials to any repo. Code pushes are kind A; tying state to them adds load at random times |
+| **Size check first:** `du -sh state.db sessions`. Any file over 50 MB → split the archive (`split -b 45m`) or use Git LFS | GitHub rejects files over 100 MB; large pushes are slow |
+| Contents: the option-2 archive (`state.db` + `sessions`, `cron`, `data/noc`, `memories`, `pending`, ledger) | Same set as option 2 |
+
+Flow (CI job, nightly):
+1. Run the option-2 `kubectl exec` script.
+2. `kubectl cp` the archive out.
+3. `git checkout --orphan $(date +%a | tr A-Z a-z)`.
+4. Add the archive and commit.
+5. `git push -f origin <day>`.
+6. Delete the local copy.
+
+The CI credentials are a deploy key with write access to that repo only.
+
+**Restore:** fetch the needed weekday branch, then extract it as in §5.
+
+**For any option:**
 - Run it at a quiet hour (not 09:00, when the daily summary runs).
 - The destination is access-controlled storage (S3/NFS/the backup system), because it holds customer conversations.
 - Retention: 7 daily, 4 weekly.
