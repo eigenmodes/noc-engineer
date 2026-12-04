@@ -157,40 +157,56 @@
   #s8b .band{font-size:28px;padding:24px 32px;margin-top:24px}
   #s8b .band b{font-size:28px}
 
-  /* overview: everything on one page */
-  .ov h2{margin-bottom:24px}
-  .ov .ref{position:absolute;top:12px;left:14px;font-size:17px;font-weight:700;color:var(--ink3);background:var(--bg2);
+  /* overview: architecture map, everything on one page */
+  .map .abs{position:absolute}
+  .map svg.wires{position:absolute;inset:0;pointer-events:none}
+  .map .hd{top:50px;right:120px;left:120px;display:flex;align-items:center;gap:22px}
+  .map .hd img{width:80px;height:80px;border-radius:20px;box-shadow:0 6px 18px rgba(201,84,10,.25)}
+  .map .hd .eb{font-size:22px;font-weight:700;color:var(--accent);margin-bottom:4px}
+  .map .hd h2{font-size:54px;margin:0}
+  .map .badges{margin-right:auto;display:flex;gap:12px}
+  .map .badge{font-size:20px;font-weight:700;padding:9px 18px;border-radius:999px;background:var(--card);border:2px solid var(--line);color:var(--ink2)}
+  .map .c{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 22px;box-shadow:0 4px 14px rgba(74,58,45,.07)}
+  .map .lbl{font-size:16px;font-weight:700;color:var(--ink3);margin-bottom:8px}
+  .map .ttl{font-size:28px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:12px}
+  .map .sb{font-size:19px;color:var(--ink3);margin-top:8px;line-height:1.5}
+  .map .sb div{unicode-bidi:isolate}
+  .map .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:24px;flex:none}
+  .map .ref{position:absolute;top:14px;left:16px;font-size:16px;font-weight:700;color:var(--ink3);background:var(--bg2);
     border-radius:999px;padding:3px 12px}
-  .ov .tile{position:relative;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px 20px}
-  .ov h4{font-size:25px;font-weight:800;color:var(--ink);margin-bottom:6px}
-  .ov .t{font-size:20px;line-height:1.4;color:var(--ink2)}
-  .ov .t div{unicode-bidi:isolate}
-  .ov .r1{display:flex;align-items:center;gap:16px;height:96px;padding:12px 18px}
-  .ov .r1 > h4{width:200px;margin:0;font-size:26px}
-  .ov .pill{flex:1;background:var(--bg);border-radius:14px;padding:10px 16px;height:70px}
-  .ov .pill b{display:block;font-size:22px;color:var(--ink)}
-  .ov .pill span{font-size:18px;color:var(--ink3)}
-  .ov .r1 .sp{width:90px}
-  .ov .rl{display:flex;gap:12px;align-items:center;margin:14px 0 8px;font-size:20px;font-weight:800;color:var(--accent)}
-  .ov .rl .ref{position:static}
-  .ov .r2{display:grid;grid-template-columns:1fr 36px 620px 36px 1fr 36px 1fr 36px 1fr;height:252px}
-  .ov .r2 .arrow{width:auto;font-size:34px}
-  .ov .r2 .tile{padding-top:18px}
-  .ov .hr{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
-  .ov .hr .sub{position:relative;border-radius:14px;padding:14px 16px;background:#fff;border:2px solid #cdbba3}
-  .ov .hr .sub.app{border:3px solid var(--accent);background:#FFF8F0}
-  .ov .r3{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:20px;height:214px}
-  .ov .r3 .tile{border-top:8px solid var(--accent)}
-  .ov .r3 .tile:nth-child(2){border-top-color:var(--blue)} .ov .r3 .tile:nth-child(3){border-top-color:var(--ok)}
-  .ov .r3 .tile:nth-child(4){border-top-color:var(--tele)} .ov .r3 .tile:nth-child(5){border-top-color:var(--ink3)}
-  .ov .r4{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
-  .ov .bd{border-radius:18px;padding:14px 22px;height:84px;display:flex;flex-direction:column;justify-content:center;gap:4px}
-  .ov .bd .h{font-size:20px;font-weight:800}
-  .ov .bd .i{display:flex;gap:10px;flex-wrap:wrap;font-size:22px;font-weight:700}
-  .ov .bd .i span{unicode-bidi:isolate}
-  .ov .bd.pr4{background:var(--dark);color:var(--darkInk)} .ov .bd.pr4 .h{color:#f3a56c}
-  .ov .bd.nx4{background:var(--accentSoft);border:2px solid #f0c49c;color:#7a3306} .ov .bd.nx4 .h{color:var(--accent)}
-  .ov .dot{color:var(--accent)}
+  .map .entry{right:120px;width:380px}
+  .map .pod{top:188px;right:560px;width:800px;height:492px;border-radius:28px;padding:22px 26px;
+    background:linear-gradient(160deg,#fff 0%,#FFF6EC 100%);border:3px solid var(--accent);box-shadow:0 14px 40px rgba(201,84,10,.16)}
+  .map .ph{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .map .ph .ic{background:var(--accent);color:#fff;width:58px;height:58px;font-size:28px;border-radius:16px}
+  .map .ph h3{font-size:34px;margin:0}
+  .map .ph .ps{font-size:19px;color:var(--ink3)}
+  .map .mods{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .map .mod{position:relative;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;height:150px}
+  .map .mod .e{font-size:24px}
+  .map .mod b{display:block;font-size:21px;color:var(--ink);margin:6px 0 4px}
+  .map .mod small{display:block;font-size:17px;color:var(--ink3);line-height:1.45}
+  .map .mod .ref{top:12px;left:12px;font-size:15px}
+  .map .pf{margin-top:14px;font-size:17px;color:var(--ink3);display:flex;gap:24px}
+  .map .pf span::before{content:"●";color:var(--accent);margin-left:7px;font-size:11px;vertical-align:2px}
+  .map .sources{top:188px;left:120px;width:380px;height:492px}
+  .map .src{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:12px;background:var(--bg);
+    margin-bottom:8px;font-size:19px;font-weight:700;color:var(--ink)}
+  .map .src i{font-style:normal;font-size:16px;font-weight:400;color:var(--ink3);margin-right:auto}
+  .map .ro{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:700;color:var(--ok);
+    background:var(--okSoft);padding:4px 12px;border-radius:999px;margin-bottom:12px}
+  .map .bottom{top:728px;width:402px;height:176px}
+  .map .tele{border-style:dashed;border-color:#CDB6E3}
+  .map .wl{position:absolute;font-size:16px;font-weight:700;color:var(--ink2);background:var(--bg);padding:2px 8px;border-radius:8px}
+  .map .ops{top:924px;right:120px;left:120px;height:72px;display:flex;gap:14px}
+  .map .op{flex:1;position:relative;background:var(--dark);border-radius:18px;padding:9px 18px;display:flex;flex-direction:column;justify-content:center}
+  .map .op b{font-size:21px;color:var(--darkInk)}
+  .map .op small{font-size:16px;color:var(--darkSoft)}
+  .map .op .ref{top:50%;transform:translateY(-50%);background:#3a2c22;color:#f3a56c}
+
+
+  /* prompt caching */
+  #s10c .card .q{font-size:24px}
 
   /* what's next */
   .nx .card{padding:34px 32px;min-height:440px;position:relative}
@@ -218,48 +234,105 @@
   <img class="logo" src="rafiki-logo-512.png" alt="Rafiki">
 </section>
 
-<!-- 2. Overview: everything on one page -->
-<section class="slide ov" id="s2o">
-  <div class="eyebrow">במבט אחד</div>
-  <h2>Rafiki על דף אחד</h2>
+<!-- 2. Overview: architecture map, everything on one page -->
+<section class="slide map" id="s2o">
+  <svg class="wires" viewBox="0 0 1920 1080">
+    <defs>
+      <marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#4A3A2D"/></marker>
+      <marker id="mp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#6B3FA0"/></marker>
+    </defs>
+    <g fill="none" stroke="#4A3A2D" stroke-width="3" stroke-linecap="round">
+      <path d="M1412,288 L1368,288" marker-start="url(#ma)" marker-end="url(#ma)"/>
+      <path d="M1412,545 L1368,545" marker-end="url(#ma)"/>
+      <path d="M552,434 L508,434" marker-end="url(#ma)"/>
+      <path d="M1250,680 C1250,704 1599,698 1599,722" marker-end="url(#ma)"/>
+      <path d="M1060,680 C1060,704 1173,698 1173,722" marker-end="url(#ma)"/>
+    </g>
+    <g fill="none" stroke="#6B3FA0" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round">
+      <path d="M860,680 C860,704 747,698 747,722" marker-end="url(#mp)"/>
+      <path d="M660,680 C660,706 321,698 321,722" marker-end="url(#mp)"/>
+    </g>
+  </svg>
 
-  <div class="tile r1">
-    <h4>מה הוא עושה</h4>
-    <div class="pill"><b>💬 שירות לקוחות</b><span>עונה בצ׳אט ומאתר את מקור התקלה</span></div>
-    <div class="pill"><b>📈 ניטור אנומליות</b><span>כל 5 דקות, רק חריגה חדשה</span></div>
-    <div class="pill"><b>📋 דוח בוקר</b><span>09:00: פתוח, נסגר, חוזר</span></div>
-    <div class="pill"><b>🎫 תקלות Jira</b><span>חוקר. הכתיבה היחידה: תגובה</span></div>
-    <div class="sp"></div>
+  <div class="abs hd">
+    <img src="rafiki-logo-512.png" alt="">
+    <div><div class="eb">במבט אחד</div><h2>Rafiki על דף אחד</h2></div>
+    <div class="badges"><span class="badge en">Read-only</span><span class="badge">הכול בתוך הארגון</span><span class="badge en">Hermes v0.22.5</span></div>
+  </div>
+
+  <div class="abs c entry" style="top:188px;height:200px">
+    <div class="lbl">ערוצי כניסה</div>
+    <div class="ttl"><span class="ic" style="background:var(--blueSoft)">💬</span><span class="en">Mattermost</span></div>
+    <div class="sb"><div>ערוץ צוות: session משותף</div><div>DM - הודעה פרטית: session אישי</div><div>רק משתמשים מורשים</div></div>
+    <span class="ref">שקף 5</span>
+  </div>
+  <div class="abs c entry" style="top:408px;height:272px">
+    <div class="ttl"><span class="ic" style="background:var(--accentSoft)">⏱️</span>Cron</div>
+    <div class="sb" style="line-height:1.62"><div>סריקת אנומליות · כל 5 דק׳</div><div>התראות Grafana · כל 2 דק׳</div><div>קריאות Jira · כל 5 דק׳</div><div>דוח בוקר · 09:00</div></div>
+    <div class="sb" style="font-size:17px;color:var(--accent);font-weight:700">הקוד מחליט אם יש חדש · המודל רק מנסח</div>
     <span class="ref">שקף 3</span>
   </div>
 
-  <div class="rl">מסלול של שאלה <span class="ref">שקף 5</span></div>
-  <div class="r2">
-    <div class="tile"><h4>💬 Mattermost</h4><div class="t"><div>מורשים בלבד</div><div>ערוץ צוות</div><div>DM - הודעה פרטית</div></div></div>
-    <div class="arrow">←</div>
-    <div class="tile hr">
-      <div class="sub"><h4>Hermes</h4><div class="t"><div>מערכת ההפעלה</div><div>Mattermost ו-sessions</div><div>לולאת מודל ↔ כלים</div><div>אישורים, חסימות ו-cron</div></div><span class="ref">שקף 4</span></div>
-      <div class="sub app"><h4>Rafiki</h4><div class="t"><div>מה שאנחנו הגדרנו</div><div><span class="en">SOUL.md</span>: זהות וכללים</div><div>skills: הידע של הצוות</div><div><span class="en">noc.py</span>: כלים לקריאה בלבד</div></div><span class="ref">שקף 6</span></div>
+  <div class="abs pod">
+    <div class="ph"><span class="ic">⚙️</span><div><h3 class="en" style="text-align:right">Hermes Gateway</h3><div class="ps">המוח: מחזיק שיחות, מפעיל כלים ומנהל אישורים</div></div></div>
+    <div class="mods">
+      <div class="mod"><span class="e">🗂️</span><b>sessions</b><small><span class="en">state.db</span> (SQLite) על PVC קבוע</small></div>
+      <div class="mod"><span class="e">📘</span><b>SOUL + 7 Skills</b><small>זהות, כללים וידע. מגיעים <span style="white-space:nowrap">מ-git</span> בכל עלייה</small><span class="ref">שקף 6</span></div>
+      <div class="mod"><span class="e">🛡️</span><b>אישורים</b><small>manual + deny list<br>cron / unattended: deny</small><span class="ref">11–12</span></div>
+      <div class="mod"><span class="e">🔧</span><b>כלים</b><small><span class="en">noc.py</span> דרך terminal<br>metrics · logs · alerts · jira</small></div>
+      <div class="mod"><span class="e">🔎</span><b>Langfuse plugin</b><small>trace לכל תור<br>capture: sanitized</small></div>
+      <div class="mod"><span class="e">❤️</span><b>Health exporter</b><small>מטריקות חיים ב-<span class="en">OTLP</span><br>gateway · chat · cron</small></div>
     </div>
-    <div class="arrow">←</div>
-    <div class="tile"><h4>🔧 כלים</h4><div class="t"><div>מקורות: metrics, לוגים ו-Jira</div><div>קריאה בלבד</div><div>כולם רצים קודם</div></div></div>
-    <div class="arrow">←</div>
-    <div class="tile"><h4>🤖 LLM</h4><div class="t"><div><span class="en">DeepSeek V4</span></div><div>נקרא פעם אחת, בסוף</div><div>עם כל התוצאות</div></div></div>
-    <div class="arrow">←</div>
-    <div class="tile"><h4>✅ תשובה</h4><div class="t"><div>ממצא וראיות</div><div>שורת מסלול</div><div>המלצה</div></div></div>
+    <div class="pf"><span>אימג׳ נעול</span><span>Recreate · רפליקה אחת</span><span>קונפיג נבדק ב-audit</span></div>
+    <span class="ref" style="top:18px;left:20px">שקפים 4–5</span>
   </div>
 
-  <div class="r3">
-    <div class="tile"><h4>💾 גיבוי</h4><div class="t"><div>הקוד ב-git</div><div>ה-DB מגובה באופן קבוע</div><div>קריסה: מקימים מ-git ומשחזרים</div></div><span class="ref">שקף 7</span></div>
-    <div class="tile"><h4>🧠 זיכרון</h4><div class="t"><div>context מסוכם אוטומטית</div><div>skills נטענים לפי צורך</div><div>כל פלט מוגבל בגודל</div></div><span class="ref">שקף 8</span></div>
-    <div class="tile"><h4>⚡ עומסים</h4><div class="t"><div>pod אחד, sessions במקביל</div><div>הקוד מסנן לפני המודל</div><div>כל קריאה נעצרת אחרי 20 שניות</div></div><span class="ref">שקף 9</span></div>
-    <div class="tile"><h4>🛡️ אבטחה</h4><div class="t"><div>פקודה מסוכנת נעצרת לאישור</div><div>40 חסימות קבועות</div><div>רק משתמשים מורשים</div></div><span class="ref">שקפים 10–11</span></div>
-    <div class="tile"><h4>🔭 ניטור</h4><div class="t"><div>Langfuse: מה קרה בתשובה</div><div>Grafana: האם הבוט חי</div></div><span class="ref">שקף 12</span></div>
+  <div class="abs c sources">
+    <div class="lbl">מקורות נתונים</div>
+    <div class="ro">🔒 קריאה בלבד</div>
+    <div class="src"><span class="en">Prometheus / Thanos</span><i>מטריקות</i></div>
+    <div class="src"><span class="en">Grafana</span><i>התראות · viewer</i></div>
+    <div class="src"><span class="en">ECK</span><i>לוגים</i></div>
+    <div class="src"><span class="en">Kafka</span><i>קצב כתיבה</i></div>
+    <div class="src"><span class="en">Keysight</span><i>קווים · פורטים</i></div>
+    <div class="src"><span class="en">NetClass · King</span><i>חוקים · שרתים</i></div>
+    <div class="src"><span class="en">Jira</span><i>קריאה + תגובה</i></div>
+  </div>
+  <div class="wl en" style="top:400px;left:504px">GET</div>
+
+  <div class="abs c bottom" style="right:120px">
+    <div class="lbl">מודל</div>
+    <div class="ttl"><span class="ic" style="background:var(--accentSoft)">🧠</span><span class="en">DeepSeek V4</span></div>
+    <div class="sb"><div>על vLLM פנימי. ניתוח וניסוח</div><div>prompt caching בשרת המודל</div></div>
+    <span class="ref">שקף 10</span>
+  </div>
+  <div class="abs c bottom" style="right:546px">
+    <div class="lbl">כרטיסים</div>
+    <div class="ttl"><span class="ic" style="background:var(--blueSoft)">🎫</span><span class="en">Jira</span></div>
+    <div class="sb"><div>קורא קריאות וחוקר אותן</div><div>הכתיבה היחידה: תגובה, מאחורי מתג</div></div>
+    <span class="ref">שקף 3</span>
+  </div>
+  <div class="abs c bottom tele" style="right:972px">
+    <div class="lbl">תצפיתיות · תשובות</div>
+    <div class="ttl"><span class="ic" style="background:var(--teleSoft)">🔭</span><span class="en">Langfuse</span></div>
+    <div class="sb"><div>למה תשובה איטית או שגויה?</div><div>סבבים למודל · כלים · טוקנים · זמן</div></div>
+    <span class="ref">שקף 13</span>
+  </div>
+  <div class="abs c bottom tele" style="right:1398px">
+    <div class="lbl">תצפיתיות · חיים</div>
+    <div class="ttl"><span class="ic" style="background:var(--teleSoft)">📈</span><span class="en">Grafana</span></div>
+    <div class="sb"><div class="en" style="text-align:right">OTel → Prometheus → Grafana</div><div>3 התראות: בוט · צ׳אט · cron</div></div>
+    <span class="ref">שקף 13</span>
   </div>
 
-  <div class="r4">
-    <div class="bd pr4"><div class="h">עקרונות · שקף 14</div><div class="i"><span>Read-only</span><span class="dot">·</span><span>הקוד מחליט, המודל מנסח</span><span class="dot">·</span><span>git הוא המקור</span></div></div>
-    <div class="bd nx4"><div class="h">מה הלאה · שקף 13</div><div class="i"><span>Sandbox</span><span class="dot">·</span><span>התראה על פער</span><span class="dot">·</span><span>בדיקות איכות מ-Langfuse</span><span class="dot">·</span><span>שיפור באישור</span></div></div>
+  <div class="abs ops">
+    <div class="op"><b>💾 גיבוי</b><small>קוד ב-git, ה-DB מגובה</small><span class="ref">7</span></div>
+    <div class="op"><b>🧠 זיכרון</b><small>context מסוכם, skills לפי צורך</small><span class="ref">8</span></div>
+    <div class="op"><b>⚡ עומסים</b><small>pod אחד, הקוד מסנן לפני המודל</small><span class="ref">9</span></div>
+    <div class="op"><b>♻️ Prompt caching</b><small>התחילית לא מעובדת מחדש</small><span class="ref">10</span></div>
+    <div class="op"><b>🧪 מה הלאה</b><small>Sandbox ושיפור באישור</small><span class="ref">14</span></div>
   </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
 </section>
@@ -456,6 +529,43 @@
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
 </section>
 
+<!-- 10. Prompt caching -->
+<section class="slide ml" id="s10c">
+  <div class="eyebrow en" style="text-align:right">Prompt caching</div>
+  <h2>למה כל סבב למודל לא מתחיל מאפס</h2>
+  <div class="g3">
+    <div class="card c1">
+      <h3>מה נשמר</h3>
+      <div class="q">החלק שחוזר בכל סבב</div>
+      <ul>
+        <li>בכל סבב נשלחים שוב <b>SOUL</b>, אינדקס ה-skills, הגדרות הכלים וההיסטוריה</li>
+        <li>שרת המודל (<span class="en">vLLM</span>) שומר את התחילית הזו, ולא מעבד אותה מחדש</li>
+        <li>התוצאה: התשובה מתחילה מהר יותר, ושרת המודל עמוס פחות</li>
+      </ul>
+    </div>
+    <div class="card c2">
+      <h3>התחילית נשארת יציבה</h3>
+      <div class="q">Hermes לא משנה אותה באמצע שיחה</div>
+      <ul>
+        <li>ה-<b>system prompt</b> נבנה פעם אחת לכל session, ונשמר איתו</li>
+        <li>החלקים הקבועים נמצאים בהתחלה, והמשתנים בסוף</li>
+        <li>הזיכרון נכנס כתמונת מצב. שינוי בו נכנס ב-session הבא</li>
+      </ul>
+    </div>
+    <div class="card c3">
+      <h3>מה שובר את ה-cache</h3>
+      <div class="q">מתי המודל מעבד הכול מחדש</div>
+      <ul>
+        <li><b>compression:</b> אחרי סיכום ה-context, פעם אחת</li>
+        <li><b>מודל גיבוי:</b> אין לו cache של השיחה</li>
+        <li>session חדש, או restart של שרת המודל</li>
+      </ul>
+    </div>
+  </div>
+  <div class="bottomline">ה-cache יושב בשרת המודל, לא ב-Hermes. ההגדרה prompt_caching של Hermes מיועדת ל-Claude בלבד.</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
+</section>
+
 <!-- 7. Security: actions -->
 <section class="slide" id="s7">
   <div class="eyebrow">אבטחה · 1/2</div>
@@ -469,7 +579,7 @@
     <tr><td class="k">tool_loop_guardrails</td><td>קריאות כושלות שחוזרות על עצמן נעצרות</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
 </section>
 
 <!-- 8. Security: access & data -->
@@ -486,7 +596,7 @@
     <tr><td class="k">Kubernetes Secret</td><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
   </table>
   <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 <!-- 9. Monitoring -->
@@ -508,7 +618,7 @@
       <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
 </section>
 
 <!-- 13. What's next -->
@@ -530,7 +640,7 @@
     <span class="st">deploy ב-Jenkins</span>
   </div>
   <div class="bottomline">השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
 </section>
 
 <!-- 14. Principles -->
@@ -542,7 +652,7 @@
     <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
     <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>15</span></div>
 </section>
 
 </body>
