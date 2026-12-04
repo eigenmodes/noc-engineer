@@ -40,10 +40,29 @@ def pending_approvals(home: Path) -> dict:
             for sub in ("skills", "memory")}
 
 
+def skills_not_in_git(home: Path, image_skills: Path = Path("/opt/noc-engineer/skills")) -> list[str]:
+    """Our skills whose content in the pod differs from the image (= approved or direct changes not yet in git).
+    They are lost at the next restart unless promoted to git through a PR."""
+    import hashlib
+
+    def h(d: Path) -> str:
+        x = hashlib.sha256()
+        for f in sorted(p for p in d.rglob("*") if p.is_file() and not any(
+                part.startswith(".") or part == "__pycache__" for part in p.relative_to(d).parts)):
+            x.update(f.relative_to(d).as_posix().encode() + b"\0" + f.read_bytes())
+        return x.hexdigest()
+    if not image_skills.is_dir():
+        return []
+    return sorted(d.name for d in image_skills.iterdir()
+                  if (d / "SKILL.md").exists() and (home / "skills" / d.name).is_dir()
+                  and h(d) != h(home / "skills" / d.name))
+
+
 def main() -> int:
     since = n.now() - timedelta(hours=24)
     out = digest(n.read_jsonl("anomaly_runs.jsonl", since), n.read_jsonl("anomalies.jsonl", since))
     out["pending_approvals"] = pending_approvals(n.HERMES_HOME)
+    out["skills_changed_not_in_git"] = skills_not_in_git(n.HERMES_HOME)
     print(json.dumps(out, ensure_ascii=False))
     for f in ("anomaly_runs.jsonl", "anomalies.jsonl"):
         n.prune_jsonl(f, keep_days=7)

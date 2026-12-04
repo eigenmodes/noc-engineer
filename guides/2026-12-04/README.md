@@ -10,13 +10,13 @@
 ├── scripts/                         עותקים לעיון. המקור הפעיל נשאר במקומו ב-repo (ה-Dockerfile וה-cron משתמשים בו)
 │   ├── check_skills.py              ← deploy/      מאיפה מגיע כל skill שטעון (git / MODIFIED / bundled / agent)
 │   ├── check_memory.py              ← deploy/      מצב הזיכרון של Hermes ותוכן רגיש בו
-│   ├── skill_approvals_watch.py     ← scripts/     שולח בקשות שינוי skill לערוץ האישורים, כל דקה
+│   ├── skill_approvals_watch.py     ← scripts/     מזהה בקשות שינוי skill חדשות ומכין את העובדות להודעה בערוץ האישורים, כל דקה
 │   └── skill-approvals.json         ← cron/        הגדרת ה-cron של ה-watcher
 ├── ARCH-PRESENTATION-PREP.md   הכנה להצגת ארכיטקטורה: מה אומרים, שאלות קשות ופערים, לפי נושא
 └── llm-guides/
     ├── BACKUP-AND-RECOVERY.md   גיבוי ושחזור: מה ב-git, מה בגיבוי מחוץ ל-git, בדיקת ה-sync הקיים, runbook לקריסה, תרגול שחזור
     ├── SESSIONS-AUTO-PRUNE.md   הפעלת ניקוי אוטומטי של sessions ישנים, כדי ש-state.db לא יגדל בלי סוף
-    └── SKILLS-MANAGEMENT.md     ‏Hermes לא משנה את ה-skills שלנו בלי שנדע: בדיקת מקור, write_approval, sync בעלייה, skills מובנים, למידה מבוקרת
+    └── SKILLS-MANAGEMENT.md     מדריך אינטראקטיבי, צעד צעד: מערכת שמגנה על עצמה (שמירת פרויקט ו-DB, ריסטרט נקי, אישור רק שלך, ערוץ אישורים, PR ל-git, דוח בוקר)
 ```
 
 העיקרון: git מחזיק את כל מה שצריך כדי לבנות את המערכת מחדש. השיחות והמצב נשמרים בגיבוי, או ב-repo פרטי נפרד (אפשרות 3: ענף לכל יום בשבוע ב-force push, כך שהגודל לא גדל), והסודות ב-vault.
