@@ -229,7 +229,7 @@ def build():
             ("distribution.yaml", "אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)", False),
             ("skills/", "skills: הוראות והסברים על כל תחומי האחריות של הצוות", True),
             ("scripts/", "קוד דטרמיניסטי שמבצע פעולות קריאה בלבד", True),
-            ("cron/", "בדיקת אנומליה, דוח יומי ו-git sync", False),
+            ("cron/", "בדיקת אנומליה, דוח יומי, קריאת משימות פתוחות מ-Jira ו-git sync", False),
             ("deploy/", "OpenShift", True),
             ("evals/  tests/", "בדיקות איכות תשובות ובדיקות קוד", False)]
     rh = 70
