@@ -163,7 +163,7 @@ def build():
     cols = [("Hermes Agent", "קוד פתוח של Nous Research · image נעול v0.22.5", "card", "line",
              ["חיבור ל-Mattermost: ערוצים ו-DM - הודעות פרטיות", "sessions והיסטוריה (state.db)", "Model ↔ Tools loop",
               "טעינת skills ו-cron מובנה", "אישורים, חסימות והסתרת secrets", "plugins (Langfuse) ו-metrics על מצב הבוט"]),
-            ("Rafiki: מה שאנחנו כתבנו", "repo אחד ב-git, הכול נבדק בריוויו", "appBg", "accent",
+            ("Rafiki: מה שאנחנו הגדרנו", "repo אחד ב-git, הכול נבדק בריוויו", "appBg", "accent",
              ["SOUL.md: זהות, כללים וניתוב", "7 skills: הידע הצוותי, צעד אחר צעד", "noc.py: הכלים לכל מקורות הנתונים",
               "4 cron scripts: הקוד מחליט מה חדש", "config.yaml: מודל, אישורים, ניטור", "deploy: image, k8s ו-start.sh"])]
     for i, (h, tag, fill, line, items) in enumerate(cols):
@@ -173,7 +173,7 @@ def build():
         text(s, cx + 34, 356, 752, 36, tag, size=24, color="ink3")
         text(s, cx + 34, 412, 752, 420, items, size=28, spacing=1.55)
     box(s, 120, 868, 1680, 76, fill="bg2")
-    text(s, 150, 868, 1620, 76, "לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו כותבים את הידע והכללים.",
+    text(s, 150, 868, 1620, 76, "לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו מגדירים את הידע והכללים.",
          size=32, color="ink", bold=True, anchor="m")
     footer(s, 3)
 
