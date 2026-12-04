@@ -125,6 +125,17 @@
   .pr h3{color:var(--darkInk);font-size:42px;margin:14px 0 10px}
   .pr p{color:var(--darkSoft);font-size:30px}
   .closing .foot{color:var(--darkSoft)}
+
+  /* memory & load */
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+  .ml .card{padding:36px 36px 30px}
+  .ml .card h3{font-size:36px;margin-bottom:6px}
+  .ml .card .q{font-size:24px;color:var(--ink3);margin-bottom:18px}
+  .ml ul{list-style:none}
+  .ml li{font-size:28px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+  .ml li:last-child{border-bottom:none}
+  .ml li b{color:var(--ink)}
+  .ml .c1{border-top:8px solid var(--accent)} .ml .c2{border-top:8px solid var(--blue)} .ml .c3{border-top:8px solid var(--ok)}
 </style>
 </head>
 <body>
@@ -256,6 +267,81 @@
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
 </section>
 
+
+<!-- 7a. Memory management -->
+<section class="slide ml" id="s7a">
+  <div class="eyebrow">ניהול זיכרון</div>
+  <h2>למה ה-context לא מתפוצץ</h2>
+  <div class="g3">
+    <div class="card c1">
+      <h3>שיחה ארוכה</h3>
+      <div class="q">ה-context של session גדל עם כל הודעה</div>
+      <ul>
+        <li><b>compression אוטומטי:</b> כשה-context מגיע לסף, Hermes מסכם את החלק הישן ושומר את ההודעות האחרונות כמו שהן</li>
+        <li>אחרי סיכום נפתח <span class="en">session id</span> חדש, וההמשכיות נשמרת</li>
+        <li>כל תוצאת כלי מוגבלת: עד <b>50KB</b> ו-<b>2,000</b> שורות</li>
+      </ul>
+    </div>
+    <div class="card c2">
+      <h3>skills</h3>
+      <div class="q">לא נטענים כולם לכל שאלה, ולא מצטברים</div>
+      <ul>
+        <li>ב-prompt נמצא רק <b>אינדקס</b>: שם ותיאור קצר לכל skill</li>
+        <li>התוכן המלא נטען <b>רק כשצריך</b> אותו</li>
+        <li>ה-skills מגיעים מ-git. כל restart מחזיר בדיוק את ה-7, ו-skill שנוצר בתוך ה-pod נמחק</li>
+      </ul>
+    </div>
+    <div class="card c3">
+      <h3>זיכרון קבוע ונתונים</h3>
+      <div class="q">כל מה שנשמר מוגבל בגודל</div>
+      <ul>
+        <li>קבצי הזיכרון של Hermes: עד <b>2,200</b> ו-<b>1,375</b> תווים</li>
+        <li><span class="en">noc.py</span> מחזיר תוצאה קומפקטית: עד 50 סדרות, 50 לוגים, 20 קריאות</li>
+        <li>פלטי cron: נשמרים 50 אחרונים לכל משימה</li>
+      </ul>
+    </div>
+  </div>
+  <div class="bottomline">לכל שכבה יש גבול: ה-context מסוכם, skills נטענים לפי צורך, ופלטים נחתכים. restart מחזיר הכול ל-git.</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
+</section>
+
+<!-- 7b. Load -->
+<section class="slide ml" id="s7b">
+  <div class="eyebrow">עומסים</div>
+  <h2>הרבה פניות במקביל</h2>
+  <div class="g3">
+    <div class="card c1">
+      <h3>צ׳אט</h3>
+      <div class="q">כמה משתמשים שואלים באותו זמן</div>
+      <ul>
+        <li><b>pod אחד</b> מריץ כמה sessions במקביל</li>
+        <li>כל DM - הודעה פרטית רץ בנפרד, בלי ערבוב בין משתמשים</li>
+        <li>הודעה חדשה באותו session עוצרת את הריצה הקודמת ומתחילה מחדש. זו ברירת המחדל: <span class="en">interrupt</span></li>
+      </ul>
+    </div>
+    <div class="card c2">
+      <h3>cron</h3>
+      <div class="q">סריקה כל 5 דקות, בלי להעמיס על המודל</div>
+      <ul>
+        <li><b>הקוד מסנן קודם:</b> כשאין שום דבר חדש, המודל לא מופעל בכלל</li>
+        <li>בכל ריצה: עד 20 ממצאים חדשים</li>
+        <li>מניעת כפילויות: מה שכבר דווח לא נשלח שוב</li>
+      </ul>
+    </div>
+    <div class="card c3">
+      <h3>כלים ומודל</h3>
+      <div class="q">אף קריאה לא נתקעת</div>
+      <ul>
+        <li><b>timeout</b> של 20 שניות לכל קריאה למקור נתונים</li>
+        <li>קריאות כושלות שחוזרות על עצמן נעצרות</li>
+        <li>צוואר הבקבוק הוא שרת המודל: בעומס התשובות מתעכבות, אבל לא נופלות</li>
+      </ul>
+    </div>
+  </div>
+  <div class="bottomline">pod אחד, עם request של 1Gi ו-limit של 2Gi. רוב הזמן הבוט מחכה למודל, לא ל-CPU.</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
+</section>
+
 <!-- 7. Security: actions -->
 <section class="slide" id="s7">
   <div class="eyebrow">אבטחה · 1/2</div>
@@ -269,7 +355,7 @@
     <tr><td class="k">tool_loop_guardrails</td><td>קריאות כושלות שחוזרות על עצמן נעצרות</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
 </section>
 
 <!-- 8. Security: access & data -->
@@ -286,7 +372,7 @@
     <tr><td class="k">Kubernetes Secret</td><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
   </table>
   <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
 </section>
 
 <!-- 9. Monitoring -->
@@ -308,7 +394,7 @@
       <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
 </section>
 
 <!-- 10. Principles -->
@@ -320,7 +406,7 @@
     <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
     <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 </body>

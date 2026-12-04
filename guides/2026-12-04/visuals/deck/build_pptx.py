@@ -109,6 +109,17 @@ def table(slide, x, y, w, rows, kw=600, rh=86):
         text(slide, x + 30, ry, w - kw - 90, rh, v, size=28, anchor="m")
 
 
+def three_cards(slide, cards, top=260, h=560):
+    cw = (1680 - 2 * 32) / 3
+    for i, (title, q, items, col) in enumerate(cards):
+        cx = 1800 - (i + 1) * cw - i * 32
+        box(slide, cx, top, cw, h, fill="card", line="line")
+        box(slide, cx, top, cw, 10, fill=col, radius=False)
+        text(slide, cx + 36, top + 40, cw - 72, 50, title, size=36, color="ink", bold=True)
+        text(slide, cx + 36, top + 96, cw - 72, 36, q, size=24, color="ink3")
+        text(slide, cx + 36, top + 150, cw - 72, h - 170, ["• " + t for t in items], size=27, spacing=1.35)
+
+
 def build():
     prs = Presentation()
     prs.slide_width, prs.slide_height = px(W), px(H)
@@ -247,6 +258,50 @@ def build():
     text(s, 150, 820, 1620, 76, "שינוי שנעשה בתוך ה-pod נמחק ב-restart. מה שקובע הוא מה שנמצא ב-git.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 6)
 
+    # 7 memory management
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "ניהול זיכרון", "למה ה-context לא מתפוצץ")
+    three_cards(s, [
+        ("שיחה ארוכה", "ה-context של session גדל עם כל הודעה",
+         ["compression אוטומטי: כשה-context מגיע לסף, Hermes מסכם את החלק הישן ושומר את ההודעות האחרונות כמו שהן",
+          "אחרי סיכום נפתח session id חדש, וההמשכיות נשמרת",
+          "כל תוצאת כלי מוגבלת: עד 50KB ו-2,000 שורות"], "accent"),
+        ("skills", "לא נטענים כולם לכל שאלה, ולא מצטברים",
+         ["ב-prompt נמצא רק אינדקס: שם ותיאור קצר לכל skill",
+          "התוכן המלא נטען רק כשצריך אותו",
+          "ה-skills מגיעים מ-git. כל restart מחזיר בדיוק את ה-7, ו-skill שנוצר בתוך ה-pod נמחק"], "blue"),
+        ("זיכרון קבוע ונתונים", "כל מה שנשמר מוגבל בגודל",
+         ["קבצי הזיכרון של Hermes: עד 2,200 ו-1,375 תווים",
+          "noc.py מחזיר תוצאה קומפקטית: עד 50 סדרות, 50 לוגים, 20 קריאות",
+          "פלטי cron: נשמרים 50 אחרונים לכל משימה"], "ok")])
+    box(s, 120, 850, 1680, 76, fill="bg2")
+    text(s, 150, 850, 1620, 76, "לכל שכבה יש גבול: ה-context מסוכם, skills נטענים לפי צורך, ופלטים נחתכים. restart מחזיר הכול ל-git.",
+         size=30, color="ink", bold=True, anchor="m")
+    footer(s, 7)
+
+    # 8 load
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "עומסים", "הרבה פניות במקביל")
+    three_cards(s, [
+        ("צ׳אט", "כמה משתמשים שואלים באותו זמן",
+         ["pod אחד מריץ כמה sessions במקביל",
+          "כל DM - הודעה פרטית רץ בנפרד, בלי ערבוב בין משתמשים",
+          "הודעה חדשה באותו session עוצרת את הריצה הקודמת ומתחילה מחדש. זו ברירת המחדל: interrupt"], "accent"),
+        ("cron", "סריקה כל 5 דקות, בלי להעמיס על המודל",
+         ["הקוד מסנן קודם: כשאין שום דבר חדש, המודל לא מופעל בכלל",
+          "בכל ריצה: עד 20 ממצאים חדשים",
+          "מניעת כפילויות: מה שכבר דווח לא נשלח שוב"], "blue"),
+        ("כלים ומודל", "אף קריאה לא נתקעת",
+         ["timeout של 20 שניות לכל קריאה למקור נתונים",
+          "קריאות כושלות שחוזרות על עצמן נעצרות",
+          "צוואר הבקבוק הוא שרת המודל: בעומס התשובות מתעכבות, אבל לא נופלות"], "ok")])
+    box(s, 120, 850, 1680, 76, fill="bg2")
+    text(s, 150, 850, 1620, 76, "pod אחד, עם request של 1Gi ו-limit של 2Gi. רוב הזמן הבוט מחכה למודל, לא ל-CPU.",
+         size=30, color="ink", bold=True, anchor="m")
+    footer(s, 8)
+
     # 7 security 1/2
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
@@ -258,7 +313,7 @@ def build():
         ("command_allowlist: []", "אין פקודה שאושרה לתמיד"),
         ("tool_loop_guardrails", "קריאות כושלות שחוזרות על עצמן נעצרות"),
         ("NOC_JIRA_ALLOW_COMMENT", "הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)")])
-    footer(s, 7)
+    footer(s, 9)
 
     # 8 security 2/2
     s = prs.slides.add_slide(blank)
@@ -273,7 +328,7 @@ def build():
         ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)
     box(s, 120, 830, 1680, 76, fill="bg2")
     text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
-    footer(s, 8)
+    footer(s, 10)
 
     # 9 monitoring
     s = prs.slides.add_slide(blank)
@@ -298,7 +353,7 @@ def build():
         text(s, cx + 44, ty, 732, 320, ["• " + t for t in items], size=30, spacing=1.4)
         box(s, cx + 44, 800, 732, 2, fill="line", radius=False)
         text(s, cx + 44, 812, 732, 80, use, size=25, color="ink3")
-    footer(s, 9)
+    footer(s, 11)
 
     # 10 principles
     s = prs.slides.add_slide(blank)
@@ -315,7 +370,7 @@ def build():
         text(s, cx + 52, cy + 56, pw - 104, 80, n, size=64, color="accent", bold=True)
         text(s, cx + 52, cy + 150, pw - 104, 120, h, size=42, color="darkInk", bold=True, ltr=(h == "Read-only"))
         text(s, cx + 52, cy + 280, pw - 104, 200, d, size=30, color="darkSoft")
-    footer(s, 10, dark=True)
+    footer(s, 12, dark=True)
 
     out = HERE / "rafiki-architecture-detailed.pptx"
     prs.save(out)
