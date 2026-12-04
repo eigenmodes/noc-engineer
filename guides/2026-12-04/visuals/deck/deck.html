@@ -147,6 +147,10 @@
   .aline{font-size:24px;line-height:1.4;padding:7px 0;border-bottom:1.5px solid var(--line);color:var(--ink2)}
   .aline:last-child{border-bottom:none}
   .aline b{color:var(--ink)}
+  .bk .bkc{padding:52px 52px;min-height:430px}
+  .bk .bkc h3{font-size:48px;margin-bottom:20px}
+  .bk .bkc p{font-size:34px;line-height:1.5}
+  .bk .ico{width:96px;height:96px;font-size:52px;border-radius:24px;margin-bottom:28px}
 </style>
 </head>
 <body>
@@ -257,35 +261,23 @@
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>5</span></div>
 </section>
 
-<!-- 6. Sync -->
+<!-- 6. Backup -->
 <section class="slide" id="s6">
-  <div class="eyebrow">Sync</div>
-  <h2>בכל startup: קוד נקי מ-git, ואותו מצב</h2>
-  <div class="sync">
-    <div class="card">
-      <h3>git ← image</h3>
-      <p>ה-repo נבנה ל-image עם גרסה נעולה</p>
-      <ul><li>הקוד, ה-skills וה-config</li><li>יושב ב-<span class="en">/opt/noc-engineer</span></li><li>לא משתנה בזמן ריצה</li></ul>
+  <div class="eyebrow">גיבוי</div>
+  <h2>כל המערכת מגובה</h2>
+  <div class="g2 bk">
+    <div class="card bkc">
+      <div class="ico" style="background:var(--accentSoft)">💾</div>
+      <h3>הקוד</h3>
+      <p>SOUL, config, skills ו-scripts נשמרים ב-git. <span style="white-space:nowrap">ה-image</span> נבנה מ-git, ובכל startup המערכת עולה בדיוק ממה שנמצא ב-git</p>
     </div>
-    <div class="arrow">←</div>
-    <div class="card start">
-      <h3><span class="en">start.sh</span> בכל startup</h3>
-      <p>לפני שהבוט מתחיל לרוץ:</p>
-      <ul>
-        <li>מחליף 5 נתיבים: SOUL, config, distribution, skills, scripts</li>
-        <li>רושם משימות cron שחסרות</li>
-        <li>מוודא שה-plugin של Langfuse מותקן</li>
-        <li>מפעיל את ה-gateway</li>
-      </ul>
-    </div>
-    <div class="arrow">←</div>
-    <div class="card pvc">
-      <h3>PVC: נשמר בין restarts</h3>
-      <p><span class="en">/data/hermes</span></p>
-      <ul><li>היסטוריית שיחות (<span class="en">state.db</span>)</li><li>מצב ה-cron והפלטים שלו</li><li>אנומליות, audit ומניעת כפילויות</li><li>plugins</li></ul>
+    <div class="card bkc">
+      <div class="ico" style="background:var(--blueSoft)">🗄️</div>
+      <h3>ה-DB</h3>
+      <p>היסטוריית השיחות, מצב ה-cron, האנומליות <span style="white-space:nowrap">וה-audit</span> מגובים ל-git באופן קבוע</p>
     </div>
   </div>
-  <div class="bottomline">שינוי שנעשה בתוך ה-pod נמחק ב-restart. מה שקובע הוא מה שנמצא ב-git.</div>
+  <div class="bottomline">אם המערכת קורסת: מקימים אותה מחדש מ-git, ומשחזרים את ה-DB מהגיבוי.</div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
 </section>
 

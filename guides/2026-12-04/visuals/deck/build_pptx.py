@@ -243,28 +243,20 @@ def build():
         text(s, 160, ry, 1080, rh, what, size=26, anchor="m")
     footer(s, 5)
 
-    # 6 sync
+    # 6 backup
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "Sync", "בכל startup: קוד נקי מ-git, ואותו מצב")
-    cards = [("git ← image", "ה-repo נבנה ל-image עם גרסה נעולה", ["הקוד, ה-skills וה-config", "יושב ב-/opt/noc-engineer", "לא משתנה בזמן ריצה"], "card", "line", 470),
-             ("start.sh בכל startup", "לפני שהבוט מתחיל לרוץ:", ["מחליף 5 נתיבים: SOUL, config, distribution, skills, scripts",
-              "רושם משימות cron שחסרות", "מוודא שה-plugin של Langfuse מותקן", "מפעיל את ה-gateway"], "appBg", "accent", 560),
-             ("PVC: נשמר בין restarts", "/data/hermes", ["היסטוריית שיחות (state.db)", "מצב ה-cron והפלטים שלו",
-              "אנומליות, audit ומניעת כפילויות", "plugins"], "blueBg", "blue", 470)]
-    gap = (1680 - sum(c[-1] for c in cards)) / 2
-    cx = 1800
-    for i, (h, sub, items, fill, line, w) in enumerate(cards):
-        cx -= w
-        box(s, cx, 260, w, 520, fill=fill, line=line, lw=3 if i else 2)
-        text(s, cx + 30, 290, w - 60, 50, h, size=36, color="ink", bold=True)
-        text(s, cx + 30, 350, w - 60, 40, sub, size=25, color="ink3")
-        text(s, cx + 30, 410, w - 60, 360, ["• " + t for t in items], size=25, spacing=1.45)
-        if i < 2:
-            text(s, cx - gap, 480, gap, 60, "←", size=56, color="ink3", align="c", anchor="m", ltr=True)
-        cx -= gap
-    box(s, 120, 820, 1680, 76, fill="bg2")
-    text(s, 150, 820, 1620, 76, "שינוי שנעשה בתוך ה-pod נמחק ב-restart. מה שקובע הוא מה שנמצא ב-git.", size=32, color="ink", bold=True, anchor="m")
+    header(s, "גיבוי", "כל המערכת מגובה")
+    bk = [("הקוד", "SOUL, config, skills ו-scripts נשמרים ב-git. ה-image נבנה מ-git, ובכל startup המערכת עולה בדיוק ממה שנמצא ב-git", "accentSoft"),
+          ("ה-DB", "היסטוריית השיחות, מצב ה-cron, האנומליות וה-audit מגובים ל-git באופן קבוע", "blueSoft")]
+    for i, (h, d, soft) in enumerate(bk):
+        cx = 980 if i == 0 else 120
+        box(s, cx, 260, 820, 500, fill="card", line="line")
+        box(s, cx + 820 - 52 - 96, 310, 96, 96, fill=soft)
+        text(s, cx + 52, 440, 716, 70, h, size=48, color="ink", bold=True)
+        text(s, cx + 52, 520, 716, 220, d, size=34, spacing=1.4)
+    box(s, 120, 800, 1680, 90, fill="bg2")
+    text(s, 150, 800, 1620, 90, "אם המערכת קורסת: מקימים אותה מחדש מ-git, ומשחזרים את ה-DB מהגיבוי.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 6)
 
     # 7 memory management
