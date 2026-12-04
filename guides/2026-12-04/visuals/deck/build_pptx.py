@@ -225,7 +225,7 @@ def build():
     bg(s, "bg")
     header(s, "איך ה-repo בנוי", "Project Structure")
     rows = [("SOUL.md", "הזהות והכללים של Rafiki, ולאיזה skill לפנות", True),
-            ("config.yaml", "הגדרות Hermes: מודל, אישורים, סשנים, ניטור", True),
+            ("config.yaml", "הגדרות Hermes: מודל, אישורים, sessions, ניטור", True),
             ("distribution.yaml", "אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)", False),
             ("skills/", "7 skills: שאלות לקוח, אנומליות, דוח יומי, Grafana alerts, Jira, כלים, ידע סביבה", True),
             ("   noc-tools/scripts/noc.py", "הכלים: health, metrics, logs, alerts, jira (קריאה + תגובה)", False),
