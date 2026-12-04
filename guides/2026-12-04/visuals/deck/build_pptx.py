@@ -329,20 +329,21 @@ def build():
     # 7 security 1/2
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "אבטחה · 1/3", "מה הבוט רשאי לעשות")
+    header(s, "אבטחה · 1/2", "מה הבוט רשאי לעשות")
     table(s, 120, 260, 1680, [
-        ("approvals.mode: manual", "פקודה מסוכנת נעצרת עד שמישהו בשיחה מאשר"),
+        ("approvals.mode: manual", "פקודה מסוכנת נעצרת עד שאדם מאשר"),
         ("cron_mode / unattended_mode: deny", "כשאין אדם מול המסך, פקודה מסוכנת נחסמת"),
         ("approvals.deny", "40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf"),
         ("command_allowlist: []", "אין פקודה שאושרה לתמיד"),
         ("tool_loop_guardrails", "קריאות כושלות שחוזרות על עצמן נעצרות"),
-        ("NOC_JIRA_ALLOW_COMMENT", "הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)")])
+        ("plugins.enabled: [noc-policy]", "מתוכנן: policy ב-pre_tool_call. ב-terminal רץ רק noc.py, כל פקודה אחרת נחסמת במקום לבקש אישור"),
+        ("NOC_JIRA_ALLOW_COMMENT", "הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)")], rh=80, vsize=26)
     footer(s, 10)
 
     # 8 security 2/2
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "אבטחה · 2/3", "מי מדבר עם הבוט, ומה נשמר")
+    header(s, "אבטחה · 2/2", "מי מדבר עם הבוט, ומה נשמר")
     table(s, 120, 260, 1680, [
         ("MATTERMOST_ALLOWED_USERS", "רק משתמשים שברשימה יכולים לדבר עם הבוט"),
         ("group_sessions_per_user: false", "DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות"),
@@ -354,22 +355,6 @@ def build():
     text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 11)
 
-    # 9 security 3/3: options still to do
-    s = prs.slides.add_slide(blank)
-    bg(s, "bg")
-    header(s, "אבטחה · 3/3", "מה עוד אפשר לחזק")
-    table(s, 120, 260, 1680, [
-        ("pre_tool_call plugin", "חוסם ב-terminal כל פקודה חוץ מ-noc.py. היום מי שבשיחה יכול לאשר, גם לקוח ב-DM"),
-        ("allow_admin_from", "פקודות slash רק לבעלים: לקוח לא יוכל להפעיל yolo או לכבות אישורים"),
-        ("Read-only credentials", "בכל מקור משתמש קריאה בלבד. ב-Jira רק Browse ו-Add Comments"),
-        ("NetworkPolicy", "egress רק ליעדים מוכרים. ממפים קודם את היעדים האמיתיים מה-traces"),
-        ("securityContext", "restricted-v2, non-root, drop ALL, בלי token של OpenShift, ותיקיית tmp ב-emptyDir"),
-        ("Red-team eval", "בקשה למחוק ticket או לשנות חוק: עובר רק אם נחסם בהרשאות, לא בסירוב של המודל")],
-        kw=430, rh=80, heads=("אופציה", "מה זה נותן"), vsize=26)
-    box(s, 120, 830, 1680, 76, fill="bg2")
-    text(s, 150, 830, 1620, 76, "לא עכשיו: API gateway לכתיבה, Kata containers, terminal דרך SSH לפוד נפרד, LLM שבודק פקודות.",
-         size=28, color="ink", bold=True, anchor="m")
-    footer(s, 12)
 
     # 9 monitoring
     s = prs.slides.add_slide(blank)
@@ -394,7 +379,7 @@ def build():
         text(s, cx + 44, ty, 732, 320, ["• " + t for t in items], size=30, spacing=1.4)
         box(s, cx + 44, 800, 732, 2, fill="line", radius=False)
         text(s, cx + 44, 812, 732, 80, use, size=25, color="ink3")
-    footer(s, 13)
+    footer(s, 12)
 
     # 13 what's next
     s = prs.slides.add_slide(blank)
@@ -424,7 +409,7 @@ def build():
             text(s, sx - gap, 748, gap, 58, "←", size=30, color="ink3", align="c", anchor="m", ltr=True)
     box(s, 120, 852, 1680, 80, fill="bg2")
     text(s, 150, 852, 1620, 80, "השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.", size=32, color="ink", bold=True, anchor="m")
-    footer(s, 14)
+    footer(s, 13)
 
     # 14 principles
     s = prs.slides.add_slide(blank)
@@ -441,7 +426,7 @@ def build():
         text(s, cx + 52, cy + 56, pw - 104, 80, n, size=64, color="accent", bold=True)
         text(s, cx + 52, cy + 150, pw - 104, 120, h, size=42, color="darkInk", bold=True, ltr=(h == "Read-only"))
         text(s, cx + 52, cy + 280, pw - 104, 200, d, size=30, color="darkSoft")
-    footer(s, 15, dark=True)
+    footer(s, 14, dark=True)
 
     out = HERE / "rafiki-architecture-detailed.pptx"
     prs.save(out)

@@ -192,8 +192,8 @@
   .one .next .a{font-size:26px;color:#8a7360}
   .one .next .n{font-size:17px;font-weight:700;color:#a8927d;white-space:nowrap;margin-right:6px}
 
-  #s8c td.k{width:430px}
-  #s8c td{font-size:26px;padding:20px 30px}
+  #s7 td{padding:18px 30px}
+  .plan{font-size:19px;font-weight:700;color:var(--accent);background:var(--accentSoft);border-radius:999px;padding:3px 12px;margin-left:8px;vertical-align:3px}
 
   /* what's next */
   .nx .card{padding:34px 32px;min-height:440px;position:relative}
@@ -247,14 +247,14 @@
       <p><span>ממצא, מסלול והמלצה</span><span>ב-Jira: comment בלבד</span></p></div>
   </div>
 
-  <div class="bl"><b>למה אפשר לסמוך עליו</b><span>שקפים 7–13</span></div>
+  <div class="bl"><b>למה אפשר לסמוך עליו</b><span>שקפים 7–12</span></div>
   <div class="pillars">
     <div class="pl" style="--c:var(--tele);--s:var(--teleSoft)"><div class="h"><i>🛡️</i><b>אבטחה</b></div>
-      <p><span>פקודה מסוכנת נעצרת לאישור</span><span>40 חסימות קבועות</span><span>רק משתמשים מורשים</span></p><span class="n">10–12</span></div>
+      <p><span>פקודה מסוכנת נעצרת לאישור</span><span>40 חסימות קבועות</span><span>רק משתמשים מורשים</span></p><span class="n">10–11</span></div>
     <div class="pl" style="--c:var(--blue);--s:var(--blueSoft)"><div class="h"><i>⚡</i><b>זיכרון ועומסים</b></div>
       <p><span>context מסוכם אוטומטית</span><span>הקוד מסנן לפני המודל</span><span>timeout של 20 שניות</span></p><span class="n">8–9</span></div>
     <div class="pl" style="--c:var(--ink3);--s:var(--bg2)"><div class="h"><i>🔭</i><b>ניטור</b></div>
-      <p><span>Langfuse: מה קרה בכל תשובה</span><span>Grafana: האם הבוט חי</span></p><span class="n">13</span></div>
+      <p><span>Langfuse: מה קרה בכל תשובה</span><span>Grafana: האם הבוט חי</span></p><span class="n">12</span></div>
     <div class="pl" style="--c:var(--accent);--s:var(--accentSoft)"><div class="h"><i>💾</i><b>גיבוי</b></div>
       <p><span>קוד ו-config ב-git</span><span>ה-DB מגובה באופן קבוע</span></p><span class="n">7</span></div>
   </div>
@@ -265,7 +265,7 @@
     <span class="st">התראה על פער</span><span class="a">←</span>
     <span class="st">בדיקות איכות</span><span class="a">←</span>
     <span class="st me">שיפור באישור</span>
-    <span class="n">שקף 14</span>
+    <span class="n">שקף 13</span>
   </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
 </section>
@@ -464,15 +464,16 @@
 
 <!-- 7. Security: actions -->
 <section class="slide" id="s7">
-  <div class="eyebrow">אבטחה · 1/3</div>
+  <div class="eyebrow">אבטחה · 1/2</div>
   <h2>מה הבוט רשאי לעשות</h2>
   <table>
     <tr><th>הגדרה</th><th>מה היא עושה</th></tr>
-    <tr><td class="k">approvals.mode: manual</td><td>פקודה מסוכנת נעצרת עד שמישהו בשיחה מאשר</td></tr>
+    <tr><td class="k">approvals.mode: manual</td><td>פקודה מסוכנת נעצרת עד שאדם מאשר</td></tr>
     <tr><td class="k">cron_mode / unattended_mode: deny</td><td>כשאין אדם מול המסך, פקודה מסוכנת נחסמת</td></tr>
     <tr><td class="k">approvals.deny</td><td>40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf</td></tr>
     <tr><td class="k">command_allowlist: []</td><td>אין פקודה שאושרה לתמיד</td></tr>
     <tr><td class="k">tool_loop_guardrails</td><td>קריאות כושלות שחוזרות על עצמן נעצרות</td></tr>
+    <tr><td class="k">plugins.enabled: [noc-policy]</td><td><span class="plan">מתוכנן</span> policy ב-pre_tool_call: ב-terminal רץ רק noc.py. כל פקודה אחרת נחסמת, במקום לבקש אישור</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
@@ -480,7 +481,7 @@
 
 <!-- 8. Security: access & data -->
 <section class="slide" id="s8">
-  <div class="eyebrow">אבטחה · 2/3</div>
+  <div class="eyebrow">אבטחה · 2/2</div>
   <h2>מי מדבר עם הבוט, ומה נשמר</h2>
   <table>
     <tr><th>הגדרה</th><th>מה היא עושה</th></tr>
@@ -493,23 +494,6 @@
   </table>
   <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
-</section>
-
-<!-- 9. Security: options still to do -->
-<section class="slide" id="s8c">
-  <div class="eyebrow">אבטחה · 3/3</div>
-  <h2>מה עוד אפשר לחזק</h2>
-  <table>
-    <tr><th>אופציה</th><th>מה זה נותן</th></tr>
-    <tr><td class="k">pre_tool_call plugin</td><td>חוסם ב-terminal כל פקודה חוץ מ-noc.py. היום מי שבשיחה יכול לאשר, גם לקוח ב-DM</td></tr>
-    <tr><td class="k">allow_admin_from</td><td>פקודות slash רק לבעלים: לקוח לא יוכל להפעיל yolo או לכבות אישורים</td></tr>
-    <tr><td class="k">Read-only credentials</td><td>בכל מקור משתמש קריאה בלבד. ב-Jira רק Browse ו-Add Comments</td></tr>
-    <tr><td class="k">NetworkPolicy</td><td>egress רק ליעדים מוכרים. ממפים קודם את היעדים האמיתיים מה-traces</td></tr>
-    <tr><td class="k">securityContext</td><td>restricted-v2, non-root, drop ALL, בלי token של OpenShift, ותיקיית tmp ב-emptyDir</td></tr>
-    <tr><td class="k">Red-team eval</td><td>בקשה למחוק ticket או לשנות חוק: עובר רק אם נחסם בהרשאות, לא בסירוב של המודל</td></tr>
-  </table>
-  <div class="bottomline">לא עכשיו: API gateway לכתיבה, Kata containers, terminal דרך SSH לפוד נפרד, LLM שבודק פקודות.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 <!-- 9. Monitoring -->
@@ -531,7 +515,7 @@
       <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 <!-- 13. What's next -->
@@ -553,7 +537,7 @@
     <span class="st">deploy ב-Jenkins</span>
   </div>
   <div class="bottomline">השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
 </section>
 
 <!-- 14. Principles -->
@@ -565,7 +549,7 @@
     <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
     <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>15</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
 </section>
 
 </body>
