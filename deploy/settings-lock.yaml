@@ -127,6 +127,16 @@ settings:
     status: required
     why: Hard-stops repeated failing/no-progress tool calls on Mattermost and cron (default true; pinned).
 
+  # ---- state.db growth (guides/2026-12-04/llm-guides/SESSIONS-AUTO-PRUNE.md) -----
+  - key: sessions.auto_prune
+    value: true
+    status: recommended
+    why: Default false - state.db grows without bound. Back up before the first run; VACUUM needs free space ~ db size.
+  - key: sessions.retention_days
+    value: 90
+    status: owner_decision
+    why: Days of inactive history kept. Must cover how long Jira comments link to sessions.
+
   # ---- monitoring -----------------------------------------------------------
   - key: monitoring.gateway_health_export.enabled
     value: true
