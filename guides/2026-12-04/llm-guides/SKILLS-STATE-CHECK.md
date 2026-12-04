@@ -1,213 +1,100 @@
-# Diagnosis: what really happens to skills in our system, and what the existing sync does
+# Skills state check — bottom line
 
-Guide for the implementing LLM. **Read-only: change nothing.** Run it with the owner, one step at a time:
-1. Before each step, say in one Hebrew line what you will check.
-2. Ask for what you need (names, URLs, access) and wait. Never guess.
-3. Show the evidence: command output, file and line.
-4. Ask "ממשיכים?" before the next step.
+**For:** the LLM working in the owner's work repo, with read access to the Rafiki pod (OpenShift), the main repo and the sync snapshot repo.
+**Goal:** answer 4 questions with ✅/❌ and one action each. Nothing more.
+**Time:** ~20 minutes.
 
-**The answers we need:**
-1. Do skill changes made by Hermes **survive a restart or a deploy**: yes, no, or partly?
-2. What **exactly** does the existing sync do?
-3. Is there anything else that persists without git (memory)?
-4. Which skills settings are in effect?
-5. Based on 1–4: what is recommended (Step 6)?
+## Rules
 
-Every answer comes with evidence (file:line or command output). If something cannot be proven, say "לא ידוע", not a guess.
+- **Read-only.** No writes in the pod, no commits, no pushes, no restarts, no Jenkins runs.
+- Never print secret values. If you see a token/password anywhere, write only the file path and stop that check.
+- If you cannot find something, write "not found" and ask the owner. Do not guess.
+- Ask the owner one question at a time when you need information (repo URL, namespace, Jenkins job name).
 
-Background verified in the Hermes v0.22.5 source:
-- Hermes keeps skills in `$HERMES_HOME/skills/`. It edits them with `skill_manage`, and `write_file`/`terminal`
-  can write there too.
-- At every gateway start Hermes also copies its own ~58 bundled skills into that folder (`gateway/run_bootstrap.py` → `sync_skills()`).
-- Skills that Hermes creates are recorded in `skills/.usage.json` (`created_by: agent`). Every skill change is
-  recorded in `skills/.curator_ledger.jsonl` (`hermes curator ledger`).
+## Check 1 — Does a deploy overwrite the skills?
 
----
-
-## Step 1. How the pod starts
-
-**Ask the owner:** the namespace and the deployment name, and the Jenkins job that deploys it.
-
-```sh
-kubectl -n <ns> get deploy <name> -o yaml | grep -nA6 -E 'command:|args:|image:|volumeMounts:|HERMES_HOME'
-kubectl -n <ns> exec <pod> -- sh -c 'cat /proc/1/cmdline | tr "\0" " "; echo; echo HERMES_HOME=$HERMES_HOME; df -h $HERMES_HOME'
-```
-Then read the start script that the pod actually runs: the entrypoint or command from the output above, in the work
-repo or with `kubectl exec <pod> -- cat <path>`.
-
-**Record:**
-| Question | Answer + evidence |
-|---|---|
-| What runs at start (script and path)? | |
-| Does it copy skills into `$HERMES_HOME/skills`? From where? | |
-| Does it **delete first** (`rm -rf skills`), or only copy over? | |
-| Is `$HERMES_HOME` on a PVC (persistent) or in the container (lost on restart)? | |
-| What does the Jenkins deploy do: build an image, `kubectl rollout restart`, something else? | |
-
-## Step 2. Evidence from the running pod (no test changes needed)
-
-1. **When were the skill files last written, compared with the pod start?**
-   ```sh
-   kubectl -n <ns> exec <pod> -- sh -c '
-     echo "pod started: $(stat -c %y /proc/1)";
-     find $HERMES_HOME/skills -name SKILL.md -not -path "*/.*" -printf "%TY-%Tm-%Td %TH:%TM  %p\n" | sort | tail -n 80'
+1. In the work repo, find the pod entrypoint (`start.sh` or the Dockerfile `CMD`/`ENTRYPOINT`). Find the lines that copy `skills/` into `$HERMES_HOME`. Note: is there an `rm -rf` of the skills dir before the copy?
+2. In the pod:
+   ```bash
+   stat -c '%y' /proc/1                                   # pod start time
+   find "$HERMES_HOME/skills" -name SKILL.md -newer /proc/1 # skills changed AFTER the pod started
+   find "$HERMES_HOME/skills" -maxdepth 2 -name SKILL.md | sed 's|/SKILL.md||' | sort > /tmp/pod_skills.txt
    ```
-   - All our skills written at about the pod's start time → they are **copied at start**.
-   - Written earlier than the start → they **persisted** from before the restart.
-   - Written after the start → **changed while running**.
-2. **Which skills exist, and where did each come from:**
-   ```sh
-   kubectl cp deploy/check_skills.py <ns>/<pod>:/tmp/
-   kubectl -n <ns> exec <pod> -- python3 /tmp/check_skills.py --git <path to our skills in the image, or a copy>
-   ```
-   - `MODIFIED`: an edit that is in the pod but not in git.
-   - `agent`: created by Hermes.
-   - `unknown`: origin not known.
-3. **History of Hermes's changes:**
-   ```sh
-   kubectl -n <ns> exec <pod> -- sh -c 'hermes curator ledger | tail -n 50; cat $HERMES_HOME/skills/.usage.json 2>/dev/null | head -c 3000'
-   ```
-   A ledger entry or an `agent` skill dated **before** the pod's start time, still present now, proves that changes
-   survive a restart.
-4. **Langfuse** (if the owner gives access): `skill_manage` calls in the last 30 days, with date, session and skill.
+   Compare `/tmp/pod_skills.txt` with the `skills/` dirs in the main repo. Ignore Hermes bundled skills (listed in `$HERMES_HOME/skills/.bundled_manifest`).
 
-**Verdict for question 1**, with the evidence:
-- **Do not survive:** start deletes and re-copies, and nothing older than the start exists.
-- **Partly:** start copies over without deleting. Edits to our skills are overwritten, but skills Hermes created survive.
-- **Survive:** no copy at start, and `$HERMES_HOME` is on a PVC.
+**Verdict:**
+- ✅ Overwritten: `rm -rf` + copy, and no extra skill dirs except bundled ones.
+- ⚠️ Partly: copy without `rm -rf` → edits to our skills are overwritten, but skills Hermes **created** stay on the PVC forever. List them.
+- ❌ Not overwritten: no copy at start, or the copy skips existing files.
 
-## Step 3. What the existing sync does
+## Check 2 — What does the sync cron back up?
 
-**Ask the owner:** where the sync is defined (Jenkins job, CronJob, script or sidecar), and the snapshot repo URL.
-If he is not sure, search:
-```sh
-kubectl -n <ns> get cronjobs,jobs
-kubectl -n <ns> get deploy <name> -o yaml | grep -nE 'name: .*sync|containers:' -A3
-# in the work repo and the Jenkins repo:
-grep -rnE 'git (push|commit)|rsync|kubectl (cp|exec)|tar ' --include='*.sh' --include='Jenkinsfile*' --include='*.groovy' --include='*.py' --include='*.yaml' .
-```
-Read the sync code end to end and fill in:
+1. Find where the cron is defined: OpenShift `CronJob` (`oc get cronjob -n <ns>`), Hermes cron (`hermes cron list`), crontab, or Jenkins. Write which one.
+2. Read the script it runs. Fill this table:
 
-| Question | Answer + evidence (file:line) |
+| Item | Answer |
 |---|---|
-| Trigger and frequency | |
-| Source: which paths under `$HERMES_HOME` (all? skills? `state.db`? `memories/`? `data/`?) | |
-| Excludes: are secrets kept out (`.env`, `auth.json`, `mcp-tokens/`, `vault/`)? | |
-| How `state.db` is copied: a SQLite backup (consistent) or a plain copy of a live file (may be corrupt) | |
-| Destination repo and branch | |
-| Commit style: a new commit each time (history kept) or a force-push (latest only) | |
-| Direction: does it ever write back into the pod or into the main repo? | |
-| Where its credentials live (Jenkins, a Secret in the pod, other) | |
+| Schedule | |
+| Runs as a script, or as a Hermes agent prompt? | |
+| Includes `skills/` | yes/no |
+| Includes `memories/` | yes/no |
+| Includes `state.db` (how: `sqlite3 .backup` or plain copy?) | |
+| Excludes `.env` / secrets | yes/no |
+| Destination repo + branch | |
+| Last successful run (last commit time in the snapshot repo) | |
 
-Then **look at the snapshot repo** (read-only):
-```sh
-git clone --depth 50 <snapshot-url> /tmp/snap && cd /tmp/snap
-git log --format='%h %ad %s' --date=iso | head          # how often and when
-git ls-files | sed 's#/.*##' | sort | uniq -c           # what is inside
-git ls-files | grep -E '\.env$|auth\.json|mcp-tokens|vault/' || echo "no secret files"
-du -sh .git                                              # growth
-git log --format='%h %ad' --date=short -- skills/ | head  # when skills changed
+**Verdict:**
+- ✅ Includes skills + memories + DB, excludes secrets, last run within the schedule.
+- ❌ Any of: skills missing, secrets included, last run older than expected.
+
+Notes for the report: plain `cp` of `state.db` while Hermes is running can produce a broken copy — flag it, do not fix it. A sync run as a Hermes agent prompt (not a script) means the LLM holds git push credentials — flag it.
+
+## Check 3 — Is there a gap between the last sync and a deploy?
+
+Skill changes made after the last sync and before a deploy are lost.
+
+1. Get the last 5 deploy times from Jenkins (job history).
+2. For each deploy, find the last snapshot-repo commit before it. Gap = deploy time − that commit time.
+
+**Verdict:**
+- ✅ Max gap is small (sync runs right before deploy, or very frequently).
+- ❌ Gap of hours → changes from those hours are lost on every deploy. Write the max gap.
+
+## Check 4 — What did Hermes change that main does not have?
+
+Clone both repos read-only to a temp dir, then:
+```bash
+diff -rq <snapshot-repo>/<path-to>/skills <main-repo>/skills | grep -v bundled
 ```
-Any secret file in the snapshot repo is a **Blocker**. Stop and tell the owner (the secret must be rotated).
+For each differing skill: name, "edited one of ours" or "created by Hermes", and a one-line summary of the change (read the diff, do not paste it).
 
-## Step 4. What else persists without git
+**Verdict:** the list. Empty list = ✅.
 
-```sh
-kubectl cp deploy/check_memory.py <ns>/<pod>:/tmp/
-kubectl -n <ns> exec <pod> -- python3 /tmp/check_memory.py
+## Report to the owner (Hebrew, this format only)
+
 ```
-`memories/` is on the PVC (if Step 1 showed a PVC). A restart does not touch it, and its content is injected into
-every session.
+שורה תחתונה: <משפט אחד — מה המצב ומה הצעד הראשון>
 
-## Step 4b. The skills settings that are in effect
+| בדיקה | תוצאה | פעולה |
+|---|---|---|
+| 1. deploy דורס skills | ✅/⚠️/❌ | ... |
+| 2. ה-sync מגבה skills, זיכרון, DB, בלי סודות | ✅/❌ | ... |
+| 3. פער בין sync ל-deploy | ✅/❌ (פער מקסימלי: X) | ... |
+| 4. שינויים של Hermes שאין ב-main | N skills | ... |
 
-```sh
-kubectl -n <ns> exec <pod> -- sh -c 'hermes config get skills; hermes config get curator; hermes config get auxiliary.background_review' \
-  || kubectl -n <ns> exec <pod> -- sh -c 'sed -n "/^skills:/,/^[a-z]/p;/^curator:/,/^[a-z]/p" $HERMES_HOME/config.yaml'
+שינויים של Hermes (בדיקה 4):
+- <skill>: <ערך שלנו / יצר בעצמו> — <שורה אחת>
 ```
-Record each value and what it means today (Hermes v0.22.5 defaults in brackets):
 
-| Key | Meaning |
+## What the actions usually are (suggest, do not do)
+
+| Finding | Action |
 |---|---|
-| `skills.write_approval` [false] | `false`: Hermes's skill edits apply **at once**. `true`: they wait in `/skills pending` until approved |
-| `skills.guard_agent_created` [false] | `true`: a security scan runs on skills Hermes writes; a "dangerous" verdict is returned to the agent as an error it can retry. It is weak protection, because the same code can run through `terminal` unscanned. It mostly catches risky keywords in prose. It does not stop normal edits |
-| `skills.ledger` [true] | every skill change is recorded (`hermes curator ledger`), with rollback (`hermes curator rollback`) |
-| `curator.enabled` [true] | background upkeep of skills Hermes created (archives ones unused for 30 days) |
-| `auxiliary.background_review.enabled` [true] | after turns, a background fork may create or edit skills and memory |
-| `skills.create_dir`, `skills.external_dirs` [empty] | other places skills are created in or loaded from |
+| Check 1 ✅ | Nothing. Main stays the truth. |
+| Check 1 ⚠️ | Owner reviews the Hermes-created skills (keep → main, or delete). Then add `rm -rf` before the copy. |
+| Check 1 ❌ | Stop. Owner reviews the full diff (check 4) before any change — production runs on skills git does not have. |
+| Check 2 ❌ | Fix the sync script first (add the missing paths / remove secrets / use `sqlite3 .backup`). |
+| Check 3 ❌ | Make Jenkins run the sync job before deploy, or run the cron more often. |
+| Check 4 not empty | Owner picks what is good → commit to main. The rest is dropped on the next deploy. |
 
-The owner's current setting `write_approval: false` + `guard_agent_created: true` means: Hermes can change skills
-freely and immediately; only content flagged as dangerous is pushed back.
-
-## Step 5. Report to the owner (Hebrew, short)
-
-```
-1. שינויי skills של Hermes שורדים restart/deploy?  כן / לא / חלקית — הראיה: …
-2. מה ה-sync עושה: מקור …, יעד …, תדירות …, DB: עקבי/לא, סודות: בחוץ/בפנים, כיוון: …
-3. מה שורד בלי git: זיכרון (… רשומות), …
-4. ממצאים חריגים (אם יש): …
-```
-Change nothing in this guide. Give the recommendation for the verdict (Step 6), and let the owner decide.
-
-## Step 6. What to do, by verdict (recommendation for the owner)
-
-The owner's direction: **the main git repo is the truth; Hermes may improve, but a change goes live only after it passes
-tests, with rollback.** Each verdict needs a different first move. Every action below is a separate item, with its
-own before/after check, its rollback and the owner's approval.
-
-### Verdict A: changes do NOT survive (start deletes and re-copies from the image)
-**What it means today:** each Hermes change is live only until the next deploy, then silently lost. Between deploys,
-users get behaviour nobody reviewed. Good improvements disappear too.
-
-**Recommended:**
-1. **Keep the delete-and-copy at start.** It is the safety net that keeps git the truth.
-2. **Stop losing good improvements:** the snapshot sync already captures the pod. Review the skills diff between the
-   snapshot and main, weekly or before each deploy. Promote what is good to main through the normal Jenkins flow.
-3. Next, the target model (test before live, see below).
-
-**Risk of acting:** none for 1–2 (read-only review).
-
-### Verdict B: changes survive PARTLY (start copies over without deleting)
-**What it means today:** edits to our skills are overwritten at deploy. But skills that **Hermes created** stay on the
-PVC forever: they never reach git, accumulate, and load for every user. The pod slowly drifts from git.
-
-**Recommended:**
-1. **First list and review** the Hermes-created skills (`check_skills.py` → `agent` / `unknown`). For each one the owner
-   decides: promote it to main, or drop it.
-2. **Then make the start deterministic:** delete, then copy (as in our `deploy/start.sh`: `rm -rf "$HERMES_HOME/skills"`
-   before the copy), so the pod equals git after every deploy. Do it in a quiet window.
-3. Continue as in Verdict A.
-
-**Risk of acting:** step 2 removes every skill that was not promoted in step 1. That is why step 1 comes first.
-**Rollback:** the previous image.
-
-### Verdict C: changes SURVIVE (no copy at start; `$HERMES_HOME` on a PVC)
-**What it means today:** the pod's skills are **not** git. Every Hermes change since the first deploy is still live, and git is
-not the truth. This is the highest risk.
-
-**Recommended:**
-1. **Capture the current state:** the snapshot repo already holds it. Make sure today's sync ran.
-2. **Diff the pod's skills against main**, and the owner decides on each difference: promote or drop.
-3. **Add delete-and-copy at start** (as in our `deploy/start.sh`), and deploy in a quiet window. From now on the pod
-   equals git after every deploy.
-4. Continue as in Verdict A.
-
-**Risk of acting:** step 3 drops every difference that was not promoted in step 2.
-**Rollback:** the previous image, plus the snapshot repo copy of `skills/`.
-
-### For all verdicts: memory
-If Step 4 found entries in `memories/`, they persist through every deploy and reach every session. The owner reviews
-them. Recommended: move general, correct NOC facts into the `noc-environment` skill (git), delete the rest, and
-consider `memory.memory_enabled: false`.
-
-### The target model (after the verdict's first moves): Hermes improves, tests decide, rollback is ready
-1. `skills.write_approval: true`. Hermes's change waits, and the conversation goes on.
-2. An automatic check runs the **evals of that skill** against the changed version, in a separate profile, not in production.
-3. **Pass** → apply, and commit to main through Jenkins. **Fail** → reject, with a short report.
-4. Changes touching sensitive areas (read-only rules, Jira writes, credentials, routing) also need the owner, even
-   when the tests pass.
-5. Rollback: `git revert` in main, then deploy. Or, between deploys, `hermes curator rollback <id>`.
-
-**Precondition:** enough eval cases per skill. With only a few cases, a bad change passes. Build the evals first
-(`../../2026-12-01/llm-guides/EVALS-FROM-SESSIONS.md`). Each eval run uses model capacity, so batch changes and test
-them in a quiet hour.
+After all checks are ✅, the routine is: once a week, run check 4 and promote what is good.

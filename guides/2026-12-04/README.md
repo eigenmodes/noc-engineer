@@ -12,18 +12,10 @@
 │   └── check_memory.py              ← deploy/      מצב הזיכרון של Hermes ותוכן רגיש בו
 ├── ARCH-PRESENTATION-PREP.md   הכנה להצגת ארכיטקטורה: מה אומרים, שאלות קשות ופערים, לפי נושא
 └── llm-guides/
-    ├── BACKUP-AND-RECOVERY.md   גיבוי ושחזור: מה ב-git, מה בגיבוי מחוץ ל-git, בדיקת ה-sync הקיים, runbook לקריסה, תרגול שחזור
     ├── SESSIONS-AUTO-PRUNE.md   הפעלת ניקוי אוטומטי של sessions ישנים, כדי ש-state.db לא יגדל בלי סוף
-    └── SKILLS-STATE-CHECK.md    אבחון בלבד: האם שינויי skills של Hermes שורדים restart/deploy, מה בדיוק ה-sync הקיים עושה, ומה שורד בלי git
+    └── SKILLS-STATE-CHECK.md    4 בדיקות, שורה תחתונה: deploy דורס skills? מה ה-sync מגבה? פער בין sync ל-deploy? מה Hermes שינה שאין ב-main?
 ```
 
-העיקרון: git מחזיק את כל מה שצריך כדי לבנות את המערכת מחדש. השיחות והמצב נשמרים בגיבוי, או ב-repo פרטי נפרד (אפשרות 3: ענף לכל יום בשבוע ב-force push, כך שהגודל לא גדל), והסודות ב-vault.
+העיקרון: main הוא האמת. Hermes משנה skills בחופשיות, ה-sync שומר הכול ברפו הגיבוי, ופעם בשבוע מקדמים ל-main את מה שטוב.
 
-סדר:
-1. שלב 2, בדיקת ה-sync הקיים. קריאה בלבד, התוצר הוא `backup/SYNC-AUDIT.md`.
-2. שלב 3, השלמת מה שחסר ב-git.
-3. שלב 4, גיבוי לילי.
-4. שלב 6, תרגול שחזור ב-staging.
-5. §7, תיקון כפילויות ב-Jira.
-
-להעביר ל-LLM: "קרא את `guides/2026-12-04/llm-guides/BACKUP-AND-RECOVERY.md`, בצע שלב 2 בלבד, הצג את הטבלה, וחכה לאישור."
+להעביר ל-LLM: "קרא את `guides/2026-12-04/llm-guides/SKILLS-STATE-CHECK.md`, בצע את 4 הבדיקות, והחזר את הדוח בפורמט שבסוף."

@@ -26,7 +26,7 @@ Deleting is **not reversible**. Only a backup brings history back.
 | Protects | `state.db` and its search index grow without bound, which slows `/resume`, search and inserts, and eventually fills the 10Gi PVC |
 | Can break | 1. History older than the retention is gone, including sessions that a Jira comment links to and sessions that the evals were built from. 2. **VACUUM blocks writes** while it runs, for seconds per 100 MB, and only at startup. 3. **VACUUM needs free disk space about the size of `state.db`.** Without it, VACUUM fails |
 | Notice | Gateway log at startup (the prune and VACUUM lines). `du -sh state.db` before and after. `hermes sessions list` still shows recent sessions |
-| Rollback | `sessions.auto_prune: false` and a restart stop future deletions. Deleted rows come back only from the backup (`../llm-guides/BACKUP-AND-RECOVERY.md`) |
+| Rollback | `sessions.auto_prune: false` and a restart stop future deletions. Deleted rows come back only from the backup taken in step 4 |
 | Cost | One config key. The first run may delete a lot at once |
 
 ## Steps
@@ -55,7 +55,9 @@ Record how many sessions it would delete, and from which dates. Check the flags 
 - **Pin** any session that must stay longer: `hermes sessions pin <id>`.
 
 ### 4. Backup
-Take a backup as described in `BACKUP-AND-RECOVERY.md` §4 before the first run. This is the only undo.
+Right before the first run, take a consistent copy of the DB and keep it outside the pod:
+`sqlite3 "$HERMES_HOME/state.db" ".backup /tmp/state-before-prune.db"`, then copy it out (`oc cp`).
+Do not rely on a plain `cp` of `state.db` while Hermes runs. This copy is the only undo.
 
 ### 5. Change
 ```yaml
