@@ -2,6 +2,11 @@
 
 ```
 2026-12-04/
+├── visuals/deck/                    מצגת ארכיטקטורה מפורטת למנהלים (10 שקפים, עובדת בלי רשת)
+│   ├── rafiki-architecture-detailed.pdf    להצגה
+│   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL)
+│   ├── png/slide-01..10.png                שקף-שקף, להכנסה למסמכים או למצגת אחרת
+│   └── deck.html, build_pptx.py            המקור לעריכה ובנייה מחדש
 ├── ARCH-PRESENTATION-PREP.md   הכנה להצגת ארכיטקטורה: מה אומרים, שאלות קשות ופערים, לפי נושא
 └── llm-guides/
     └── BACKUP-AND-RECOVERY.md   גיבוי ושחזור: מה ב-git, מה בגיבוי מחוץ ל-git, בדיקת ה-sync הקיים, runbook לקריסה, תרגול שחזור

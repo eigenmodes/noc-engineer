@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Build the editable PowerPoint version of the detailed architecture deck (Hebrew, RTL, Arial).
+
+Same content as deck.html. Run: python3 build_pptx.py  -> rafiki-architecture-detailed.pptx
+Needs python-pptx. Offline: Arial only, the logo from this folder.
+"""
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.util import Emu, Pt
+
+HERE = Path(__file__).parent
+W, H = 1920, 1080                      # design grid in px, mapped to 13.333 x 7.5 in
+PX = Emu(int(12192000 / W))            # EMU per px
+
+C = {k: RGBColor.from_string(v) for k, v in {
+    "bg": "F7F1E8", "bg2": "EFE6D8", "card": "FFFDF9", "line": "E3D5C1", "ink": "1A120C", "ink2": "4A3A2D",
+    "ink3": "6B5442", "accent": "C9540A", "accentSoft": "FBE7D3", "dark": "1E1611", "darkInk": "F7F1E8",
+    "darkSoft": "D9CBB8", "darkCard": "2A1F18", "tele": "6B3FA0", "teleSoft": "F1E8F8", "teleBg": "FBF7FE",
+    "ok": "1F7A45", "okSoft": "E3F2E9", "blue": "2A63A6", "blueSoft": "E6EFF9", "blueBg": "F4F8FD", "appBg": "FFF8F0",
+}.items()}
+FONT = "Arial"
+
+
+def px(v):
+    return Emu(int(v * PX))
+
+
+def bg(slide, color):
+    f = slide.background.fill
+    f.solid()
+    f.fore_color.rgb = C[color]
+
+
+def box(slide, x, y, w, h, fill=None, line=None, radius=True, lw=2):
+    shp = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if radius else MSO_SHAPE.RECTANGLE,
+                                 px(x), px(y), px(w), px(h))
+    if radius:
+        shp.adjustments[0] = min(0.5, 24 / min(w, h))
+    if fill:
+        shp.fill.solid()
+        shp.fill.fore_color.rgb = C[fill]
+    else:
+        shp.fill.background()
+    if line:
+        shp.line.color.rgb = C[line]
+        shp.line.width = Pt(lw * 0.5)
+    else:
+        shp.line.fill.background()
+    shp.shadow.inherit = False
+    shp.text_frame.text = ""
+    return shp
+
+
+def text(slide, x, y, w, h, runs, size=28, color="ink2", bold=False, align="r", anchor="t", ltr=False, spacing=1.15):
+    """runs: str, or list of paragraphs; a paragraph is str or list of (text, {color,bold,size}) tuples."""
+    tb = slide.shapes.add_textbox(px(x), px(y), px(w), px(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = {"t": MSO_ANCHOR.TOP, "m": MSO_ANCHOR.MIDDLE, "b": MSO_ANCHOR.BOTTOM}[anchor]
+    paras = runs if isinstance(runs, list) else [runs]
+    for i, para in enumerate(paras):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = {"r": PP_ALIGN.RIGHT, "l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER}[align]
+        p.line_spacing = spacing
+        if not ltr:
+            p._p.get_or_add_pPr().set("rtl", "1")
+        for t, opt in ([(para, {})] if isinstance(para, str) else para):
+            r = p.add_run()
+            r.text = t
+            f = r.font
+            f.name = FONT
+            f.size = Pt(opt.get("size", size) * 0.5)   # 1920px = 960pt
+            f.bold = opt.get("bold", bold)
+            f.color.rgb = C[opt.get("color", color)]
+            rpr = r._r.get_or_add_rPr()
+            rpr.set("lang", "en-US" if ltr else "he-IL")
+            cs = rpr.makeelement(qn("a:cs"), {"typeface": FONT})
+            rpr.append(cs)
+    return tb
+
+
+def header(slide, eyebrow, title, dark=False):
+    text(slide, 120, 88, 1680, 40, eyebrow, size=26, color="accent", bold=True)
+    text(slide, 120, 132, 1680, 90, title, size=64, color="darkInk" if dark else "ink", bold=True)
+
+
+def footer(slide, n, dark=False):
+    col = "darkSoft" if dark else "ink3"
+    text(slide, 120, 1000, 900, 34, "Rafiki · ארכיטקטורה מפורטת", size=22, color=col)
+    text(slide, 1700, 1000, 100, 34, str(n), size=22, color=col, align="l", ltr=True)
+
+
+def table(slide, x, y, w, rows, kw=600, rh=86):
+    box(slide, x, y, w, 64 + rh * len(rows), fill="card", line="line")
+    box(slide, x + 2, y + 2, w - 4, 62, fill="bg2", radius=False)
+    text(slide, x + w - 30 - 600, y + 16, 600, 34, "הגדרה", size=24, color="ink3", bold=True)
+    text(slide, x + 30, y + 16, w - kw - 90, 34, "מה היא עושה", size=24, color="ink3", bold=True)
+    for i, (k, v) in enumerate(rows):
+        ry = y + 64 + i * rh
+        if i:
+            box(slide, x + 20, ry, w - 40, 2, fill="line", radius=False)
+        text(slide, x + w - 30 - kw, ry, kw, rh, k, size=24, color="ink", bold=True, anchor="m", ltr=True, align="r")
+        text(slide, x + 30, ry, w - kw - 90, rh, v, size=28, anchor="m")
+
+
+def build():
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = px(W), px(H)
+    blank = prs.slide_layouts[6]
+
+    # 1 cover
+    s = prs.slides.add_slide(blank)
+    bg(s, "dark")
+    box(s, 1660, 330, 140, 10, fill="accent", radius=False)
+    text(s, 700, 360, 1100, 170, "Rafiki", size=150, color="darkInk", bold=True)
+    text(s, 560, 540, 1240, 60, "סוכן NOC על Hermes Agent · ארכיטקטורה מפורטת", size=44, color="darkSoft")
+    for i, t in enumerate(["קריאה בלבד", "הכול בתוך הארגון", "Hermes v0.22.5"]):
+        bx = 1800 - (i + 1) * 300 - i * 16
+        b = box(s, bx, 660, 300, 64, line="darkSoft")
+        text(s, bx, 660, 300, 64, t, size=28, color="darkInk", bold=True, align="c", anchor="m", ltr=(i == 2))
+    s.shapes.add_picture(str(HERE / "rafiki-logo-512.png"), px(120), px(330), px(420), px(420))
+
+    # 2 four hats
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "מה המערכת עושה", "סוכן אחד, ארבעה כובעים")
+    text(s, 120, 250, 1680, 70, [[("עונה, סורק, מדווח וחוקר. ", {}), ("בלי לשנות שום דבר בפרודקשיין.", {"color": "accent"})]],
+         size=48, color="ink", bold=True)
+    hats = [("שירות לקוחות", "עונה בצ׳אט ומאתר את מקור התקלה, עם ראיות ושורת מסלול", "blueSoft"),
+            ("ניטור אנומליות", "כל 5 דקות משווה 7 מטריקות לשבוע שעבר, ומתריע רק על חריגה חדשה", "accentSoft"),
+            ("דוחות ותובנות", "סיכום בוקר ב-09:00: מה פתוח, מה נסגר ומה חוזר", "okSoft"),
+            ("טיפול בתקלות", "קורא קריאות Jira וחוקר אותן. הכתיבה היחידה: תגובה", "teleSoft")]
+    cw = (1680 - 3 * 32) / 4
+    for i, (h, d, soft) in enumerate(hats):
+        cx = 1800 - (i + 1) * cw - i * 32
+        box(s, cx, 380, cw, 430, fill="card", line="line")
+        box(s, cx + cw - 38 - 84, 428, 84, 84, fill=soft)
+        text(s, cx + 38, 540, cw - 76, 56, h, size=40, color="ink", bold=True)
+        text(s, cx + 38, 610, cw - 76, 180, d, size=30)
+    footer(s, 2)
+
+    # 3 Hermes = OS, Rafiki = app
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "מי זה Hermes", "Hermes היא מערכת ההפעלה, Rafiki הוא האפליקציה")
+    cols = [("Hermes Agent", "קוד פתוח של Nous Research · אימג׳ נעול v0.22.5", "card", "line",
+             ["חיבור ל-Mattermost: ערוצים והודעות פרטיות", "סשנים והיסטוריה (state.db)", "לולאת מודל ↔ כלים",
+              "טעינת skills ו-cron מובנה", "אישורים, חסימות והסתרת סודות", "plugins (Langfuse) ומטריקות חיים"]),
+            ("Rafiki: מה שאנחנו כתבנו", "ריפו אחד ב-git, הכול נבדק בריוויו", "appBg", "accent",
+             ["SOUL.md: זהות, כללים וניתוב", "7 skills: הידע הצוותי, צעד אחר צעד", "noc.py: הכלים לכל מקורות הנתונים",
+              "4 סקריפטי cron: הקוד מחליט מה חדש", "config.yaml: מודל, אישורים, ניטור", "דיפלוי: אימג׳, k8s ו-start.sh"])]
+    for i, (h, tag, fill, line, items) in enumerate(cols):
+        cx = 960 + 20 if i == 0 else 120
+        box(s, cx, 260, 820, 580, fill=fill, line=line, lw=3 if i else 2)
+        text(s, cx + 34, 292, 752, 56, h, size=44, color="ink", bold=True)
+        text(s, cx + 34, 356, 752, 36, tag, size=24, color="ink3")
+        text(s, cx + 34, 412, 752, 420, items, size=28, spacing=1.55)
+    box(s, 120, 868, 1680, 76, fill="bg2")
+    text(s, 150, 868, 1620, 76, "לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו כותבים את הידע והכללים.",
+         size=32, color="ink", bold=True, anchor="m")
+    footer(s, 3)
+
+    # 4 question flow
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "Hermes מבפנים", "מה קורה לשאלה, מההודעה עד התשובה")
+    steps = [("הודעה", "משתמש כותב ב-Mattermost, בערוץ או בהודעה פרטית"),
+             ("שיוך לסשן", "הודעה פרטית: סשן לכל משתמש. ערוץ: סשן משותף לצוות"),
+             ("בניית הקשר", "SOUL.md, ה-skill המתאים וההיסטוריה של הסשן"),
+             ("לולאת מודל ↔ כלים", "DeepSeek V4 בוחר כלי, noc.py קורא מ-Prometheus, ECK, Grafana, Kafka, Keysight ו-Jira, והתוצאה חוזרת למודל"),
+             ("תשובה", "ממצא, ראיות, שורת מסלול עם סטטוס לכל hop, והמלצה")]
+    widths = [290, 290, 290, 400, 290]
+    gap = (1680 - sum(widths)) / 4
+    cx = 1800
+    for i, ((h, d), w) in enumerate(zip(steps, widths)):
+        cx -= w
+        model = i == 3
+        box(s, cx, 270, w, 420, fill="appBg" if model else "card", line="accent" if model else "line", lw=3 if model else 2)
+        c = s.shapes.add_shape(MSO_SHAPE.OVAL, px(cx + w - 26 - 44), px(300), px(44), px(44))
+        c.fill.solid(); c.fill.fore_color.rgb = C["accent"]; c.line.fill.background()
+        text(s, cx + w - 26 - 44, 300, 44, 44, str(i + 1), size=22, color="card", bold=True, align="c", anchor="m", ltr=True)
+        text(s, cx + 22, 360, w - 48, 50, h, size=30, color="ink", bold=True)
+        text(s, cx + 22, 416, w - 48, 260, d, size=26, color="ink3")
+        if i < 4:
+            text(s, cx - gap, 450, gap, 50, "←", size=40, color="ink3", align="c", anchor="m", ltr=True)
+        cx -= gap
+    box(s, 120, 720, 1680, 80, fill="okSoft")
+    text(s, 150, 720, 1620, 80, [[("בכל קריאה לכלי   ", {"bold": True}),
+                                  ("פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת סודות בפלט", {})]],
+         size=26, color="ok", anchor="m")
+    box(s, 120, 820, 1680, 80, fill="teleSoft")
+    text(s, 150, 820, 1620, 80, [[("מאחורי הקלעים   ", {"bold": True}),
+                                  ("כל תור נרשם ב-Langfuse · מטריקות חיים נשלחות ל-Grafana", {})]], size=26, color="tele", anchor="m")
+    footer(s, 4)
+
+    # 5 tree
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "איך הריפו בנוי", "עץ הקבצים: מה יש בכל ענף")
+    rows = [("SOUL.md", "הזהות והכללים של Rafiki, ולאיזה skill לפנות", True),
+            ("config.yaml", "הגדרות Hermes: מודל, אישורים, סשנים, ניטור", True),
+            ("distribution.yaml", "אילו משתני סביבה וסודות נדרשים (שמות בלבד)", False),
+            ("skills/", "7 skills: שאלות לקוח, אנומליות, דוח יומי, התראות Grafana, Jira, כלים, ידע סביבה", True),
+            ("   noc-tools/scripts/noc.py", "הכלים: health, metrics, logs, alerts, jira (קריאה + תגובה)", False),
+            ("scripts/", "קוד ה-cron: סריקת אנומליות, דוח, poll ל-Grafana ול-Jira", True),
+            ("cron/", "4 משימות מתוזמנות: מתי רצות ולאן נשלחות", False),
+            ("deploy/", "Dockerfile, k8s, start.sh, נעילת הגדרות, התראות ניטור", True),
+            ("evals/  tests/", "בדיקות איכות תשובות ובדיקות קוד", False)]
+    rh = 70
+    box(s, 120, 260, 1680, 40 + rh * len(rows), fill="card", line="line")
+    for i, (pth, what, hl) in enumerate(rows):
+        ry = 280 + i * rh
+        if i:
+            box(s, 150, ry, 1620, 2, fill="line", radius=False)
+        text(s, 1260, ry, 500, rh, pth, size=28, color="accent" if hl else "ink", bold=not pth.startswith(" "),
+             anchor="m", ltr=True, align="r")
+        text(s, 160, ry, 1080, rh, what, size=26, anchor="m")
+    footer(s, 5)
+
+    # 6 sync
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "Sync", "בכל עלייה: קוד נקי מ-git, ואותו מצב")
+    cards = [("git ← אימג׳", "הריפו נבנה לאימג׳ עם גרסה נעולה", ["הקוד, ה-skills והקונפיג", "יושב ב-/opt/noc-engineer", "לא משתנה בזמן ריצה"], "card", "line", 470),
+             ("start.sh בכל עלייה", "לפני שהבוט מתחיל לרוץ:", ["מחליף 5 נתיבים: SOUL, config, distribution, skills, scripts",
+              "רושם משימות cron שחסרות", "מוודא שה-plugin של Langfuse מותקן", "מפעיל את ה-gateway"], "appBg", "accent", 560),
+             ("PVC: נשמר בין עליות", "/data/hermes", ["היסטוריית שיחות (state.db)", "מצב ה-cron והפלטים שלו",
+              "אנומליות, audit ומניעת כפילויות", "plugins"], "blueBg", "blue", 470)]
+    gap = (1680 - sum(c[-1] for c in cards)) / 2
+    cx = 1800
+    for i, (h, sub, items, fill, line, w) in enumerate(cards):
+        cx -= w
+        box(s, cx, 260, w, 520, fill=fill, line=line, lw=3 if i else 2)
+        text(s, cx + 30, 290, w - 60, 50, h, size=36, color="ink", bold=True)
+        text(s, cx + 30, 350, w - 60, 40, sub, size=25, color="ink3")
+        text(s, cx + 30, 410, w - 60, 360, ["• " + t for t in items], size=25, spacing=1.45)
+        if i < 2:
+            text(s, cx - gap, 480, gap, 60, "←", size=56, color="ink3", align="c", anchor="m", ltr=True)
+        cx -= gap
+    box(s, 120, 820, 1680, 76, fill="bg2")
+    text(s, 150, 820, 1620, 76, "שינוי שנעשה בתוך הפוד נמחק בריסטרט. מה שקובע הוא מה שנמצא ב-git.", size=32, color="ink", bold=True, anchor="m")
+    footer(s, 6)
+
+    # 7 security 1/2
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "אבטחה · 1/2", "מה הבוט רשאי לעשות")
+    table(s, 120, 260, 1680, [
+        ("approvals.mode: manual", "פקודה מסוכנת נעצרת עד שאדם מאשר"),
+        ("cron_mode / unattended_mode: deny", "כשאין אדם מול המסך, פקודה מסוכנת נחסמת"),
+        ("approvals.deny", "40 תבניות שחסומות תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf"),
+        ("command_allowlist: []", "אין פקודה שאושרה לתמיד"),
+        ("tool_loop_guardrails", "קריאות כושלות שחוזרות על עצמן נעצרות"),
+        ("NOC_JIRA_ALLOW_COMMENT", "הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)")])
+    footer(s, 7)
+
+    # 8 security 2/2
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "אבטחה · 2/2", "מי מדבר עם הבוט, ומה נשמר")
+    table(s, 120, 260, 1680, [
+        ("MATTERMOST_ALLOWED_USERS", "רק משתמשים שברשימה יכולים לדבר עם הבוט"),
+        ("group_sessions_per_user: false", "הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות"),
+        ("security.redact_secrets", "מפתחות וטוקנים מוסתרים בפלט"),
+        ("protected_instruction_files", "שינוי ב-SOUL.md תמיד דורש אישור"),
+        ("HERMES_LANGFUSE_CAPTURE: sanitized", "ב-traces: סודות מוסתרים ושדות מקוצרים"),
+        ("Kubernetes Secret", "הסודות לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)
+    box(s, 120, 830, 1680, 76, fill="bg2")
+    text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות ובקונפיג, לא בפרומפט.", size=32, color="ink", bold=True, anchor="m")
+    footer(s, 8)
+
+    # 9 monitoring
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "ניטור", "שתי שאלות, שני כלים")
+    mons = [("Langfuse", "מה קרה בתשובה?", "tele", "teleBg", None,
+             ["trace לכל תור", "כמה סבבים למודל", "אילו כלים ושאילתות רצו", "טוקנים וזמן לכל שלב", "שגיאות"],
+             "משמש לאבחון תשובה איטית או שגויה, ולמדידה לפני ואחרי כל שינוי"),
+            ("Grafana", "האם הבוט חי?", "blue", "blueBg", "Hermes → OTLP → OTel Collector → Prometheus → Grafana",
+             ["Hermes (gateway) למעלה", "מחובר ל-Mattermost", "ה-cron רץ בזמן"],
+             "3 התראות. בוט שנפל לא שולח traces, ולכן צריך את שניהם")]
+    for i, (h, q, col, fill, pipe, items, use) in enumerate(mons):
+        cx = 980 if i == 0 else 120
+        box(s, cx, 260, 820, 640, fill=fill, line=col, lw=3)
+        text(s, cx + 44, 296, 732, 56, h, size=44, color="ink", bold=True, ltr=True)
+        text(s, cx + 44, 356, 732, 44, q, size=30, color=col, bold=True)
+        ty = 420
+        if pipe:
+            box(s, cx + 44, ty, 732, 60, fill="card", line=col, lw=1)
+            text(s, cx + 60, ty, 700, 60, pipe, size=22, color="ink2", bold=True, ltr=True, align="c", anchor="m")
+            ty += 84
+        text(s, cx + 44, ty, 732, 320, ["• " + t for t in items], size=30, spacing=1.4)
+        box(s, cx + 44, 800, 732, 2, fill="line", radius=False)
+        text(s, cx + 44, 812, 732, 80, use, size=25, color="ink3")
+    footer(s, 9)
+
+    # 10 principles
+    s = prs.slides.add_slide(blank)
+    bg(s, "dark")
+    header(s, "בשורה התחתונה", "ארבעה עקרונות", dark=True)
+    prs_ = [("1", "הקוד מחליט, המודל מנסח", "חישוב, סינון והחלטה מה חדש נעשים בקוד דטרמיניסטי"),
+            ("2", "קריאה בלבד", "שום שינוי בפרודקשיין. ב-Jira מותר רק להגיב"),
+            ("3", "הכול בתוך הארגון", "המודל, Langfuse והניטור רצים אצלנו"),
+            ("4", "git הוא המקור", "אימג׳ נעול, הגדרות נעולות, וכל ריסטרט חוזר ל-git")]
+    for i, (n, h, d) in enumerate(prs_):
+        cx = 980 if i % 2 == 0 else 120
+        cy = 270 if i < 2 else 590
+        box(s, cx, cy, 820, 290, fill="darkCard", line="darkCard")
+        text(s, cx + 52, cy + 40, 716, 80, n, size=64, color="accent", bold=True)
+        text(s, cx + 52, cy + 126, 716, 60, h, size=42, color="darkInk", bold=True)
+        text(s, cx + 52, cy + 192, 716, 80, d, size=30, color="darkSoft")
+    footer(s, 10, dark=True)
+
+    out = HERE / "rafiki-architecture-detailed.pptx"
+    prs.save(out)
+    print(out)
+
+
+if __name__ == "__main__":
+    build()
