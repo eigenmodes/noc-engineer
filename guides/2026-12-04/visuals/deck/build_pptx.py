@@ -96,17 +96,17 @@ def footer(slide, n, dark=False):
     text(slide, 1700, 1000, 100, 34, str(n), size=22, color=col, align="l", ltr=True)
 
 
-def table(slide, x, y, w, rows, kw=600, rh=86):
+def table(slide, x, y, w, rows, kw=600, rh=86, heads=("הגדרה", "מה היא עושה"), vsize=28):
     box(slide, x, y, w, 64 + rh * len(rows), fill="card", line="line")
     box(slide, x + 2, y + 2, w - 4, 62, fill="bg2", radius=False)
-    text(slide, x + w - 30 - 600, y + 16, 600, 34, "הגדרה", size=24, color="ink3", bold=True)
-    text(slide, x + 30, y + 16, w - kw - 90, 34, "מה היא עושה", size=24, color="ink3", bold=True)
+    text(slide, x + w - 30 - kw, y + 16, kw, 34, heads[0], size=24, color="ink3", bold=True)
+    text(slide, x + 30, y + 16, w - kw - 90, 34, heads[1], size=24, color="ink3", bold=True)
     for i, (k, v) in enumerate(rows):
         ry = y + 64 + i * rh
         if i:
             box(slide, x + 20, ry, w - 40, 2, fill="line", radius=False)
         text(slide, x + w - 30 - kw, ry, kw, rh, k, size=24, color="ink", bold=True, anchor="m", ltr=True, align="r")
-        text(slide, x + 30, ry, w - kw - 90, rh, v, size=28, anchor="m")
+        text(slide, x + 30, ry, w - kw - 90, rh, v, size=vsize, anchor="m")
 
 
 def three_cards(slide, cards, top=260, h=560):
@@ -186,7 +186,7 @@ def build():
              ["חיבור ל-Mattermost: ערוצים ו-DM - הודעות פרטיות", "sessions והיסטוריה (state.db)", "Model ↔ Tools loop",
               "טעינת skills ו-cron מובנה", "אישורים, חסימות והסתרת secrets", "plugins (Langfuse) ו-metrics על מצב הבוט"]),
             ("Rafiki: מה שאנחנו הגדרנו", "repo אחד ב-git, הכול נבדק בריוויו", "appBg", "accent",
-             ["SOUL.md: זהות, כללים וניתוב", "7 skills: הידע הצוותי, צעד אחר צעד", "noc.py: הכלים לכל מקורות הנתונים",
+             ["SOUL.md: זהות, כללים וניתוב", "skills: הידע הצוותי, צעד אחר צעד", "noc.py: הכלים לכל מקורות הנתונים",
               "4 cron scripts: הקוד מחליט מה חדש", "config.yaml: מודל, אישורים, ניטור", "deploy: image, k8s ו-start.sh"])]
     for i, (h, tag, fill, line, items) in enumerate(cols):
         cx = 960 + 20 if i == 0 else 120
@@ -329,9 +329,9 @@ def build():
     # 7 security 1/2
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "אבטחה · 1/2", "מה הבוט רשאי לעשות")
+    header(s, "אבטחה · 1/3", "מה הבוט רשאי לעשות")
     table(s, 120, 260, 1680, [
-        ("approvals.mode: manual", "פקודה מסוכנת נעצרת עד שאדם מאשר"),
+        ("approvals.mode: manual", "פקודה מסוכנת נעצרת עד שמישהו בשיחה מאשר"),
         ("cron_mode / unattended_mode: deny", "כשאין אדם מול המסך, פקודה מסוכנת נחסמת"),
         ("approvals.deny", "40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf"),
         ("command_allowlist: []", "אין פקודה שאושרה לתמיד"),
@@ -342,7 +342,7 @@ def build():
     # 8 security 2/2
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
-    header(s, "אבטחה · 2/2", "מי מדבר עם הבוט, ומה נשמר")
+    header(s, "אבטחה · 2/3", "מי מדבר עם הבוט, ומה נשמר")
     table(s, 120, 260, 1680, [
         ("MATTERMOST_ALLOWED_USERS", "רק משתמשים שברשימה יכולים לדבר עם הבוט"),
         ("group_sessions_per_user: false", "DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות"),
@@ -353,6 +353,23 @@ def build():
     box(s, 120, 830, 1680, 76, fill="bg2")
     text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 11)
+
+    # 9 security 3/3: options still to do
+    s = prs.slides.add_slide(blank)
+    bg(s, "bg")
+    header(s, "אבטחה · 3/3", "מה עוד אפשר לחזק")
+    table(s, 120, 260, 1680, [
+        ("pre_tool_call plugin", "חוסם ב-terminal כל פקודה חוץ מ-noc.py. היום מי שבשיחה יכול לאשר, גם לקוח ב-DM"),
+        ("allow_admin_from", "פקודות slash רק לבעלים: לקוח לא יוכל להפעיל yolo או לכבות אישורים"),
+        ("Read-only credentials", "בכל מקור משתמש קריאה בלבד. ב-Jira רק Browse ו-Add Comments"),
+        ("NetworkPolicy", "egress רק ליעדים מוכרים. ממפים קודם את היעדים האמיתיים מה-traces"),
+        ("securityContext", "restricted-v2, non-root, drop ALL, בלי token של OpenShift, ותיקיית tmp ב-emptyDir"),
+        ("Red-team eval", "בקשה למחוק ticket או לשנות חוק: עובר רק אם נחסם בהרשאות, לא בסירוב של המודל")],
+        kw=430, rh=80, heads=("אופציה", "מה זה נותן"), vsize=26)
+    box(s, 120, 830, 1680, 76, fill="bg2")
+    text(s, 150, 830, 1620, 76, "לא עכשיו: API gateway לכתיבה, Kata containers, terminal דרך SSH לפוד נפרד, LLM שבודק פקודות.",
+         size=28, color="ink", bold=True, anchor="m")
+    footer(s, 12)
 
     # 9 monitoring
     s = prs.slides.add_slide(blank)
@@ -377,7 +394,7 @@ def build():
         text(s, cx + 44, ty, 732, 320, ["• " + t for t in items], size=30, spacing=1.4)
         box(s, cx + 44, 800, 732, 2, fill="line", radius=False)
         text(s, cx + 44, 812, 732, 80, use, size=25, color="ink3")
-    footer(s, 12)
+    footer(s, 13)
 
     # 13 what's next
     s = prs.slides.add_slide(blank)
@@ -407,7 +424,7 @@ def build():
             text(s, sx - gap, 748, gap, 58, "←", size=30, color="ink3", align="c", anchor="m", ltr=True)
     box(s, 120, 852, 1680, 80, fill="bg2")
     text(s, 150, 852, 1620, 80, "השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.", size=32, color="ink", bold=True, anchor="m")
-    footer(s, 13)
+    footer(s, 14)
 
     # 14 principles
     s = prs.slides.add_slide(blank)
@@ -424,7 +441,7 @@ def build():
         text(s, cx + 52, cy + 56, pw - 104, 80, n, size=64, color="accent", bold=True)
         text(s, cx + 52, cy + 150, pw - 104, 120, h, size=42, color="darkInk", bold=True, ltr=(h == "Read-only"))
         text(s, cx + 52, cy + 280, pw - 104, 200, d, size=30, color="darkSoft")
-    footer(s, 14, dark=True)
+    footer(s, 15, dark=True)
 
     out = HERE / "rafiki-architecture-detailed.pptx"
     prs.save(out)
