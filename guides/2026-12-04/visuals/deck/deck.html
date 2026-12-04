@@ -195,6 +195,92 @@
   #s7 td{padding:18px 30px}
   .plan{font-size:19px;font-weight:700;color:var(--accent);background:var(--accentSoft);border-radius:999px;padding:3px 12px;margin-left:8px;vertical-align:3px}
 
+  /* architecture map (English, LTR), drawn at 1920x1080 and scaled into the slide */
+  .archx{direction:ltr}
+  .archx .cv{position:absolute;left:96px;top:26px;width:1920px;height:1080px;transform:scale(.9);transform-origin:0 0;
+    font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);text-align:left}
+  .archx .abs{position:absolute}
+  .archx svg.wires{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+  .archx .hd{top:14px;left:20px;right:20px;height:90px;display:flex;align-items:center;gap:20px}
+  .archx .hd img{width:84px;height:84px;border-radius:20px;box-shadow:0 6px 18px rgba(201,84,10,.25)}
+  .archx .hd h1{font-size:54px;font-weight:800;letter-spacing:-.5px;line-height:1;color:var(--ink)}
+  .archx .hd .sub{font-size:25px;font-weight:700;color:var(--accent);margin-top:6px}
+  .archx .badges{margin-left:auto;display:flex;gap:12px}
+  .archx .badge{font-size:19px;font-weight:700;padding:11px 18px;border-radius:999px;background:var(--card);border:2px solid var(--line);color:var(--ink2)}
+  .archx .pn{background:var(--card);border:2px solid var(--c,var(--line));border-radius:20px;padding:16px 16px 14px;box-shadow:0 6px 18px rgba(74,58,45,.07)}
+  .archx .pt{display:flex;align-items:baseline;gap:10px;font-size:22px;font-weight:800;margin-bottom:12px;color:var(--ink)}
+  .archx .pt i{font-style:normal}
+  .archx .pt small{font-size:15px;font-weight:700;color:var(--ink3)}
+  .archx .tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .archx .tile b{display:block;font-size:17px;font-weight:700;color:var(--ink)}
+  .archx .tile span{display:block;font-size:14px;color:var(--ink2);line-height:1.35;margin-top:2px}
+  .archx .row{display:flex;align-items:center;gap:12px;padding:0;border-bottom:none;grid-template-columns:none}
+  .archx .ic{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:21px;background:var(--card);border:1px solid var(--line)}
+  .archx .trg{top:122px;left:20px;width:300px;height:470px}
+  .archx .trg > .tile{margin-bottom:9px}
+  .archx .cron{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .archx .cron .tile{margin:0;padding:8px 10px;background:var(--card)}
+  .archx .cron .tile b{font-size:15px}
+  .archx .cron .tile span{font-size:13px}
+  .archx .pod{top:122px;left:350px;width:700px;height:470px;--c:var(--accent);border-width:3px;background:#FFF8F0;box-shadow:0 12px 30px rgba(201,84,10,.14)}
+  .archx .top2{display:grid;grid-template-columns:210px 1fr;gap:14px;margin-bottom:12px}
+  .archx .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    background:var(--accentSoft);border:1px solid #f0c49c;border-radius:14px;padding:10px}
+  .archx .brand img{width:104px;height:104px;border-radius:22px;box-shadow:0 6px 18px rgba(201,84,10,.3)}
+  .archx .brand b{font-size:26px;font-weight:800;margin-top:8px;color:var(--ink)}
+  .archx .brand span{font-size:14px;color:var(--ink2)}
+  .archx .hats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .archx .hats .h{font-size:13px;font-weight:800;color:var(--accent);letter-spacing:.6px;text-transform:uppercase;grid-column:1/-1}
+  .archx .hats .tile{display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--card)}
+  .archx .hats .tile b{font-size:15px}
+  .archx .hats .tile span{font-size:12.5px}
+  .archx .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+  .archx .box{border-radius:14px;padding:11px 13px;background:var(--card);border:1px solid var(--line)}
+  .archx .box.app{border:2px solid var(--accent);background:#FFF3E6}
+  .archx .box h4{font-size:16px;font-weight:800;margin-bottom:6px;color:var(--ink)}
+  .archx .box h4 small{font-size:12.5px;font-weight:700;color:var(--ink3)}
+  .archx .box li{list-style:none;font-size:13.5px;color:var(--ink2);line-height:1.5}
+  .archx .box li::before{content:"▸ ";color:var(--blue)}
+  .archx .box.app li::before{color:var(--accent)}
+  .archx .pvc{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink2);background:var(--blueSoft);
+    border:1.5px dashed #9db8dc;border-radius:10px;padding:7px 12px}
+  .archx .pvc b{color:var(--ink);font-size:14px}
+  .archx .data{top:122px;left:1080px;width:360px;height:470px;--c:var(--blue)}
+  .archx .src{display:flex;align-items:center;gap:11px;padding:7px 10px;margin-bottom:7px;border-radius:11px;background:var(--bg);border:1px solid var(--line)}
+  .archx .src .ic{width:32px;height:32px;font-size:17px}
+  .archx .src b{font-size:15.5px;color:var(--ink)}
+  .archx .src span{margin-left:auto;font-size:12.5px;color:var(--ink3);text-align:right}
+  .archx .ro{display:inline-block;font-size:13px;font-weight:800;color:var(--ok);background:var(--okSoft);border:1px solid #b5dcc4;padding:2px 10px;border-radius:999px}
+  .archx .llm{top:122px;left:1470px;width:430px;height:212px;--c:var(--blue)}
+  .archx .obs{top:352px;left:1470px;width:430px;height:240px;--c:var(--tele)}
+  .archx .llm .tile,.archx .obs .tile{margin-bottom:9px}
+  .archx .tile span.tag,.archx .pt .tag,.archx .tag{display:inline-block;margin-top:0;font-size:11.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;
+    padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
+  .archx .tag.plan{color:#9a5b00;background:#FDF0D5;border:1px solid #E9C77B}
+  .archx .tag.live{color:var(--ok);background:var(--okSoft);border:1px solid #b5dcc4}
+  .archx .sec{top:612px;left:20px;width:1880px;height:222px;--c:var(--ok)}
+  .archx .sgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:11px}
+  .archx .sgrid .tile{height:150px;padding:11px 12px}
+  .archx .sgrid .tile .ic{width:34px;height:34px;font-size:18px;margin-bottom:7px}
+  .archx .sgrid .tile b{font-size:15.5px}
+  .archx .sgrid .tile span{font-size:13px}
+  .archx .sgrid .tile code{font-family:"Courier New","Liberation Mono",monospace;font-size:12px;font-weight:700;color:var(--ok)}
+  .archx .sgrid .tile.planned{border:1.5px dashed #E9C77B;background:#FFF9EC}
+  .archx .dlv{top:854px;left:20px;width:760px;height:206px}
+  .archx .imp{top:854px;left:800px;width:1100px;height:206px;--c:var(--tele)}
+  .archx .flow{display:flex;align-items:stretch;gap:8px;margin-bottom:10px}
+  .archx .flow .tile{flex:1;padding:9px 11px;display:flex;align-items:center;gap:10px}
+  .archx .flow .tile .ic{width:32px;height:32px;font-size:17px}
+  .archx .flow .tile b{font-size:14.5px}
+  .archx .flow .tile span{font-size:12px}
+  .archx .flow .ar{display:grid;place-items:center;font-size:20px;color:var(--blue);font-weight:800}
+  .archx .imp .flow .ar{color:var(--tele)}
+  .archx .flow .tile.me{border:2px solid var(--accent);background:var(--accentSoft)}
+  .archx .note{font-size:13.5px;color:var(--ink3)}
+  .archx .note b{color:var(--ink2)}
+  .archx .wl{position:absolute;font-size:13px;font-weight:700;color:var(--blue);background:var(--bg);padding:2px 8px;border-radius:7px;border:1px solid var(--line)}
+  .archx .foot{direction:rtl}
+
   /* what's next */
   .nx .card{padding:34px 32px;min-height:440px;position:relative}
   .nx .card h3{font-size:34px;margin-bottom:14px}
@@ -229,7 +315,7 @@
     <div class="hats"><span class="hat">💬 שירות לקוחות</span><span class="hat">📈 ניטור אנומליות</span><span class="hat">📋 דוח בוקר</span><span class="hat">🎫 חקירת Jira</span></div>
   </div>
 
-  <div class="bl"><b>איך זה עובד</b><span>שקפים 4–6</span></div>
+  <div class="bl"><b>איך זה עובד</b><span>שקפים 3–7</span></div>
   <div class="flow">
     <div class="node"><div class="i" style="background:var(--blueSoft)">💬</div><h3>כניסה</h3>
       <p><span>שאלה ב-Mattermost</span><span>סריקה מתוזמנת ב-Cron</span></p></div>
@@ -247,16 +333,16 @@
       <p><span>ממצא, מסלול והמלצה</span><span>ב-Jira: comment בלבד</span></p></div>
   </div>
 
-  <div class="bl"><b>למה אפשר לסמוך עליו</b><span>שקפים 7–12</span></div>
+  <div class="bl"><b>למה אפשר לסמוך עליו</b><span>שקפים 8–13</span></div>
   <div class="pillars">
     <div class="pl" style="--c:var(--tele);--s:var(--teleSoft)"><div class="h"><i>🛡️</i><b>אבטחה</b></div>
-      <p><span>פקודה מסוכנת נעצרת לאישור</span><span>40 חסימות קבועות</span><span>רק משתמשים מורשים</span></p><span class="n">10–11</span></div>
+      <p><span>פקודה מסוכנת נעצרת לאישור</span><span>40 חסימות קבועות</span><span>רק משתמשים מורשים</span></p><span class="n">11–12</span></div>
     <div class="pl" style="--c:var(--blue);--s:var(--blueSoft)"><div class="h"><i>⚡</i><b>זיכרון ועומסים</b></div>
-      <p><span>context מסוכם אוטומטית</span><span>הקוד מסנן לפני המודל</span><span>timeout של 20 שניות</span></p><span class="n">8–9</span></div>
+      <p><span>context מסוכם אוטומטית</span><span>הקוד מסנן לפני המודל</span><span>timeout של 20 שניות</span></p><span class="n">9–10</span></div>
     <div class="pl" style="--c:var(--ink3);--s:var(--bg2)"><div class="h"><i>🔭</i><b>ניטור</b></div>
-      <p><span>Langfuse: מה קרה בכל תשובה</span><span>Grafana: האם הבוט חי</span></p><span class="n">12</span></div>
+      <p><span>Langfuse: מה קרה בכל תשובה</span><span>Grafana: האם הבוט חי</span></p><span class="n">13</span></div>
     <div class="pl" style="--c:var(--accent);--s:var(--accentSoft)"><div class="h"><i>💾</i><b>גיבוי</b></div>
-      <p><span>קוד ו-config ב-git</span><span>ה-DB מגובה באופן קבוע</span></p><span class="n">7</span></div>
+      <p><span>קוד ו-config ב-git</span><span>ה-DB מגובה באופן קבוע</span></p><span class="n">8</span></div>
   </div>
 
   <div class="next">
@@ -265,9 +351,149 @@
     <span class="st">התראה על פער</span><span class="a">←</span>
     <span class="st">בדיקות איכות</span><span class="a">←</span>
     <span class="st me">שיפור באישור</span>
-    <span class="n">שקף 13</span>
+    <span class="n">שקף 14</span>
   </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
+</section>
+
+<!-- 3. Architecture map -->
+<section class="slide archx" id="sArch" dir="ltr">
+<div class="cv">
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2A63A6"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B3FA0"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#C9540A"/></marker>
+  </defs>
+  <g fill="none" stroke="#2A63A6" stroke-width="2.5">
+    <path d="M322,240 L346,240" marker-end="url(#ac)"/>
+    <path d="M322,450 L346,450" marker-end="url(#ac)"/>
+    <path d="M1054,357 L1076,357" marker-start="url(#ac)" marker-end="url(#ac)"/>
+  </g>
+  <path d="M960,120 L960,111 L1685,111 L1685,118" fill="none" stroke="#C9540A" stroke-width="2.5" marker-end="url(#ab)"/>
+  <path d="M960,594 L960,603 L1440,603 L1440,472 L1466,472" fill="none" stroke="#6B3FA0" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ap)"/>
+</svg>
+<div class="wl" style="top:101px;left:1210px;color:#C9540A">prompt + tool results → once, at the end</div>
+
+<!-- header -->
+<div class="abs hd">
+  <img src="rafiki-logo-512.png" alt="">
+  <div><h1>Rafiki</h1><div class="sub">Production NOC Agent Architecture</div></div>
+  <div class="badges">
+    <div class="badge">🏢 On-Prem · OpenShift</div>
+    <div class="badge">⚙️ Hermes Agent v0.22.5</div>
+    <div class="badge">🔒 Read-only · Config-enforced · Reversible</div>
+  </div>
+</div>
+
+<!-- triggers -->
+<div class="abs pn trg">
+  <div class="pt"><i>📥</i>Triggers &amp; Users</div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM: session per user<br>Channel: shared session<br>Allowed users only</span></div></div></div>
+  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b><span>Code decides if there is news, the LLM only writes</span></div></div>
+    <div class="cron">
+      <div class="tile"><b>Anomaly scan</b><span>every 5 min</span></div>
+      <div class="tile"><b>Grafana alerts</b><span>every 2 min</span></div>
+      <div class="tile"><b>Jira tickets</b><span>every 5 min</span></div>
+      <div class="tile"><b>Morning report</b><span>daily 09:00</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- pod -->
+<div class="abs pn pod">
+  <div class="pt"><i>☸️</i>OpenShift Pod <small>1 replica · Recreate · image pinned</small></div>
+  <div class="top2">
+    <div class="brand"><img src="rafiki-logo-512.png" alt=""><b>Rafiki</b><span>NOC agent on Hermes</span></div>
+    <div class="hats">
+      <div class="h">4 Hats</div>
+      <div class="tile"><div class="ic">💬</div><div><b>Customer Service</b><span>Answers in chat, finds the root cause</span></div></div>
+      <div class="tile"><div class="ic">📈</div><div><b>Anomaly Monitor</b><span>Only new deviations</span></div></div>
+      <div class="tile"><div class="ic">📋</div><div><b>Morning Report</b><span>Open, closed, recurring</span></div></div>
+      <div class="tile"><div class="ic">🛠️</div><div><b>Jira Investigator</b><span>Investigates, comments only</span></div></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="box"><h4>Hermes Gateway <small>· the OS</small></h4><ul>
+      <li>Sessions &amp; conversation history</li><li>Model ↔ tools loop</li><li>Approvals &amp; deny list</li>
+      <li>Cron scheduler</li><li>Langfuse plugin · health exporter</li></ul></div>
+    <div class="box app"><h4>Rafiki <small>· our app, from git</small></h4><ul>
+      <li>SOUL.md: identity &amp; rules</li><li>Skills: team runbooks, loaded on demand</li>
+      <li>noc.py: read-only tools via terminal</li><li>config.yaml: locked settings</li><li>Reloaded from git on every startup</li></ul></div>
+  </div>
+  <div class="pvc">💾 <b>PVC</b> state.db (SQLite) · sessions · memories · cron state</div>
+</div>
+
+<!-- data -->
+<div class="abs pn data">
+  <div class="pt"><i>🗄️</i>Data Sources <span class="ro">READ-ONLY</span></div>
+  <div class="src"><div class="ic">🔥</div><b>Prometheus / Thanos</b><span>metrics</span></div>
+  <div class="src"><div class="ic">📊</div><b>Grafana</b><span>alerts · viewer</span></div>
+  <div class="src"><div class="ic">📜</div><b>ECK</b><span>logs</span></div>
+  <div class="src"><div class="ic">🔀</div><b>Kafka</b><span>write rate</span></div>
+  <div class="src"><div class="ic">📡</div><b>Keysight</b><span>ports · traffic</span></div>
+  <div class="src"><div class="ic">🧩</div><b>NetClass · King</b><span>rules · servers</span></div>
+  <div class="src"><div class="ic">🎫</div><b>Jira</b><span>read + comment</span></div>
+</div>
+
+<!-- LLM -->
+<div class="abs pn llm">
+  <div class="pt"><i>🧠</i>LLM Layer <small>On-Prem</small></div>
+  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">primary</span></b><span>Internal vLLM · tools run first, LLM called once</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">🅺</div><div><b>Kimi-3k<span class="tag plan">planned</span></b><span>Fallback when DeepSeek is overloaded</span></div></div></div>
+</div>
+
+<!-- observability -->
+<div class="abs pn obs">
+  <div class="pt"><i>🔭</i>Observability</div>
+  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>Trace per question: LLM calls, tools, tokens<br>Capture: sanitized, secrets redacted</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span>OTel → Prometheus → Grafana<br>3 alerts: gateway · chat · cron</span></div></div></div>
+</div>
+
+<!-- security -->
+<div class="abs pn sec">
+  <div class="pt"><i>🛡️</i>Security &amp; Control <small>enforced by config and permissions, not by the prompt</small></div>
+  <div class="sgrid">
+    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>Dangerous command waits for a human</span><code>approvals.mode: manual</code></div>
+    <div class="tile"><div class="ic">🌙</div><b>No human, no run</b><span>Cron &amp; unattended: blocked</span><code>cron_mode: deny</code></div>
+    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 patterns: kubectl/oc/helm writes, ssh, psql, git push, rm -rf</span></div>
+    <div class="tile"><div class="ic">👥</div><b>Allowed users</b><span>Only listed users can talk to the bot</span><code>MATTERMOST_ALLOWED_USERS</code></div>
+    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">planned</span></b><span>OpenShift: egress only to known targets</span></div>
+    <div class="tile"><div class="ic">📘</div><b>Protected SOUL</b><span>Changing SOUL.md always needs approval</span></div>
+    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>Repeated failing calls are stopped</span><code>tool_loop_guardrails</code></div>
+    <div class="tile planned"><div class="ic">🧱</div><b>Policy plugin<span class="tag plan">planned</span></b><span>pre_tool_call: terminal runs only noc.py, the rest is blocked · fail-closed</span></div>
+  </div>
+</div>
+
+<!-- delivery & backup -->
+<div class="abs pn dlv">
+  <div class="pt"><i>🚀</i>Delivery &amp; Backup <small>git main is the source of truth</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>Code · skills · config</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Build &amp; deploy</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>Restart, reload from git</span></div></div>
+  </div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🔄</div><div><b>Sync cron</b><span>Backs up the Hermes home</span></div></div><div class="ar">→</div>
+    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>Snapshot repo</b><span>Code · skills · DB · memory, separate from main</span></div></div>
+  </div>
+</div>
+
+<!-- improvement loop -->
+<div class="abs pn imp">
+  <div class="pt"><i>♻️</i>Continuous Improvement <span class="tag plan">next</span><small>Hermes improves on its own, we decide what stays</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🧪</div><div><b>Sandbox</b><span>Separate Hermes, dev + evals</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🔔</div><div><b>Gap alert</b><span>Snapshot vs main, to a channel</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">📊</div><div><b>Quality checks</b><span>Daily, from Langfuse</span></div></div><div class="ar">→</div>
+    <div class="tile me"><div class="ic">✅</div><div><b>Our approval</b><span>Promote or drop</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>Commit</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Deploy</span></div></div>
+  </div>
+  <div class="note"><b>Rollback</b> = revert in git + deploy &nbsp;·&nbsp; <b>Quality checks</b>: tool errors, retries, length per skill, no LLM cost &nbsp;·&nbsp; <b>Evals</b> only in the sandbox</div>
+</div>
+</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>3</span></div>
 </section>
 
 <!-- 2. One sentence -->
@@ -281,7 +507,7 @@
     <div class="card"><div class="ico" style="background:var(--okSoft)">📋</div><h3>דוחות ותובנות</h3><p>סיכום בוקר ב-09:00: מה פתוח, מה נסגר ומה חוזר</p></div>
     <div class="card"><div class="ico" style="background:var(--teleSoft)">🎫</div><h3>טיפול בתקלות</h3><p>קורא קריאות Jira וחוקר אותן. הכתיבה היחידה: תגובה</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>3</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
 </section>
 
 <!-- 3. Who is Hermes -->
@@ -315,7 +541,7 @@
     </div>
   </div>
   <div class="bottomline">לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו מגדירים את הידע והכללים.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>5</span></div>
 </section>
 
 <!-- 4. What happens to a question -->
@@ -347,7 +573,7 @@
       <div class="aline"><b>המלצה:</b> הבעיה ב-ND Bezeq, לפני Keysight. לפנות לצוות אופאל</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>5</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
 </section>
 
 <!-- 5. File tree -->
@@ -364,7 +590,7 @@
     <div class="row hl"><div class="path">deploy/</div><div class="what">OpenShift</div></div>
     <div class="row"><div class="path">evals/  tests/</div><div class="what">בדיקות איכות תשובות ובדיקות קוד</div></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
 </section>
 
 <!-- 6. Backup -->
@@ -384,7 +610,7 @@
     </div>
   </div>
   <div class="bottomline">אם המערכת קורסת: מקימים אותה מחדש מ-git, ומשחזרים את ה-DB מהגיבוי.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
 </section>
 
 
@@ -422,7 +648,7 @@
     </div>
   </div>
   <div class="bottomline">לכל שכבה יש גבול: ה-context מסוכם, skills נטענים לפי צורך, ופלטים נחתכים.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
 </section>
 
 <!-- 7b. Load -->
@@ -459,7 +685,7 @@
     </div>
   </div>
   <div class="bottomline">pod אחד, עם request של 1Gi ו-limit של 2Gi. רוב הזמן הבוט מחכה למודל, לא ל-CPU.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
 </section>
 
 <!-- 7. Security: actions -->
@@ -476,7 +702,7 @@
     <tr><td class="k">plugins.enabled: [noc-policy]</td><td><span class="plan">מתוכנן</span> policy ב-pre_tool_call: ב-terminal רץ רק noc.py. כל פקודה אחרת נחסמת, במקום לבקש אישור</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
 </section>
 
 <!-- 8. Security: access & data -->
@@ -493,7 +719,7 @@
     <tr><td class="k">Kubernetes Secret</td><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
   </table>
   <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 <!-- 9. Monitoring -->
@@ -515,7 +741,7 @@
       <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
 </section>
 
 <!-- 13. What's next -->
@@ -537,7 +763,7 @@
     <span class="st">deploy ב-Jenkins</span>
   </div>
   <div class="bottomline">השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
 </section>
 
 <!-- 14. Principles -->
@@ -549,7 +775,7 @@
     <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
     <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>15</span></div>
 </section>
 
 </body>
