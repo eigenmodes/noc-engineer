@@ -4,7 +4,7 @@
 2026-12-04/
 ├── visuals/deck/                    מצגת Rafiki · NOC Agent · Architecture למנהלים (14 שקפים, עובדת בלי רשת)
 │   ├── rafiki-architecture-detailed.pdf    להצגה
-│   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL). שקף 2, מפת הארכיטקטורה, נכנס כתמונה
+│   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL). שקף 2, הסקירה במבט אחד, נכנס כתמונה
 │   ├── png/slide-01..14.png                שקף-שקף, להכנסה למסמכים או למצגת אחרת
 │   └── deck.html, build_pptx.py            המקור לעריכה ובנייה מחדש
 ├── scripts/                         עותקים לעיון. המקור הפעיל נשאר במקומו ב-repo (ה-Dockerfile וה-cron משתמשים בו)
