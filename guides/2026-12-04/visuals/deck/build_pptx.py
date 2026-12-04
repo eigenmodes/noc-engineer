@@ -347,7 +347,7 @@ def build():
     table(s, 120, 260, 1680, [
         ("MATTERMOST_ALLOWED_USERS", "רק משתמשים שברשימה יכולים לדבר עם הבוט"),
         ("group_sessions_per_user: false", "DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות"),
-        ("security.redact_secrets", "מפתחות ו-tokens מוסתרים בפלט"),
+        ("NetworkPolicy", "מתוכנן: OpenShift. egress רק ליעדים מוכרים, כל השאר חסום"),
         ("protected_instruction_files", "שינוי ב-SOUL.md תמיד דורש אישור"),
         ("HERMES_LANGFUSE_CAPTURE: sanitized", "ב-traces: secrets מוסתרים ושדות מקוצרים"),
         ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rafiki · Production NOC Agent Architecture</title>
+<style>
+  :root{
+    --bg:#070d1f; --panel:rgba(14,24,52,.88); --tile:rgba(255,255,255,.045); --tileB:rgba(140,180,255,.22);
+    --ink:#eef3ff; --ink2:#b8c4e0; --ink3:#7f8db0;
+    --cyan:#38bdf8; --orange:#fb923c; --purple:#a78bfa; --green:#34d399; --blue:#60a5fa; --pink:#f472b6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;overflow:hidden}
+  body{font-family:Inter,"DejaVu Sans",sans-serif;color:var(--ink);
+    background:radial-gradient(1200px 700px at 30% 20%,#13224a 0%,transparent 60%),
+               radial-gradient(900px 600px at 85% 85%,#2a1650 0%,transparent 60%),var(--bg)}
+  .abs{position:absolute}
+  svg.wires{position:absolute;inset:0;pointer-events:none}
+
+  /* header */
+  .hd{top:18px;left:24px;right:24px;height:86px;display:flex;align-items:center;gap:20px}
+  .hd img{width:82px;height:82px;border-radius:20px;box-shadow:0 0 28px rgba(251,146,60,.45)}
+  .hd h1{font-size:50px;font-weight:800;letter-spacing:-.5px;line-height:1}
+  .hd .sub{font-size:24px;font-weight:600;color:var(--cyan);margin-top:6px}
+  .badges{margin-left:auto;display:flex;gap:12px}
+  .badge{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:12px 18px;border-radius:14px;
+    background:var(--panel);border:1.5px solid rgba(56,189,248,.45);box-shadow:0 0 16px rgba(56,189,248,.18)}
+
+  /* panels */
+  .pn{background:var(--panel);border:2px solid var(--c,rgba(56,189,248,.55));border-radius:20px;padding:16px 16px 14px;
+    box-shadow:0 0 22px color-mix(in srgb,var(--c,#38bdf8) 30%,transparent), inset 0 0 30px rgba(255,255,255,.02)}
+  .pt{display:flex;align-items:baseline;gap:10px;font-size:21px;font-weight:800;margin-bottom:12px}
+  .pt i{font-style:normal}
+  .pt small{font-size:15px;font-weight:600;color:var(--ink3)}
+  .tile{background:var(--tile);border:1px solid var(--tileB);border-radius:12px;padding:10px 12px}
+  .tile b{display:block;font-size:17px;font-weight:700}
+  .tile span{display:block;font-size:14px;color:var(--ink2);line-height:1.35;margin-top:2px}
+  .row{display:flex;align-items:center;gap:12px}
+  .ic{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:21px;background:rgba(255,255,255,.07)}
+
+  /* triggers */
+  .trg{top:122px;left:20px;width:300px;height:470px}
+  .trg .tile{margin-bottom:9px}
+  .cron{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cron .tile{margin:0;padding:8px 10px}
+  .cron .tile b{font-size:15px}
+  .cron .tile span{font-size:13px}
+
+  /* pod */
+  .pod{top:122px;left:350px;width:700px;height:470px;--c:#fb923c;background:linear-gradient(160deg,rgba(40,24,18,.85),rgba(14,24,52,.92))}
+  .top2{display:grid;grid-template-columns:210px 1fr;gap:14px;margin-bottom:12px}
+  .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    background:rgba(251,146,60,.07);border:1px solid rgba(251,146,60,.35);border-radius:14px;padding:10px}
+  .brand img{width:104px;height:104px;border-radius:22px;box-shadow:0 0 24px rgba(251,146,60,.5)}
+  .brand b{font-size:26px;font-weight:800;margin-top:8px}
+  .brand span{font-size:14px;color:var(--ink2)}
+  .hats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hats .h{font-size:13px;font-weight:700;color:var(--orange);letter-spacing:.6px;text-transform:uppercase;grid-column:1/-1}
+  .hats .tile{display:flex;align-items:center;gap:10px;padding:9px 11px}
+  .hats .tile b{font-size:15px}
+  .hats .tile span{font-size:12.5px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+  .box{border-radius:14px;padding:11px 13px;background:rgba(255,255,255,.04);border:1px solid var(--tileB)}
+  .box.app{border:1.5px solid rgba(251,146,60,.65);background:rgba(251,146,60,.06)}
+  .box h4{font-size:16px;font-weight:800;margin-bottom:6px}
+  .box h4 small{font-size:12.5px;font-weight:600;color:var(--ink3)}
+  .box li{list-style:none;font-size:13.5px;color:var(--ink2);line-height:1.5}
+  .box li::before{content:"▸ ";color:var(--orange)}
+  .box:not(.app) li::before{color:var(--cyan)}
+  .pvc{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink2);background:rgba(56,189,248,.07);
+    border:1px dashed rgba(56,189,248,.5);border-radius:10px;padding:7px 12px}
+  .pvc b{color:var(--ink);font-size:14px}
+
+  /* data */
+  .data{top:122px;left:1080px;width:360px;height:470px}
+  .src{display:flex;align-items:center;gap:11px;padding:5px 10px;margin-bottom:5px;border-radius:11px;background:var(--tile);border:1px solid var(--tileB)}
+  .src .ic{width:30px;height:30px;font-size:16px}
+  .src b{font-size:15.5px}
+  .src span{margin-left:auto;font-size:12.5px;color:var(--ink3);text-align:right}
+
+  /* right column */
+  .llm{top:122px;left:1470px;width:430px;height:212px;--c:#60a5fa}
+  .obs{top:352px;left:1470px;width:430px;height:240px;--c:#a78bfa}
+  .llm .tile,.obs .tile{margin-bottom:9px}
+  .tile span.tag,.pt .tag{display:inline-block;margin-top:0;color:inherit}
+  .tag{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
+  .tile span.tag.plan,.tag.plan{color:#fbbf24;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45)}
+  .tile span.tag.live,.tag.live{color:var(--green);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.45)}
+
+  /* security */
+  .sec{top:612px;left:20px;width:1880px;height:222px;--c:#34d399}
+  .sgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:11px}
+  .sgrid .tile{height:150px;padding:11px 12px}
+  .sgrid .tile .ic{width:34px;height:34px;font-size:18px;margin-bottom:7px}
+  .sgrid .tile b{font-size:15.5px}
+  .sgrid .tile span{font-size:13px}
+  .sgrid .tile code{font-family:"DejaVu Sans Mono",monospace;font-size:11.5px;color:var(--green)}
+  .sgrid .tile.planned{border:1.5px dashed rgba(251,191,36,.6);background:rgba(251,191,36,.05)}
+
+  /* bottom */
+  .dlv{top:854px;left:20px;width:760px;height:206px}
+  .imp{top:854px;left:800px;width:1100px;height:206px;--c:#a78bfa}
+  .flow{display:flex;align-items:stretch;gap:8px;margin-bottom:10px}
+  .flow .tile{flex:1;padding:9px 11px;display:flex;align-items:center;gap:10px}
+  .flow .tile .ic{width:32px;height:32px;font-size:17px}
+  .flow .tile b{font-size:14.5px}
+  .flow .tile span{font-size:12px}
+  .flow .ar{display:grid;place-items:center;font-size:20px;color:var(--cyan);font-weight:800}
+  .imp .flow .ar{color:var(--purple)}
+  .flow .tile.me{border:1.5px solid rgba(251,146,60,.7);background:rgba(251,146,60,.08)}
+  .note{font-size:13.5px;color:var(--ink3)}
+  .note b{color:var(--ink2)}
+  .wl{position:absolute;font-size:12.5px;font-weight:700;color:var(--ink2);background:#0d1733;padding:2px 8px;border-radius:7px;border:1px solid var(--tileB)}
+</style>
+</head>
+<body>
+
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a78bfa"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#60a5fa"/></marker>
+  </defs>
+  <g fill="none" stroke="#38bdf8" stroke-width="2.5">
+    <path d="M322,240 L346,240" marker-end="url(#ac)"/>
+    <path d="M322,450 L346,450" marker-end="url(#ac)"/>
+    <path d="M1054,357 L1076,357" marker-start="url(#ac)" marker-end="url(#ac)"/>
+  </g>
+  <path d="M960,120 L960,111 L1685,111 L1685,118" fill="none" stroke="#60a5fa" stroke-width="2.5" marker-end="url(#ab)"/>
+  <path d="M960,594 L960,603 L1440,603 L1440,472 L1466,472" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ap)"/>
+</svg>
+<div class="wl" style="top:101px;left:1210px">prompt + tool results → once, at the end</div>
+
+<!-- header -->
+<div class="abs hd">
+  <img src="rafiki-logo-512.png" alt="">
+  <div><h1>Rafiki</h1><div class="sub">Production NOC Agent Architecture</div></div>
+  <div class="badges">
+    <div class="badge">🏢 On-Prem · OpenShift</div>
+    <div class="badge">⚙️ Hermes Agent v0.22.5</div>
+    <div class="badge">🔒 Read-only · Config-enforced · Reversible</div>
+  </div>
+</div>
+
+<!-- triggers -->
+<div class="abs pn trg">
+  <div class="pt"><i>📥</i>Triggers &amp; Users</div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM: session per user<br>Channel: shared session<br>Allowed users only</span></div></div></div>
+  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b><span>Code decides if there is news, the LLM only writes</span></div></div>
+    <div class="cron">
+      <div class="tile"><b>Anomaly scan</b><span>every 5 min</span></div>
+      <div class="tile"><b>Grafana alerts</b><span>every 2 min</span></div>
+      <div class="tile"><b>Jira tickets</b><span>every 5 min</span></div>
+      <div class="tile"><b>Morning report</b><span>daily 09:00</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- pod -->
+<div class="abs pn pod">
+  <div class="pt"><i>☸️</i>OpenShift Pod <small>1 replica · Recreate · image pinned</small></div>
+  <div class="top2">
+    <div class="brand"><img src="rafiki-logo-512.png" alt=""><b>Rafiki</b><span>NOC agent on Hermes</span></div>
+    <div class="hats">
+      <div class="h">4 Hats</div>
+      <div class="tile"><div class="ic">💬</div><div><b>Customer Service</b><span>Answers in chat, finds the root cause</span></div></div>
+      <div class="tile"><div class="ic">📈</div><div><b>Anomaly Monitor</b><span>Only new deviations</span></div></div>
+      <div class="tile"><div class="ic">📋</div><div><b>Morning Report</b><span>Open, closed, recurring</span></div></div>
+      <div class="tile"><div class="ic">🛠️</div><div><b>Jira Investigator</b><span>Investigates, comments only</span></div></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="box"><h4>Hermes Gateway <small>· the OS</small></h4><ul>
+      <li>Sessions &amp; conversation history</li><li>Model ↔ tools loop</li><li>Approvals &amp; deny list</li>
+      <li>Cron scheduler</li><li>Langfuse plugin · health exporter</li></ul></div>
+    <div class="box app"><h4>Rafiki <small>· our app, from git</small></h4><ul>
+      <li>SOUL.md: identity &amp; rules</li><li>Skills: team runbooks, loaded on demand</li>
+      <li>noc.py: read-only tools via terminal</li><li>config.yaml: locked settings</li><li>Reloaded from git on every startup</li></ul></div>
+  </div>
+  <div class="pvc">💾 <b>PVC</b> state.db (SQLite) · sessions · memories · cron state</div>
+</div>
+
+<!-- data -->
+<div class="abs pn data">
+  <div class="pt"><i>🗄️</i>Data Sources <small>Read-only</small></div>
+  <div class="src"><div class="ic">🔥</div><b>Prometheus / Thanos</b><span>metrics</span></div>
+  <div class="src"><div class="ic">📊</div><b>Grafana</b><span>alerts · viewer</span></div>
+  <div class="src"><div class="ic">📜</div><b>ECK</b><span>logs</span></div>
+  <div class="src"><div class="ic">🔀</div><b>Kafka</b><span>write rate</span></div>
+  <div class="src"><div class="ic">🐘</div><b>Postgres</b><span>read</span></div>
+  <div class="src"><div class="ic">📡</div><b>Keysight</b><span>ports · traffic</span></div>
+  <div class="src"><div class="ic">🧩</div><b>NetClass · King</b><span>rules · servers</span></div>
+  <div class="src"><div class="ic">🎫</div><b>Jira</b><span>read + comment</span></div>
+</div>
+
+<!-- LLM -->
+<div class="abs pn llm">
+  <div class="pt"><i>🧠</i>LLM Layer <small>On-Prem</small></div>
+  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">primary</span></b><span>Internal vLLM · tools run first, LLM called once</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">🅺</div><div><b>Kimi-3k<span class="tag plan">planned</span></b><span>Fallback when DeepSeek is overloaded</span></div></div></div>
+</div>
+
+<!-- observability -->
+<div class="abs pn obs">
+  <div class="pt"><i>🔭</i>Observability</div>
+  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>Trace per question: LLM calls, tools, tokens<br>Capture: sanitized, secrets redacted</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span>OTel → Prometheus → Grafana<br>3 alerts: gateway · chat · cron</span></div></div></div>
+</div>
+
+<!-- security -->
+<div class="abs pn sec">
+  <div class="pt"><i>🛡️</i>Security &amp; Control <small>enforced by config and permissions, not by the prompt</small></div>
+  <div class="sgrid">
+    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>Dangerous command waits for a human</span><code>approvals.mode: manual</code></div>
+    <div class="tile"><div class="ic">🌙</div><b>No human, no run</b><span>Cron &amp; unattended: blocked</span><code>cron_mode: deny</code></div>
+    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 patterns: kubectl/oc/helm writes, ssh, psql, git push, rm -rf</span></div>
+    <div class="tile"><div class="ic">👥</div><b>Allowed users</b><span>Only listed users can talk to the bot</span><code>MATTERMOST_ALLOWED_USERS</code></div>
+    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">planned</span></b><span>OpenShift: egress only to known targets</span></div>
+    <div class="tile"><div class="ic">📘</div><b>Protected SOUL</b><span>Changing SOUL.md always needs approval</span></div>
+    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>Repeated failing calls are stopped</span><code>tool_loop_guardrails</code></div>
+    <div class="tile planned"><div class="ic">🧱</div><b>Policy plugin<span class="tag plan">planned</span></b><span>pre_tool_call: terminal runs only noc.py, the rest is blocked · fail-closed</span></div>
+  </div>
+</div>
+
+<!-- delivery & backup -->
+<div class="abs pn dlv">
+  <div class="pt"><i>🚀</i>Delivery &amp; Backup <small>git main is the source of truth</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>Code · skills · config</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Build &amp; deploy</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>Restart, reload from git</span></div></div>
+  </div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🔄</div><div><b>Sync cron</b><span>Backs up the Hermes home</span></div></div><div class="ar">→</div>
+    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>Snapshot repo</b><span>Code · skills · DB · memory, separate from main</span></div></div>
+  </div>
+</div>
+
+<!-- improvement loop -->
+<div class="abs pn imp">
+  <div class="pt"><i>♻️</i>Continuous Improvement <span class="tag plan">next</span><small>Hermes improves on its own, we decide what stays</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🧪</div><div><b>Sandbox</b><span>Separate Hermes, dev + evals</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🔔</div><div><b>Gap alert</b><span>Snapshot vs main, to a channel</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">📊</div><div><b>Quality checks</b><span>Daily, from Langfuse</span></div></div><div class="ar">→</div>
+    <div class="tile me"><div class="ic">✅</div><div><b>Our approval</b><span>Promote or drop</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>Commit</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Deploy</span></div></div>
+  </div>
+  <div class="note"><b>Rollback</b> = revert in git + deploy &nbsp;·&nbsp; <b>Quality checks</b>: tool errors, retries, length per skill, no LLM cost &nbsp;·&nbsp; <b>Evals</b> only in the sandbox</div>
+</div>
+
+</body>
+</html>

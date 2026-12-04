@@ -2,6 +2,7 @@
 
 ```
 2026-12-04/
+├── visuals/rafiki-architecture/      תמונת ארכיטקטורה אחת של Rafiki (PNG 4K + PDF, מקור ב-HTML)
 ├── visuals/deck/                    מצגת Rafiki · NOC Agent · Architecture למנהלים (14 שקפים, עובדת בלי רשת)
 │   ├── rafiki-architecture-detailed.pdf    להצגה
 │   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL). שקף 2, הסקירה במבט אחד, נכנס כתמונה
