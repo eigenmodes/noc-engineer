@@ -184,7 +184,7 @@ def build():
     steps = [("הודעה", "משתמש כותב ב-Mattermost, בערוץ או ב-DM - הודעה פרטית"),
              ("שיוך ל-session", "DM - הודעה פרטית: session לכל משתמש. ערוץ: session משותף לצוות"),
              ("בניית הקשר", "SOUL.md, ה-skill המתאים וההיסטוריה של ה-session"),
-             ("Model ↔ Tools loop", "DeepSeek V4 בוחר כלי, noc.py קורא מ-Prometheus, ECK, Grafana, Kafka, Keysight ו-Jira, והתוצאה חוזרת למודל"),
+             ("כלים, ואז LLM", "הכלים הרלוונטיים רצים יחד דרך noc.py, ורק בסוף כל התוצאות עוברות ל-DeepSeek V4"),
              ("תשובה", "ממצא, ראיות, שורת מסלול עם סטטוס לכל hop, והמלצה")]
     widths = [290, 290, 290, 400, 290]
     gap = (1680 - sum(widths)) / 4
@@ -192,21 +192,25 @@ def build():
     for i, ((h, d), w) in enumerate(zip(steps, widths)):
         cx -= w
         model = i == 3
-        box(s, cx, 270, w, 420, fill="appBg" if model else "card", line="accent" if model else "line", lw=3 if model else 2)
-        c = s.shapes.add_shape(MSO_SHAPE.OVAL, px(cx + w - 26 - 44), px(300), px(44), px(44))
+        box(s, cx, 260, w, 380, fill="appBg" if model else "card", line="accent" if model else "line", lw=3 if model else 2)
+        c = s.shapes.add_shape(MSO_SHAPE.OVAL, px(cx + w - 26 - 44), px(286), px(44), px(44))
         c.fill.solid(); c.fill.fore_color.rgb = C["accent"]; c.line.fill.background()
-        text(s, cx + w - 26 - 44, 300, 44, 44, str(i + 1), size=22, color="card", bold=True, align="c", anchor="m", ltr=True)
-        text(s, cx + 22, 360, w - 48, 50, h, size=30, color="ink", bold=True)
-        text(s, cx + 22, 416, w - 48, 260, d, size=26, color="ink3")
+        text(s, cx + w - 26 - 44, 286, 44, 44, str(i + 1), size=22, color="card", bold=True, align="c", anchor="m", ltr=True)
+        text(s, cx + 22, 340, w - 48, 50, h, size=30, color="ink", bold=True)
+        text(s, cx + 22, 394, w - 48, 240, d, size=26, color="ink3")
         if i < 4:
-            text(s, cx - gap, 450, gap, 50, "←", size=40, color="ink3", align="c", anchor="m", ltr=True)
+            text(s, cx - gap, 430, gap, 50, "←", size=40, color="ink3", align="c", anchor="m", ltr=True)
         cx -= gap
-    box(s, 120, 720, 1680, 80, fill="okSoft")
-    text(s, 150, 720, 1620, 80, [[("בכל קריאה לכלי   ", {"bold": True}),
+    box(s, 120, 660, 1680, 80, fill="accentSoft", line="accent", lw=1)
+    text(s, 150, 660, 1620, 80, [[("ייעול בעזרת Langfuse:   ", {"bold": True}),
+                                  ("התחקור הראה כ-12 hops של LLM ↔ כלי בכל שאלה. עכשיו כל הכלים רצים קודם, וה-LLM נקרא רק בסוף", {})]],
+         size=26, color="accent", anchor="m")
+    box(s, 120, 756, 1680, 80, fill="okSoft")
+    text(s, 150, 756, 1620, 80, [[("בכל קריאה לכלי   ", {"bold": True}),
                                   ("פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת secrets בפלט", {})]],
          size=26, color="ok", anchor="m")
-    box(s, 120, 820, 1680, 80, fill="teleSoft")
-    text(s, 150, 820, 1620, 80, [[("מאחורי הקלעים   ", {"bold": True}),
+    box(s, 120, 852, 1680, 80, fill="teleSoft")
+    text(s, 150, 852, 1620, 80, [[("מאחורי הקלעים   ", {"bold": True}),
                                   ("כל תור נרשם ב-Langfuse · metrics נשלחים ל-Grafana", {})]], size=26, color="tele", anchor="m")
     footer(s, 4)
 

@@ -62,15 +62,16 @@
 
   /* flow */
   .flow{display:flex;align-items:stretch;gap:0}
-  .step{flex:1;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:34px 26px;min-height:420px;position:relative}
+  .step{flex:1;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:26px 24px;min-height:330px;position:relative}
   .step .n{font-size:22px;font-weight:800;color:#fff;background:var(--accent);width:44px;height:44px;border-radius:50%;
     display:grid;place-items:center;margin-bottom:16px}
   .step h3{font-size:30px}
   .step p{font-size:26px;color:var(--ink3)}
   .arrow{width:56px;display:grid;place-items:center;font-size:40px;color:var(--ink3)}
   .step.model{border:3px solid var(--accent);background:#FFF8F0;flex:1.35}
-  .band{margin-top:28px;border-radius:20px;padding:22px 30px;display:flex;gap:22px;align-items:center;font-size:26px}
+  .band{margin-top:16px;border-radius:20px;padding:18px 30px;display:flex;gap:22px;align-items:center;font-size:26px}
   .band b{font-size:26px;white-space:nowrap}
+  .band.win{background:var(--accentSoft);color:#7a3306;border:2px solid #f0c49c}
   .band.guard{background:var(--okSoft);color:#14502e}
   .band.tele{background:var(--teleSoft);color:#4b2a73}
 
@@ -208,10 +209,11 @@
     <div class="arrow">←</div>
     <div class="step"><div class="n">3</div><h3>בניית הקשר</h3><p><span class="en">SOUL.md</span>, ה-skill המתאים וההיסטוריה של ה-session</p></div>
     <div class="arrow">←</div>
-    <div class="step model"><div class="n">4</div><h3>Model ↔ Tools loop</h3><p>DeepSeek V4 מחליט איזה כלי להריץ ← <span class="en">noc.py</span> קורא מ-Prometheus, ECK, Grafana, Kafka, Keysight, Jira ← התוצאה חוזרת למודל</p></div>
+    <div class="step model"><div class="n">4</div><h3>כלים, ואז LLM</h3><p>הכלים הרלוונטיים רצים יחד דרך <span class="en">noc.py</span>, ורק בסוף כל התוצאות עוברות ל-DeepSeek V4</p></div>
     <div class="arrow">←</div>
     <div class="step"><div class="n">5</div><h3>תשובה</h3><p>ממצא, ראיות, שורת מסלול עם סטטוס לכל hop, והמלצה</p></div>
   </div>
+  <div class="band win"><b>📉 ייעול בעזרת Langfuse</b><span>התחקור הראה כ-12 hops של LLM ↔ כלי בכל שאלה. עכשיו כל הכלים רצים קודם, וה-LLM נקרא רק בסוף</span></div>
   <div class="band guard"><b>🛡️ בכל קריאה לכלי</b><span>פקודה מסוכנת נעצרת לאישור · רשימת חסימות קבועה · עצירה של קריאות כושלות שחוזרות · הסתרת secrets בפלט</span></div>
   <div class="band tele"><b>🔭 מאחורי הקלעים</b><span>כל תור נרשם ב-Langfuse · metrics נשלחים ל-Grafana</span></div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
