@@ -182,6 +182,42 @@ approvals:
 unauthorized_dm_behavior: ignore
 ```
 
+### 9.1 More settings from a review of the v0.23.6 code (efficiency, memory, security, Mattermost, models)
+
+Found by diffing the flattened defaults of both tags (951 keys in v0.22.5, 973 in v0.23.6) and reading the code behind each key.
+Column "22.5" says whether the key already exists today: those can be applied before the upgrade too.
+All are proposals (`owner_decision`). One change per deploy, each with its own rollback (remove the line + deploy).
+
+| Area | Key | Default | Proposal | Why | Can break | 22.5 |
+|---|---|---|---|---|---|---|
+| Efficiency | `agent.max_turns`, `agent.run_budget_seconds` | none | 3× the max seen in Langfuse | Caps a runaway turn (already "recommended" in `settings-lock.yaml`) | Too low cuts a long investigation | ✅ |
+| Efficiency | `agent.gateway_timeout` | `1800` | `600`, if the Langfuse max turn is well below it | Today one turn may run 30 min | Too low cuts a long investigation | ✅ |
+| Efficiency | `cron.max_parallel_jobs` | none | `1` | Cron jobs do not hit the overloaded DeepSeek together | A job waits for the previous one; check they still fit their schedule | ✅ |
+| Efficiency | `auxiliary.background_review.enabled` | `true` | owner decision (AGENT-PROTECTION C3) | An extra LLM call after turns to review memory/skills. On an overloaded model, `false` saves load | Off: no automatic memory/skill review | ✅ |
+| Efficiency | `auxiliary.compression.provider` / `.model` | `auto` (main model) | a smaller internal model, if one exists | Summaries do not load DeepSeek | A weak model writes worse summaries | ✅ |
+| Efficiency | `skills.index_desc_limit` | `60` | `200` | Better skill choice | A few tokens per turn | ❌ new |
+| Efficiency | `compression.prepare_ahead` | `false` | `true` only if Langfuse shows compaction pauses | No pause in the user's turn | One background LLM call | ❌ new |
+| Memory | `memory.user_profile_enabled` | `true` | `false` | `USER.md` is one file per profile. In a bot with many users it mixes them into one "user" | Nothing we rely on | ✅ |
+| Memory | `memory.write_approval` | `false` | `true` | Memory writes are staged in `$HERMES_HOME/pending/memory/` instead of going live. Nothing a customer said enters the shared `MEMORY.md` without review | Memory stops growing until reviewed | ✅ |
+| Memory | `sessions.auto_prune` + `retention_days` | `false`, `90` | per `2026-12-04/llm-guides/SESSIONS-AUTO-PRUNE.md` | `state.db` does not grow forever | Old sessions deleted (backup first) | ✅ |
+| Memory | `gateway.max_inbound_media_bytes` | `134217728` (128 MB) | `20971520` (20 MB) | A large attachment cannot blow up the pod's memory | Larger files are refused | ✅ |
+| Memory | `runtime.malloc_arena_max` | `4` | keep | Lower gateway RAM | — | ❌ new |
+| Security | `security.allow_lazy_installs` | `true` | `false` (pin) | No package installs at runtime. The official image already sets `HERMES_DISABLE_LAZY_INSTALLS`; pinning covers a custom image | A feature that needs a missing package fails instead of installing | ✅ |
+| Security | `cron.allow_agent_scheduling` | `false` | pin `false` | The agent cannot create cron jobs by itself | — | ✅ |
+| Security | `gateway.allow_all_users` | `false` | pin `false` | Only listed users | — | ✅ |
+| Security | `skills.inline_shell` | `false` | pin `false` | Skills cannot run shell inline | — | ✅ |
+| Security | `security.redact_phone_numbers` | `true` | keep | Phone numbers redacted | — | ❌ new |
+| Mattermost | `unauthorized_dm_behavior` | `pair` | `ignore` | Unlisted users get no reply | — | ✅ |
+| Mattermost | `MATTERMOST_BOT_USERS` (env) | empty | other bots' IDs | Bot-to-bot loop guard (`gateway.bot_loop_guard`, `max_hops: 4`) | — | ❌ new |
+| Mattermost | `approvals.approvers`, `approvals.approvers_only` | `["*"]`, `false` | owner IDs, `true` | A customer cannot approve | Wrong ID → nobody approves | ❌ new |
+| Models | `fallback_providers` | `[]` | kimi-3k, when it is ready | An answer when DeepSeek is overloaded | Different model, different quality; test evals on it | ✅ |
+| Models | `model_catalog.enabled` | `true` | `false` | Stops fetches of the model catalog from nousresearch.com, which our closed network cannot reach (the code fails safely, this removes the attempts) | Nothing: we use a fixed custom endpoint | ✅ |
+| Models | `agent.api_max_retries` | `3` | keep | Retries on model errors | — | ✅ |
+
+Already pinned in our `config.yaml` (keep): `approvals.*` (mode, cron/single_query/unattended deny, 40 deny rules), `command_allowlist: []`, `security.redact_secrets`, `security.protected_instruction_files`, `skills.ledger`, `tool_loop_guardrails.non_interactive_hard_stop_enabled`, `group_sessions_per_user: false`, `cron.mirror_delivery`.
+
+Note on `approvals.deny`: rules are matched against the whole command **and** against each command segment with the executable's basename (verified), so `'kubectl apply*'` also catches `cd x && /usr/bin/kubectl apply ...`.
+
 Not relevant to us: `webapp.*`, `hosted_rooms.*`, `auxiliary.group_router.*`, `voice.*`, `telegram.*`, `whatsapp.*`, `browser.*`, `vault.*`, `worktrees.*`, `moa.*`, `prompt_caching.*`.
 
 In the same commit: `settings-lock.yaml` (new keys with status), `deploy/hermes-image.env`, the status line of this file. Optionally re-pin the reference checkout (`guides/hermes-agent`) to v0.23.6 and regenerate `guides/HERMES-REFERENCE-*.md`.
