@@ -297,7 +297,7 @@
 
   /* Hebrew map: answer panel + repo tree */
   .archx.he .trg{height:332px}
-  .archx.he .sgrid{grid-template-columns:repeat(8,1fr);gap:10px}
+  .archx.he .sgrid{grid-template-columns:repeat(7,1fr);gap:12px}
   .archx.he .sgrid .tile code{display:block;font-size:11px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .archx .ans{top:472px;right:20px;width:300px;height:120px;padding:12px 16px}
   .archx .ans .pt{margin-bottom:6px}
@@ -543,7 +543,6 @@
     <div class="tile planned"><div class="ic">🔐</div><b>מי מאשר<span class="tag plan">אחרי שדרוג</span></b><span>רק מי שברשימה. לקוח לא מאשר פקודה שביקש</span><code>approvers_only: true</code></div>
     <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 פקודות חסומות תמיד, גם ב-yolo</span><code>approvals.deny</code></div>
     <div class="tile"><div class="ic">👥</div><b>משתמשים מורשים</b><span>רק מי שברשימה מדבר עם הבוט</span><code>MATTERMOST_ALLOWED_USERS</code></div>
-    <div class="tile planned"><div class="ic">🙈</div><b>זרים לא מקבלים תשובה<span class="tag plan">מתוכנן</span></b><span>היום הם מקבלים קוד צימוד</span><code>unauthorized_dm_behavior: ignore</code></div>
     <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">מתוכנן</span></b><span>הפוד מדבר רק עם יעדים מוכרים</span></div>
     <div class="tile"><div class="ic">📘</div><b>SOUL מוגן</b><span>שינוי ב-SOUL.md תמיד דורש אישור</span><code>protected_instruction_files</code></div>
     <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>עוצר לולאה של קריאות כושלות</span><code>tool_loop_guardrails</code></div>
@@ -810,7 +809,6 @@
   <table>
     <tr><th>הגדרה</th><th>מה היא עושה</th></tr>
     <tr><td class="k">MATTERMOST_ALLOWED_USERS</td><td>רק משתמשים שברשימה יכולים לדבר עם הבוט</td></tr>
-    <tr><td class="k">unauthorized_dm_behavior: ignore</td><td><span class="plan">מתוכנן</span> מי שלא ברשימה לא מקבל שום תשובה. היום הוא מקבל קוד צימוד</td></tr>
     <tr><td class="k">group_sessions_per_user: false</td><td>DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות</td></tr>
     <tr><td class="k">NetworkPolicy</td><td><span class="plan">מתוכנן</span> OpenShift: egress רק ליעדים מוכרים, כל השאר חסום</td></tr>
     <tr><td class="k">protected_instruction_files</td><td>שינוי ב-SOUL.md תמיד דורש אישור</td></tr>

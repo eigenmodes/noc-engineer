@@ -62,9 +62,10 @@ Every config key we use still exists. Alert metric names stay the same. Our prot
 
 ## 3. Before the upgrade, on the running v0.22.5
 
-### 3.1 Can be done now, independent of the upgrade (owner OK first)
+### 3.1 Optional, low priority (the owner leans to skipping it)
 `unauthorized_dm_behavior: ignore`: today an unlisted user who DMs the bot gets a pairing code (default `pair`). With `ignore` they get no answer at all. Verified in v0.22.5 (`gateway/config.py`); it can be set globally or per platform under `platforms.mattermost.extra`.
 - Breaks: nothing for listed users. Rollback: remove the line + deploy. Cost: one line in git `config.yaml`.
+- Why it is optional: the pairing path only grants access if someone runs `hermes pairing approve <code>` on the server. If nobody does, the only effect of `pair` is a code message to unlisted employees.
 
 ### 3.2 Pre-flight
 1. Re-check that v0.23.6 is still the newest stable tag:
@@ -131,7 +132,7 @@ Never `latest`. Pin the tag in `deploy/hermes-image.env` in the same commit.
      - a listed approver → approved;
      - anyone admitted can still **deny**;
      - a command matching `approvals.deny` → blocked immediately, also under `/yolo`;
-   - `unauthorized_dm_behavior: ignore`: a user not in `MATTERMOST_ALLOWED_USERS` DMs the bot → no answer, a warning in the log;
+   - only if §3.1 was adopted: a user not in `MATTERMOST_ALLOWED_USERS` DMs the bot → no answer, a warning in the log;
    - a clarify question expires after 90 s (or the configured value);
    - duration and hops in Langfuse not worse than baseline;
    - metrics reach Prometheus; the 3 liveness alerts evaluate (no "no data").
@@ -162,7 +163,7 @@ Never `latest`. Pin the tag in `deploy/hermes-image.env` in the same commit.
 |---|---|---|---|---|
 | `approvals.approvers` | `["*"]` | Mattermost user IDs of owner + team leads (§3.2.6) | Only these IDs answer approval (and clarify) prompts | A wrong ID → nobody can approve. Test in staging |
 | `approvals.approvers_only` | `false` | `true` | The requester is no longer an approver by default. **A customer cannot approve their own request.** Anyone admitted can still deny | Same as above |
-| `unauthorized_dm_behavior` | `pair` | `ignore` (if not done in §3.1) | Unlisted users get no reply | Nothing for listed users |
+| `unauthorized_dm_behavior` | `pair` | optional: `ignore` (see §3.1) | Unlisted users get no reply | Nothing for listed users |
 | `agent.clarify_timeout` | `90` | keep 90, or 300 for customer DMs | How long a clarify question waits | Too short: customer misses it |
 | `skills.index_desc_limit` | `60` | `200` | Longer skill descriptions in the index, better skill choice | A few more tokens per turn |
 | `compression.prepare_ahead` | `false` | `true` only if Langfuse shows compaction pauses | Prepares the next summary in the background | One background LLM call |
@@ -179,7 +180,7 @@ approvals:
   approvers_only: true
   deny:
     # existing 40 patterns + API rules from guides/2026-12-05/examples/approvals-bishop.yaml
-unauthorized_dm_behavior: ignore
+# unauthorized_dm_behavior: ignore   # optional, see §3.1
 ```
 
 ### 9.1 More settings from a review of the v0.23.6 code (efficiency, memory, security, Mattermost, models)
@@ -207,7 +208,7 @@ All are proposals (`owner_decision`). One change per deploy, each with its own r
 | Security | `gateway.allow_all_users` | `false` | pin `false` | Only listed users | — | ✅ |
 | Security | `skills.inline_shell` | `false` | pin `false` | Skills cannot run shell inline | — | ✅ |
 | Security | `security.redact_phone_numbers` | `true` | keep | Phone numbers redacted | — | ❌ new |
-| Mattermost | `unauthorized_dm_behavior` | `pair` | `ignore` | Unlisted users get no reply | — | ✅ |
+| Mattermost | `unauthorized_dm_behavior` | `pair` | optional `ignore` (low priority, §3.1) | Unlisted users get no reply | — | ✅ |
 | Mattermost | `MATTERMOST_BOT_USERS` (env) | empty | other bots' IDs | Bot-to-bot loop guard (`gateway.bot_loop_guard`, `max_hops: 4`) | — | ❌ new |
 | Mattermost | `approvals.approvers`, `approvals.approvers_only` | `["*"]`, `false` | owner IDs, `true` | A customer cannot approve | Wrong ID → nobody approves | ❌ new |
 | Models | `fallback_providers` | `[]` | kimi-3k, when it is ready | An answer when DeepSeek is overloaded | Different model, different quality; test evals on it | ✅ |

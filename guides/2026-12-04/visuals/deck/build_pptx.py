@@ -352,14 +352,13 @@ def build():
     header(s, "אבטחה · 2/2", "מי מדבר עם הבוט, ומה נשמר")
     table(s, 120, 260, 1680, [
         ("MATTERMOST_ALLOWED_USERS", "רק משתמשים שברשימה יכולים לדבר עם הבוט"),
-        ("unauthorized_dm_behavior: ignore", "מתוכנן: מי שלא ברשימה לא מקבל שום תשובה. היום הוא מקבל קוד צימוד"),
         ("group_sessions_per_user: false", "DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות"),
         ("NetworkPolicy", "מתוכנן: OpenShift. egress רק ליעדים מוכרים, כל השאר חסום"),
         ("protected_instruction_files", "שינוי ב-SOUL.md תמיד דורש אישור"),
         ("HERMES_LANGFUSE_CAPTURE: sanitized", "ב-traces: secrets מוסתרים ושדות מקוצרים"),
-        ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=78, vsize=26)
-    box(s, 120, 892, 1680, 76, fill="bg2")
-    text(s, 150, 892, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
+        ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)
+    box(s, 120, 830, 1680, 76, fill="bg2")
+    text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 12)
 
 
