@@ -259,7 +259,7 @@
   .archx .tag.plan{color:#9a5b00;background:#FDF0D5;border:1px solid #E9C77B}
   .archx .tag.live{color:var(--ok);background:var(--okSoft);border:1px solid #b5dcc4}
   .archx .sec{top:612px;left:20px;width:1880px;height:222px;--c:var(--ok)}
-  .archx .sgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:11px}
+  .archx .sgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
   .archx .sgrid .tile{height:150px;padding:11px 12px}
   .archx .sgrid .tile .ic{width:34px;height:34px;font-size:18px;margin-bottom:7px}
   .archx .sgrid .tile b{font-size:15.5px}
@@ -341,24 +341,24 @@
   <path d="M960,594 L960,603 L1440,603 L1440,472 L1466,472" fill="none" stroke="#6B3FA0" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ap)"/>
   </g>
 </svg>
-<div class="wl" style="top:101px;right:1210px;color:#C9540A">פעם אחת, בסוף: prompt ותוצאות ה-tools</div>
+<div class="wl" style="top:101px;right:1290px;color:#C9540A">ה-LLM נקרא פעם אחת, בסוף</div>
 
 <!-- header -->
 <div class="abs hd">
   <img src="rafiki-logo-512.png" alt="">
-  <div><h1>Rafiki</h1><div class="sub">סוכן ה-NOC שלנו בפרודקשן · Architecture</div></div>
+  <div><h1>Rafiki</h1><div class="sub">סוכן NOC · Architecture</div></div>
   <div class="badges">
     <div class="badge">🏢 On-Prem · OpenShift</div>
     <div class="badge">⚙️ Hermes Agent v0.22.5</div>
-    <div class="badge">🔒 Read-only · נאכף ב-config · הפיך</div>
+    <div class="badge">🔒 Read-only</div>
   </div>
 </div>
 
 <!-- triggers -->
 <div class="abs pn trg">
   <div class="pt"><i>📥</i>מי מפעיל את הבוט</div>
-  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - הודעה פרטית: session אישי<br>ערוץ צוות: session משותף<br>רק משתמשים מורשים</span></div></div></div>
-  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b><span>הקוד מחליט אם יש חדש, <span style="display:inline;white-space:nowrap">ה-LLM</span> רק מנסח</span></div></div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - הודעה פרטית<br>ערוץ צוות<br>רק משתמשים מורשים</span></div></div></div>
+  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b></div></div>
     <div class="cron">
       <div class="tile"><b>סריקת אנומליות</b><span>כל 5 דקות</span></div>
       <div class="tile"><b>Jira tickets</b><span>כל 5 דקות</span></div>
@@ -370,26 +370,26 @@
 
 <!-- pod -->
 <div class="abs pn pod">
-  <div class="pt"><i>☸️</i>OpenShift Pod <small>replica אחת · Recreate · image נעול</small></div>
+  <div class="pt"><i>☸️</i>OpenShift</div>
   <div class="top2">
     <div class="brand"><img src="rafiki-logo-512.png" alt=""><b>Rafiki</b><span>סוכן NOC על Hermes</span></div>
     <div class="hats">
       <div class="h">4 כובעים</div>
-      <div class="tile"><div class="ic">💬</div><div><b>שירות לקוחות</b><span>עונה בצ׳אט ומאתר את מקור התקלה</span></div></div>
+      <div class="tile"><div class="ic">💬</div><div><b>שירות לקוחות</b><span>עונה בצ׳אט ומאתר תקלות</span></div></div>
       <div class="tile"><div class="ic">📈</div><div><b>ניטור אנומליות</b><span>רק חריגות חדשות</span></div></div>
-      <div class="tile"><div class="ic">📋</div><div><b>דוח בוקר</b><span>פתוח, נסגר, חוזר</span></div></div>
-      <div class="tile"><div class="ic">🛠️</div><div><b>חוקר Jira</b><span>חוקר, וכותב רק comment</span></div></div>
+      <div class="tile"><div class="ic">📋</div><div><b>דוח בוקר</b></div></div>
+      <div class="tile"><div class="ic">🛠️</div><div><b>חוקר Jira</b></div></div>
     </div>
   </div>
   <div class="two">
     <div class="box"><h4>Hermes Gateway <small>· מערכת ההפעלה</small></h4><ul>
-      <li>Sessions והיסטוריית שיחה</li><li>לולאת מודל ↔ tools</li><li>Approvals ו-deny list</li>
-      <li>Cron scheduler</li><li>Langfuse plugin ו-health exporter</li></ul></div>
+      <li>Sessions</li><li>Tools ↔ LLM</li><li>Approvals ו-deny list</li>
+      <li>Cron</li><li>Langfuse</li></ul></div>
     <div class="box app"><h4>Rafiki <small>· מה שאנחנו הגדרנו, מ-git</small></h4><ul>
       <li>SOUL.md: זהות וכללים</li><li>Skills: הידע של הצוות, נטען לפי צורך</li>
-      <li>noc.py: tools לקריאה בלבד דרך terminal</li><li>config.yaml: הגדרות נעולות</li><li>נטען מחדש מ-git בכל startup</li></ul></div>
+      <li>noc.py: tools לקריאה בלבד</li><li>config.yaml: הגדרות נעולות</li></ul></div>
   </div>
-  <div class="pvc">💾 <b>PVC</b> state.db, sessions, זיכרון ו-cron state</div>
+  <div class="pvc">💾 <b>PVC</b> שיחות, זיכרון ו-DB</div>
 </div>
 
 <!-- data -->
@@ -407,30 +407,29 @@
 
 <!-- LLM -->
 <div class="abs pn llm">
-  <div class="pt"><i>🧠</i>שכבת LLM <small>On-Prem</small></div>
-  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">ראשי</span></b><span>vLLM פנימי · נקרא פעם אחת, בסוף</span></div></div></div>
+  <div class="pt"><i>🧠</i>LLM</div>
+  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">ראשי</span></b><span>נקרא פעם אחת, בסוף</span></div></div></div>
   <div class="tile"><div class="row"><div class="ic">🅺</div><div><b>Kimi-3k<span class="tag plan">מתוכנן</span></b><span>גיבוי כש-DeepSeek עמוס</span></div></div></div>
 </div>
 
 <!-- observability -->
 <div class="abs pn obs">
   <div class="pt"><i>🔭</i>Observability</div>
-  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>trace לכל שאלה: LLM calls, tools, tokens<br>Capture: sanitized, ה-secrets מוסתרים</span></div></div></div>
-  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span><span dir="ltr" style="display:inline">OTel → Prometheus → Grafana</span><br>3 התראות: gateway, chat ו-cron</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>מה קרה בכל תשובה<br>ה-secrets מוסתרים</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span>האם הבוט חי · 3 התראות</span></div></div></div>
 </div>
 
 <!-- security -->
 <div class="abs pn sec">
   <div class="pt"><i>🛡️</i>אבטחה ובקרה <small>נאכף ב-config ובהרשאות, לא ב-prompt</small></div>
   <div class="sgrid">
-    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>פקודה מסוכנת מחכה לאישור של אדם</span><code>approvals.mode: manual</code></div>
-    <div class="tile"><div class="ic">🌙</div><b>בלי אדם, בלי הרצה</b><span>Cron והרצות בלי אדם: חסום</span><code>cron_mode: deny</code></div>
-    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 patterns שחסומים תמיד, גם ב-yolo</span></div>
+    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>פקודה מסוכנת מחכה לאישור אדם, או נחסמת אם היא ב-deny list</span><code>approvals.mode: manual</code></div>
+    <div class="tile"><div class="ic">🌙</div><b>בלי אדם, בלי הרצה</b><span>פקודה מסוכנת ב-cron נחסמת</span><code>cron_mode: deny</code></div>
+    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 פקודות חסומות תמיד</span></div>
     <div class="tile"><div class="ic">👥</div><b>משתמשים מורשים</b><span>רק מי שברשימה מדבר עם הבוט</span><code>MATTERMOST_ALLOWED_USERS</code></div>
-    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">מתוכנן</span></b><span>OpenShift: egress רק ליעדים מוכרים</span></div>
+    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">מתוכנן</span></b><span>הפוד מדבר רק עם יעדים מוכרים</span></div>
     <div class="tile"><div class="ic">📘</div><b>SOUL מוגן</b><span>שינוי ב-SOUL.md תמיד דורש אישור</span></div>
-    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>קריאות כושלות שחוזרות נעצרות</span><code>tool_loop_guardrails</code></div>
-    <div class="tile planned"><div class="ic">🧱</div><b>Policy plugin<span class="tag plan">מתוכנן</span></b><span>ב-terminal רץ רק noc.py, כל השאר נחסם. אם נופל, חוסם</span></div>
+    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>עוצר לולאה של קריאות כושלות</span><code>tool_loop_guardrails</code></div>
   </div>
 </div>
 
@@ -439,18 +438,18 @@
   <div class="pt"><i>🚀</i>פריסה וגיבוי <small>git main הוא מקור האמת</small></div>
   <div class="flow">
     <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>קוד, skills ו-config</span></div></div><div class="ar">←</div>
-    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Build ו-deploy</span></div></div><div class="ar">←</div>
-    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>Restart וטעינה מ-git</span></div></div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>פריסה</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>עולה מחדש מ-git</span></div></div>
   </div>
   <div class="flow">
-    <div class="tile"><div class="ic">🔄</div><div><b>Git sync</b><span>גיבוי של כל Hermes home</span></div></div><div class="ar">←</div>
-    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>Snapshot repo</b><span>קוד, skills, DB וזיכרון, בנפרד מ-main</span></div></div>
+    <div class="tile"><div class="ic">🔄</div><div><b>Git sync</b><span>גיבוי מלא</span></div></div><div class="ar">←</div>
+    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>repo גיבוי</b><span>קוד, DB וזיכרון</span></div></div>
   </div>
 </div>
 
 <!-- improvement loop -->
 <div class="abs pn imp">
-  <div class="pt"><i>♻️</i>שיפור מתמשך <span class="tag plan">הבא</span><small>Hermes משתפר לבד, ואנחנו מחליטים מה נשאר</small></div>
+  <div class="pt"><i>♻️</i>מה נשאר לעשות <small>Hermes משתפר לבד, ואנחנו מחליטים מה נשאר</small></div>
   <div class="flow">
     <div class="tile"><div class="ic">🧪</div><div><b>Sandbox</b><span>Hermes נפרד, פיתוח ו-evals</span></div></div><div class="ar">←</div>
     <div class="tile"><div class="ic">🔔</div><div><b>התראה על פער</b><span>Snapshot מול main, לערוץ</span></div></div><div class="ar">←</div>
@@ -459,7 +458,7 @@
     <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>commit</span></div></div><div class="ar">←</div>
     <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>deploy</span></div></div>
   </div>
-  <div class="note"><b>Rollback</b>: revert ב-git ואז deploy &nbsp;·&nbsp; <b>בדיקות איכות</b>: שגיאות tools, ניסיונות חוזרים ואורך לכל skill, בלי עלות LLM &nbsp;·&nbsp; <b>Evals</b> רק ב-Sandbox</div>
+  <div class="note"><b>Rollback</b>: חזרה לגרסה הקודמת ב-git</div>
 </div>
 </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
@@ -482,55 +481,55 @@
   <path d="M960,120 L960,111 L1685,111 L1685,118" fill="none" stroke="#C9540A" stroke-width="2.5" marker-end="url(#ab)"/>
   <path d="M960,594 L960,603 L1440,603 L1440,472 L1466,472" fill="none" stroke="#6B3FA0" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ap)"/>
 </svg>
-<div class="wl" style="top:101px;left:1210px;color:#C9540A">prompt + tool results → once, at the end</div>
+<div class="wl" style="top:101px;left:1270px;color:#C9540A">LLM called once, at the end</div>
 
 <!-- header -->
 <div class="abs hd">
   <img src="rafiki-logo-512.png" alt="">
-  <div><h1>Rafiki</h1><div class="sub">Production NOC Agent Architecture</div></div>
+  <div><h1>Rafiki</h1><div class="sub">NOC Agent · Architecture</div></div>
   <div class="badges">
     <div class="badge">🏢 On-Prem · OpenShift</div>
     <div class="badge">⚙️ Hermes Agent v0.22.5</div>
-    <div class="badge">🔒 Read-only · Config-enforced · Reversible</div>
+    <div class="badge">🔒 Read-only</div>
   </div>
 </div>
 
 <!-- triggers -->
 <div class="abs pn trg">
   <div class="pt"><i>📥</i>Triggers &amp; Users</div>
-  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM: session per user<br>Channel: shared session<br>Allowed users only</span></div></div></div>
-  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b><span>Code decides if there is news, the LLM only writes</span></div></div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - private message<br>Team channel<br>Allowed users only</span></div></div></div>
+  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b></div></div>
     <div class="cron">
       <div class="tile"><b>Anomaly scan</b><span>every 5 min</span></div>
       <div class="tile"><b>Jira tickets</b><span>every 5 min</span></div>
       <div class="tile"><b>Morning report</b><span>daily 09:00</span></div>
-      <div class="tile"><b>Git sync</b><span>backup to snapshot repo</span></div>
+      <div class="tile"><b>Git sync</b><span>full backup</span></div>
     </div>
   </div>
 </div>
 
 <!-- pod -->
 <div class="abs pn pod">
-  <div class="pt"><i>☸️</i>OpenShift Pod <small>1 replica · Recreate · image pinned</small></div>
+  <div class="pt"><i>☸️</i>OpenShift</div>
   <div class="top2">
     <div class="brand"><img src="rafiki-logo-512.png" alt=""><b>Rafiki</b><span>NOC agent on Hermes</span></div>
     <div class="hats">
       <div class="h">4 Hats</div>
-      <div class="tile"><div class="ic">💬</div><div><b>Customer Service</b><span>Answers in chat, finds the root cause</span></div></div>
+      <div class="tile"><div class="ic">💬</div><div><b>Customer Service</b><span>Answers in chat, finds faults</span></div></div>
       <div class="tile"><div class="ic">📈</div><div><b>Anomaly Monitor</b><span>Only new deviations</span></div></div>
-      <div class="tile"><div class="ic">📋</div><div><b>Morning Report</b><span>Open, closed, recurring</span></div></div>
-      <div class="tile"><div class="ic">🛠️</div><div><b>Jira Investigator</b><span>Investigates, comments only</span></div></div>
+      <div class="tile"><div class="ic">📋</div><div><b>Morning Report</b></div></div>
+      <div class="tile"><div class="ic">🛠️</div><div><b>Jira Investigator</b></div></div>
     </div>
   </div>
   <div class="two">
     <div class="box"><h4>Hermes Gateway <small>· the OS</small></h4><ul>
-      <li>Sessions &amp; conversation history</li><li>Model ↔ tools loop</li><li>Approvals &amp; deny list</li>
-      <li>Cron scheduler</li><li>Langfuse plugin · health exporter</li></ul></div>
+      <li>Sessions</li><li>Tools ↔ LLM</li><li>Approvals &amp; deny list</li>
+      <li>Cron</li><li>Langfuse</li></ul></div>
     <div class="box app"><h4>Rafiki <small>· our app, from git</small></h4><ul>
       <li>SOUL.md: identity &amp; rules</li><li>Skills: team runbooks, loaded on demand</li>
-      <li>noc.py: read-only tools via terminal</li><li>config.yaml: locked settings</li><li>Reloaded from git on every startup</li></ul></div>
+      <li>noc.py: read-only tools</li><li>config.yaml: locked settings</li></ul></div>
   </div>
-  <div class="pvc">💾 <b>PVC</b> state.db (SQLite) · sessions · memories · cron state</div>
+  <div class="pvc">💾 <b>PVC</b> conversations, memory and DB</div>
 </div>
 
 <!-- data -->
@@ -548,30 +547,29 @@
 
 <!-- LLM -->
 <div class="abs pn llm">
-  <div class="pt"><i>🧠</i>LLM Layer <small>On-Prem</small></div>
-  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">primary</span></b><span>Internal vLLM · tools run first, LLM called once</span></div></div></div>
+  <div class="pt"><i>🧠</i>LLM</div>
+  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">primary</span></b><span>Called once, at the end</span></div></div></div>
   <div class="tile"><div class="row"><div class="ic">🅺</div><div><b>Kimi-3k<span class="tag plan">planned</span></b><span>Fallback when DeepSeek is overloaded</span></div></div></div>
 </div>
 
 <!-- observability -->
 <div class="abs pn obs">
   <div class="pt"><i>🔭</i>Observability</div>
-  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>Trace per question: LLM calls, tools, tokens<br>Capture: sanitized, secrets redacted</span></div></div></div>
-  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span>OTel → Prometheus → Grafana<br>3 alerts: gateway · chat · cron</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>What happened in each answer<br>Secrets redacted</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span>Is the bot alive · 3 alerts</span></div></div></div>
 </div>
 
 <!-- security -->
 <div class="abs pn sec">
   <div class="pt"><i>🛡️</i>Security &amp; Control <small>enforced by config and permissions, not by the prompt</small></div>
   <div class="sgrid">
-    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>Dangerous command waits for a human</span><code>approvals.mode: manual</code></div>
-    <div class="tile"><div class="ic">🌙</div><b>No human, no run</b><span>Cron &amp; unattended: blocked</span><code>cron_mode: deny</code></div>
-    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 patterns: kubectl/oc/helm writes, ssh, psql, git push, rm -rf</span></div>
+    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>Dangerous command waits for a human, or is blocked if it is in the deny list</span><code>approvals.mode: manual</code></div>
+    <div class="tile"><div class="ic">🌙</div><b>No human, no run</b><span>Dangerous command in cron is blocked</span><code>cron_mode: deny</code></div>
+    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 commands always blocked</span></div>
     <div class="tile"><div class="ic">👥</div><b>Allowed users</b><span>Only listed users can talk to the bot</span><code>MATTERMOST_ALLOWED_USERS</code></div>
-    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">planned</span></b><span>OpenShift: egress only to known targets</span></div>
+    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">planned</span></b><span>The pod talks only to known targets</span></div>
     <div class="tile"><div class="ic">📘</div><b>Protected SOUL</b><span>Changing SOUL.md always needs approval</span></div>
-    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>Repeated failing calls are stopped</span><code>tool_loop_guardrails</code></div>
-    <div class="tile planned"><div class="ic">🧱</div><b>Policy plugin<span class="tag plan">planned</span></b><span>pre_tool_call: terminal runs only noc.py, the rest is blocked · fail-closed</span></div>
+    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>Stops loops of failing calls</span><code>tool_loop_guardrails</code></div>
   </div>
 </div>
 
@@ -580,18 +578,18 @@
   <div class="pt"><i>🚀</i>Delivery &amp; Backup <small>git main is the source of truth</small></div>
   <div class="flow">
     <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>Code · skills · config</span></div></div><div class="ar">→</div>
-    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Build &amp; deploy</span></div></div><div class="ar">→</div>
-    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>Restart, reload from git</span></div></div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Deploy</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>Restarts from git</span></div></div>
   </div>
   <div class="flow">
-    <div class="tile"><div class="ic">🔄</div><div><b>Sync cron</b><span>Backs up the Hermes home</span></div></div><div class="ar">→</div>
-    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>Snapshot repo</b><span>Code · skills · DB · memory, separate from main</span></div></div>
+    <div class="tile"><div class="ic">🔄</div><div><b>Git sync</b><span>Full backup</span></div></div><div class="ar">→</div>
+    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>Backup repo</b><span>Code, DB and memory</span></div></div>
   </div>
 </div>
 
 <!-- improvement loop -->
 <div class="abs pn imp">
-  <div class="pt"><i>♻️</i>Continuous Improvement <span class="tag plan">next</span><small>Hermes improves on its own, we decide what stays</small></div>
+  <div class="pt"><i>♻️</i>What's left to do <small>Hermes improves on its own, we decide what stays</small></div>
   <div class="flow">
     <div class="tile"><div class="ic">🧪</div><div><b>Sandbox</b><span>Separate Hermes, dev + evals</span></div></div><div class="ar">→</div>
     <div class="tile"><div class="ic">🔔</div><div><b>Gap alert</b><span>Snapshot vs main, to a channel</span></div></div><div class="ar">→</div>
@@ -600,7 +598,7 @@
     <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>Commit</span></div></div><div class="ar">→</div>
     <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Deploy</span></div></div>
   </div>
-  <div class="note"><b>Rollback</b> = revert in git + deploy &nbsp;·&nbsp; <b>Quality checks</b>: tool errors, retries, length per skill, no LLM cost &nbsp;·&nbsp; <b>Evals</b> only in the sandbox</div>
+  <div class="note"><b>Rollback</b>: back to the previous version in git</div>
 </div>
 </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>3</span></div>
