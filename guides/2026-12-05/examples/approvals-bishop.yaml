@@ -1,0 +1,55 @@
+# Example: approvals for the Bishop API (Hermes v0.22.5)
+#
+# Goal: Rafiki may only READ from Bishop, and only on paths that contain "read".
+#
+# Important: approvals.deny cannot express "allow only X". It is a list of
+# fnmatch globs (* and ?), case-insensitive, matched against the WHOLE terminal
+# command, and it has no negation. So the design is two layers:
+#   1. deny: block every direct way to reach Bishop from the terminal
+#      (curl, wget, python -c, node -e, raw sockets) and every write method.
+#   2. noc.py: the only road to Bishop. It sends GET only, and only to paths
+#      that contain a "read" segment (see the guard in API-WRITE-SAFETY.md).
+# The real wall is the Bishop token: read-only scope. These rules are a second layer.
+#
+# Replace "bishop" with the real host fragment (e.g. "bishop.corp.local").
+# Test every rule with the script in API-WRITE-SAFETY.md before deploy:
+# a rule that matches a noc.py command line breaks the bot.
+
+approvals:
+  mode: manual
+  cron_mode: deny
+  deny:
+    # --- Direct HTTP clients toward Bishop: never. Use noc.py. ---
+    - "*curl*bishop*"
+    - "*wget*bishop*"
+    - "*http *bishop*"            # httpie: http POST bishop...
+    - "* -c *bishop*"             # python -c / bash -c / sh -c with Bishop inside
+    - "* -e *bishop*"             # node -e / perl -e / ruby -e
+    - "*nc *bishop*"              # raw sockets
+    - "*ncat*bishop*"
+    - "*telnet*bishop*"
+    - "*openssl*s_client*bishop*"
+
+    # --- Write methods toward Bishop, whatever the client ---
+    - "*-x post*bishop*"
+    - "*-x put*bishop*"
+    - "*-x patch*bishop*"
+    - "*-x delete*bishop*"
+    - "*bishop*-x post*"
+    - "*bishop*-x put*"
+    - "*bishop*-x patch*"
+    - "*bishop*-x delete*"
+    - "*--request*bishop*"
+    - "*bishop*--request*"
+
+    # --- Sending a body to Bishop (create/update payloads) ---
+    - "*bishop*--data*"
+    - "*bishop*--json*"
+    - "*bishop*--form*"
+    - "*bishop*--upload-file*"
+    - "*--post-data*bishop*"
+    - "*--post-file*bishop*"
+
+# Not covered by globs (by design, see the guide):
+# - A script file the model writes and then runs (python /tmp/x.py).
+#   That is why the token must be read-only and noc.py must be the only road.
