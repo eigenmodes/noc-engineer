@@ -294,6 +294,18 @@
   .archx.he .box li::before{content:"◂ "}
   .archx.he .tile span,.archx.he .box li{font-size:14.5px}
 
+  /* why Hermes */
+  #sHermes h2{margin-bottom:36px}
+  #sHermes .wrap{display:grid;grid-template-columns:1fr 600px;gap:44px;align-items:start}
+  #sHermes .gridh{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  #sHermes .st{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px 24px;height:166px}
+  #sHermes .st .h{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+  #sHermes .st .h i{font-style:normal;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:var(--s)}
+  #sHermes .st .h b{font-size:28px;font-weight:800;color:var(--ink)}
+  #sHermes .st p{font-size:21px;line-height:1.45;color:var(--ink2)}
+  #sHermes .art{width:600px;height:600px;margin-top:-6px}
+  #sHermes .bottomline{margin-top:26px}
+
   /* what's next */
   .nx .card{padding:34px 32px;min-height:440px;position:relative}
   .nx .card h3{font-size:34px;margin-bottom:14px}
@@ -321,6 +333,77 @@
 </section>
 
 
+
+<!-- 2. Why Hermes -->
+<section class="slide" id="sHermes">
+  <div class="eyebrow">Hermes Agent: קוד פתוח (MIT) של Nous Research</div>
+  <h2>המנוע שעליו Rafiki רץ</h2>
+  <div class="wrap">
+    <div class="gridh">
+      <div class="st" style="--s:var(--accentSoft)"><div class="h"><i>♻️</i><b>משתפר מעצמו</b></div>
+        <p>יוצר skills מניסיון, משפר אותם תוך כדי עבודה, וזוכר בין שיחות</p></div>
+      <div class="st" style="--s:var(--blueSoft)"><div class="h"><i>💬</i><b>Gateway אחד לכל הערוצים</b></div>
+        <p>Mattermost, Slack, Teams ועוד 20 ערוצים, מתהליך אחד. session נפרד לכל משתמש</p></div>
+      <div class="st" style="--s:var(--okSoft)"><div class="h"><i>⏱️</i><b>Cron מובנה</b></div>
+        <p>משימות מתוזמנות שרצות לבד. אצלנו: סריקת אנומליות, Jira ודוח בוקר</p></div>
+      <div class="st" style="--s:var(--accentSoft)"><div class="h"><i>🧠</i><b>כל מודל, בלי נעילה</b></div>
+        <p>עובד מול ה-endpoint שלנו. מחליפים מודל בלי לשנות שורת קוד</p></div>
+      <div class="st" style="--s:var(--teleSoft)"><div class="h"><i>🛡️</i><b>אבטחה מובנית</b></div>
+        <p>Approvals, deny list, הסתרת secrets והגנה על קבצי ההנחיות</p></div>
+      <div class="st" style="--s:var(--bg2)"><div class="h"><i>🧩</i><b>פתוח להרחבה</b></div>
+        <p>Skills בתקן פתוח, plugins, hooks ו-MCP</p></div>
+    </div>
+    <svg class="art" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="hg" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FBE7D3"/><stop offset="70%" stop-color="#F7F1E8" stop-opacity=".9"/><stop offset="100%" stop-color="#F7F1E8" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="wg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#F08A3C"/><stop offset="100%" stop-color="#C9540A"/>
+        </linearGradient>
+        <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#4A3A2D" flood-opacity=".18"/></filter>
+      </defs>
+      <circle cx="300" cy="300" r="295" fill="url(#hg)"/>
+      <circle cx="300" cy="300" r="282" fill="none" stroke="#E3D5C1" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
+      <circle cx="300" cy="300" r="222" fill="none" stroke="#E3D5C1" stroke-width="3" stroke-dasharray="10 9"/>
+      <!-- spokes -->
+      <g stroke="#E3C9AE" stroke-width="3">
+        <line x1="300" y1="300" x2="300" y2="78"/><line x1="300" y1="300" x2="492" y2="189"/><line x1="300" y1="300" x2="492" y2="411"/>
+        <line x1="300" y1="300" x2="300" y2="522"/><line x1="300" y1="300" x2="108" y2="411"/><line x1="300" y1="300" x2="108" y2="189"/>
+      </g>
+      <!-- wings -->
+      <g filter="url(#sh)">
+        <ellipse cx="156.0" cy="270.0" rx="60" ry="15" fill="#F3A56C" transform="rotate(30 156.0 270.0)"/>
+        <ellipse cx="444.0" cy="270.0" rx="60" ry="15" fill="#F3A56C" transform="rotate(-30 444.0 270.0)"/>
+        <ellipse cx="138.1" cy="282.6" rx="72" ry="15" fill="#EC8A45" transform="rotate(14 138.1 282.6)"/>
+        <ellipse cx="461.9" cy="282.6" rx="72" ry="15" fill="#EC8A45" transform="rotate(-14 461.9 282.6)"/>
+        <ellipse cx="134.0" cy="302.6" rx="74" ry="15" fill="#D9681F" transform="rotate(-2 134.0 302.6)"/>
+        <ellipse cx="466.0" cy="302.6" rx="74" ry="15" fill="#D9681F" transform="rotate(2 466.0 302.6)"/>
+        <ellipse cx="150.9" cy="318.5" rx="60" ry="15" fill="#B34A0A" transform="rotate(-18 150.9 318.5)"/>
+        <ellipse cx="449.1" cy="318.5" rx="60" ry="15" fill="#B34A0A" transform="rotate(18 449.1 318.5)"/>
+      </g>
+      <!-- hub -->
+      <circle cx="300" cy="300" r="92" fill="#1E1611" filter="url(#sh)"/>
+      <circle cx="300" cy="300" r="92" fill="none" stroke="#C9540A" stroke-width="6"/>
+      <circle cx="300" cy="300" r="76" fill="none" stroke="#5a4636" stroke-width="2" stroke-dasharray="4 6"/>
+      <text x="300" y="296" text-anchor="middle" font-family="Arial" font-weight="800" font-size="40" fill="#F7F1E8" direction="ltr">Hermes</text>
+      <text x="300" y="328" text-anchor="middle" font-family="Arial" font-weight="700" font-size="17" fill="#F3A56C" direction="ltr" letter-spacing="2">AGENT</text>
+      <!-- orbit nodes -->
+      <g filter="url(#sh)" font-size="38" text-anchor="middle" font-family="Noto Color Emoji, sans-serif">
+        <circle cx="300" cy="78" r="46" fill="#FFFDF9" stroke="#C9540A" stroke-width="3"/><text x="300" y="92">♻️</text>
+        <circle cx="492" cy="189" r="46" fill="#FFFDF9" stroke="#2A63A6" stroke-width="3"/><text x="492" y="203">💬</text>
+        <circle cx="492" cy="411" r="46" fill="#FFFDF9" stroke="#1F7A45" stroke-width="3"/><text x="492" y="425">⏱️</text>
+        <circle cx="300" cy="522" r="46" fill="#FFFDF9" stroke="#C9540A" stroke-width="3"/><text x="300" y="536">🧠</text>
+        <circle cx="108" cy="411" r="46" fill="#FFFDF9" stroke="#6B3FA0" stroke-width="3"/><text x="108" y="425">🛡️</text>
+        <circle cx="108" cy="189" r="46" fill="#FFFDF9" stroke="#6B5442" stroke-width="3"/><text x="108" y="203">🧩</text>
+      </g>
+      <!-- sparkles -->
+      <g fill="#C9540A" opacity=".55"><circle cx="415" cy="70" r="5"/><circle cx="560" cy="300" r="4"/><circle cx="190" cy="560" r="5"/><circle cx="40" cy="300" r="4"/><circle cx="470" cy="540" r="3"/><circle cx="130" cy="60" r="3"/></g>
+    </svg>
+  </div>
+  <div class="bottomline">לא בונים סוכן מאפס: Hermes נותן את התשתית, ואנחנו מוסיפים את הידע של הצוות.</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
+</section>
 
 <!-- 2. Architecture map, Hebrew -->
 <section class="slide archx he" id="sArchHe" dir="rtl">
@@ -461,7 +544,7 @@
   <div class="note"><b>Rollback</b>: חזרה לגרסה הקודמת ב-git</div>
 </div>
 </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>3</span></div>
 </section>
 
 <!-- 3. Architecture map -->
@@ -601,7 +684,7 @@
   <div class="note"><b>Rollback</b>: back to the previous version in git</div>
 </div>
 </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>3</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
 </section>
 
 <!-- 4. Overview: one page, three bands -->
@@ -612,7 +695,7 @@
     <div class="hats"><span class="hat">💬 שירות לקוחות</span><span class="hat">📈 ניטור אנומליות</span><span class="hat">📋 דוח בוקר</span><span class="hat">🎫 חקירת Jira</span></div>
   </div>
 
-  <div class="bl"><b>איך זה עובד</b><span>שקפים 6–8</span></div>
+  <div class="bl"><b>איך זה עובד</b><span>שקפים 7–9</span></div>
   <div class="flow">
     <div class="node"><div class="i" style="background:var(--blueSoft)">💬</div><h3>כניסה</h3>
       <p><span>שאלה ב-Mattermost</span><span>סריקה מתוזמנת ב-Cron</span></p></div>
@@ -630,16 +713,16 @@
       <p><span>ממצא, מסלול והמלצה</span><span>ב-Jira: comment בלבד</span></p></div>
   </div>
 
-  <div class="bl"><b>למה אפשר לסמוך עליו</b><span>שקפים 9–14</span></div>
+  <div class="bl"><b>למה אפשר לסמוך עליו</b><span>שקפים 10–15</span></div>
   <div class="pillars">
     <div class="pl" style="--c:var(--tele);--s:var(--teleSoft)"><div class="h"><i>🛡️</i><b>אבטחה</b></div>
-      <p><span>פקודה מסוכנת נעצרת לאישור</span><span>40 חסימות קבועות</span><span>רק משתמשים מורשים</span></p><span class="n">12–13</span></div>
+      <p><span>פקודה מסוכנת נעצרת לאישור</span><span>40 חסימות קבועות</span><span>רק משתמשים מורשים</span></p><span class="n">13–14</span></div>
     <div class="pl" style="--c:var(--blue);--s:var(--blueSoft)"><div class="h"><i>⚡</i><b>זיכרון ועומסים</b></div>
-      <p><span>context מסוכם אוטומטית</span><span>הקוד מסנן לפני המודל</span><span>timeout של 20 שניות</span></p><span class="n">10–11</span></div>
+      <p><span>context מסוכם אוטומטית</span><span>הקוד מסנן לפני המודל</span><span>timeout של 20 שניות</span></p><span class="n">11–12</span></div>
     <div class="pl" style="--c:var(--ink3);--s:var(--bg2)"><div class="h"><i>🔭</i><b>ניטור</b></div>
-      <p><span>Langfuse: מה קרה בכל תשובה</span><span>Grafana: האם הבוט חי</span></p><span class="n">14</span></div>
+      <p><span>Langfuse: מה קרה בכל תשובה</span><span>Grafana: האם הבוט חי</span></p><span class="n">15</span></div>
     <div class="pl" style="--c:var(--accent);--s:var(--accentSoft)"><div class="h"><i>💾</i><b>גיבוי</b></div>
-      <p><span>קוד ו-config ב-git</span><span>ה-DB מגובה באופן קבוע</span></p><span class="n">9</span></div>
+      <p><span>קוד ו-config ב-git</span><span>ה-DB מגובה באופן קבוע</span></p><span class="n">10</span></div>
   </div>
 
   <div class="next">
@@ -648,9 +731,9 @@
     <span class="st">התראה על פער</span><span class="a">←</span>
     <span class="st">בדיקות איכות</span><span class="a">←</span>
     <span class="st me">שיפור באישור</span>
-    <span class="n">שקף 15</span>
+    <span class="n">שקף 16</span>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>5</span></div>
 </section>
 
 <!-- 2. One sentence -->
@@ -664,7 +747,7 @@
     <div class="card"><div class="ico" style="background:var(--okSoft)">📋</div><h3>דוחות ותובנות</h3><p>סיכום בוקר ב-09:00: מה פתוח, מה נסגר ומה חוזר</p></div>
     <div class="card"><div class="ico" style="background:var(--teleSoft)">🎫</div><h3>טיפול בתקלות</h3><p>קורא קריאות Jira וחוקר אותן. הכתיבה היחידה: תגובה</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>5</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
 </section>
 
 <!-- 3. Who is Hermes -->
@@ -698,7 +781,7 @@
     </div>
   </div>
   <div class="bottomline">לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו מגדירים את הידע והכללים.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
 </section>
 
 <!-- 4. What happens to a question -->
@@ -730,7 +813,7 @@
       <div class="aline"><b>המלצה:</b> הבעיה ב-ND Bezeq, לפני Keysight. לפנות לצוות אופאל</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
 </section>
 
 <!-- 5. File tree -->
@@ -747,7 +830,7 @@
     <div class="row hl"><div class="path">deploy/</div><div class="what">OpenShift</div></div>
     <div class="row"><div class="path">evals/  tests/</div><div class="what">בדיקות איכות תשובות ובדיקות קוד</div></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
 </section>
 
 <!-- 6. Backup -->
@@ -767,7 +850,7 @@
     </div>
   </div>
   <div class="bottomline">אם המערכת קורסת: מקימים אותה מחדש מ-git, ומשחזרים את ה-DB מהגיבוי.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
 </section>
 
 
@@ -805,7 +888,7 @@
     </div>
   </div>
   <div class="bottomline">לכל שכבה יש גבול: ה-context מסוכם, skills נטענים לפי צורך, ופלטים נחתכים.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
 </section>
 
 <!-- 7b. Load -->
@@ -842,7 +925,7 @@
     </div>
   </div>
   <div class="bottomline">pod אחד, עם request של 1Gi ו-limit של 2Gi. רוב הזמן הבוט מחכה למודל, לא ל-CPU.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 <!-- 7. Security: actions -->
@@ -859,7 +942,7 @@
     <tr><td class="k">plugins.enabled: [noc-policy]</td><td><span class="plan">מתוכנן</span> policy ב-pre_tool_call: ב-terminal רץ רק noc.py. כל פקודה אחרת נחסמת, במקום לבקש אישור</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
 </section>
 
 <!-- 8. Security: access & data -->
@@ -876,7 +959,7 @@
     <tr><td class="k">Kubernetes Secret</td><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
   </table>
   <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
 </section>
 
 <!-- 9. Monitoring -->
@@ -898,7 +981,7 @@
       <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>15</span></div>
 </section>
 
 <!-- 13. What's next -->
@@ -920,7 +1003,7 @@
     <span class="st">deploy ב-Jenkins</span>
   </div>
   <div class="bottomline">השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>15</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>16</span></div>
 </section>
 
 <!-- 14. Principles -->
@@ -932,7 +1015,7 @@
     <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
     <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>16</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>17</span></div>
 </section>
 
 </body>
