@@ -417,22 +417,6 @@ def build():
     text(s, 150, 852, 1620, 80, "השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 14)
 
-    # 14 principles
-    s = prs.slides.add_slide(blank)
-    bg(s, "dark")
-    header(s, "בשורה התחתונה", "שלושה עקרונות", dark=True)
-    prs_ = [("1", "הקוד מחליט, המודל מנסח", "חישוב, סינון והחלטה מה חדש נעשים בקוד דטרמיניסטי"),
-            ("2", "Read-only", "שום שינוי ב-Production. ב-Jira מותר רק להגיב"),
-            ("3", "git הוא המקור", "image נעול, הגדרות נעולות, וכל restart חוזר ל-git")]
-    pw = (1680 - 2 * 40) / 3
-    for i, (n, h, d) in enumerate(prs_):
-        cx = 1800 - (i + 1) * pw - i * 40
-        cy = 300
-        box(s, cx, cy, pw, 520, fill="darkCard", line="darkCard")
-        text(s, cx + 52, cy + 56, pw - 104, 80, n, size=64, color="accent", bold=True)
-        text(s, cx + 52, cy + 150, pw - 104, 120, h, size=42, color="darkInk", bold=True, ltr=(h == "Read-only"))
-        text(s, cx + 52, cy + 280, pw - 104, 200, d, size=30, color="darkSoft")
-    footer(s, 15, dark=True)
 
     out = HERE / "rafiki-architecture-detailed.pptx"
     prs.save(out)
