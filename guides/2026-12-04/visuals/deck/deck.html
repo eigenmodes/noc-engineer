@@ -54,7 +54,10 @@
   .osapp .card h3{font-size:44px}
   .osapp .tag{font-size:24px;color:var(--ink3);margin-bottom:22px}
   .osapp ul{list-style:none}
-  .osapp li{padding:13px 0;border-bottom:1.5px solid var(--line);font-size:28px}
+  .osapp li{padding:13px 0;border-bottom:1.5px solid var(--line);font-size:27px;display:grid;grid-template-columns:1fr 290px;gap:20px;align-items:center}
+  .osapp li .t{order:2;direction:ltr;text-align:left;font-weight:700;color:var(--ink);font-size:26px}
+  .osapp .app li .t{color:var(--accent)}
+  .osapp li .d{order:1}
   .osapp li:last-child{border-bottom:none}
   .osapp .os{border-color:#cdbba3;background:#fff}
   .osapp .app{border:3px solid var(--accent);background:#FFF8F0}
@@ -77,11 +80,11 @@
 
   /* tree */
   .tree{display:grid;grid-template-columns:1fr;gap:0;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:22px 36px}
-  .row{display:grid;grid-template-columns:520px 1fr;align-items:center;padding:16px 0;border-bottom:1.5px solid var(--line)}
+  .row{display:grid;grid-template-columns:1fr 470px;align-items:center;padding:16px 0;border-bottom:1.5px solid var(--line)}
   .row:last-child{border-bottom:none}
-  .row .path{font-size:28px;font-weight:700;color:var(--ink);direction:ltr;text-align:right;padding-left:40px;font-family:"Courier New","Liberation Mono",monospace}
+  .row .path{order:2;font-size:28px;font-weight:700;color:var(--ink);direction:ltr;text-align:left;padding-right:40px;font-family:"Courier New","Liberation Mono",monospace}
   .row .path.sub{padding-right:48px;font-weight:400;color:var(--ink2)}
-  .row .what{font-size:26px;color:var(--ink2)}
+  .row .what{order:1;font-size:26px;color:var(--ink2)}
   .row.hl .path{color:var(--accent)}
 
   /* sync */
@@ -101,7 +104,7 @@
   th,td{text-align:right;padding:22px 30px;font-size:28px;border-bottom:1.5px solid var(--line);vertical-align:middle}
   th{background:var(--bg2);font-size:24px;color:var(--ink3);font-weight:700}
   tr:last-child td{border-bottom:none}
-  td.k{font-family:"Courier New","Liberation Mono",monospace;direction:ltr;text-align:right;font-weight:700;color:var(--ink);font-size:24px;width:560px;white-space:nowrap}
+  td.k{font-family:"Courier New","Liberation Mono",monospace;direction:ltr;text-align:left;font-weight:700;color:var(--ink);font-size:24px;width:560px;white-space:nowrap}
 
   /* monitoring */
   .mon .card{padding:48px 48px}
@@ -614,24 +617,24 @@
       <h3 class="en" style="text-align:right">Hermes Agent</h3>
       <div class="tag">קוד פתוח של Nous Research · image נעול <span class="en">v0.22.5</span></div>
       <ul>
-        <li>חיבור ל-Mattermost: ערוצים ו-DM - הודעות פרטיות</li>
-        <li>sessions והיסטוריה (<span class="en">state.db</span>)</li>
-        <li>Model ↔ Tools loop</li>
-        <li>טעינת skills ו-cron מובנה</li>
-        <li>אישורים, חסימות והסתרת secrets</li>
-        <li>plugins (Langfuse) ו-metrics על מצב הבוט</li>
+        <li><span class="d">ערוצים ו-DM - הודעות פרטיות</span><span class="t">Mattermost</span></li>
+        <li><span class="d">sessions והיסטוריה של שיחות</span><span class="t">state.db</span></li>
+        <li><span class="d">הלולאה שמריצה את המודל והכלים</span><span class="t">Model ↔ Tools</span></li>
+        <li><span class="d">טעינת ידע ותזמון מובנה</span><span class="t">skills · cron</span></li>
+        <li><span class="d">אישורים, חסימות והסתרת secrets</span><span class="t">approvals · deny</span></li>
+        <li><span class="d">Langfuse ומדדים על מצב הבוט</span><span class="t">plugins · metrics</span></li>
       </ul>
     </div>
     <div class="card app">
       <h3>Rafiki: מה שאנחנו הגדרנו</h3>
       <div class="tag">repo אחד ב-git, הכול נבדק בריוויו</div>
       <ul>
-        <li><span class="en">SOUL.md</span>: זהות, כללים וניתוב</li>
-        <li>skills: הידע הצוותי, צעד אחר צעד</li>
-        <li><span class="en">noc.py</span>: הכלים לכל מקורות הנתונים</li>
-        <li>4 cron scripts: הקוד מחליט מה חדש</li>
-        <li><span class="en">config.yaml</span>: מודל, אישורים, ניטור</li>
-        <li>deploy: image, k8s ו-<span class="en">start.sh</span></li>
+        <li><span class="d">זהות, כללים וניתוב</span><span class="t">SOUL.md</span></li>
+        <li><span class="d">הידע הצוותי, צעד אחר צעד</span><span class="t">skills/</span></li>
+        <li><span class="d">הכלים לכל מקורות הנתונים</span><span class="t">noc.py</span></li>
+        <li><span class="d">ארבעה scripts שמחליטים מה חדש</span><span class="t">cron/</span></li>
+        <li><span class="d">מודל, אישורים, ניטור</span><span class="t">config.yaml</span></li>
+        <li><span class="d">image, k8s ו-start.sh</span><span class="t">deploy/</span></li>
       </ul>
     </div>
   </div>
@@ -679,7 +682,7 @@
     <div class="row hl"><div class="path">SOUL.md</div><div class="what">הזהות והכללים של Rafiki, ולאיזה skill לפנות</div></div>
     <div class="row hl"><div class="path">config.yaml</div><div class="what">הגדרות Hermes: מודל, אישורים, sessions, ניטור</div></div>
     <div class="row"><div class="path">distribution.yaml</div><div class="what">אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)</div></div>
-    <div class="row hl"><div class="path">skills/</div><div class="what">skills: הוראות והסברים על כל תחומי האחריות של הצוות</div></div>
+    <div class="row hl"><div class="path">skills/</div><div class="what">הוראות והסברים על כל תחומי האחריות של הצוות</div></div>
     <div class="row hl"><div class="path">scripts/</div><div class="what">קוד דטרמיניסטי שמבצע פעולות קריאה בלבד</div></div>
     <div class="row"><div class="path">cron/</div><div class="what">בדיקת אנומליה, דוח יומי, קריאת משימות פתוחות מ-Jira ו-git sync</div></div>
     <div class="row hl"><div class="path">deploy/</div><div class="what">OpenShift</div></div>
@@ -789,14 +792,14 @@
   <div class="eyebrow">אבטחה · 1/2</div>
   <h2>מה הבוט רשאי לעשות</h2>
   <table>
-    <tr><th>הגדרה</th><th>מה היא עושה</th></tr>
-    <tr><td class="k">approvals.mode: manual</td><td>פקודה מסוכנת נעצרת עד שאדם מאשר</td></tr>
-    <tr><td class="k">cron_mode / unattended_mode: deny</td><td>כשאין אדם מול המסך, פקודה מסוכנת נחסמת</td></tr>
-    <tr><td class="k">approvals.deny</td><td>40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf</td></tr>
-    <tr><td class="k">command_allowlist: []</td><td>אין פקודה שאושרה לתמיד</td></tr>
-    <tr><td class="k">tool_loop_guardrails</td><td>קריאות כושלות שחוזרות על עצמן נעצרות</td></tr>
-    <tr><td class="k">approvals.approvers_only: true</td><td><span class="plan">אחרי שדרוג</span> רק מי שברשימת approvers מאשר. לקוח לא יכול לאשר פקודה שהוא עצמו ביקש</td></tr>
-    <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
+    <tr><th>מה היא עושה</th><th style="text-align:left">הגדרה</th></tr>
+    <tr><td>פקודה מסוכנת נעצרת עד שאדם מאשר</td><td class="k">approvals.mode: manual</td></tr>
+    <tr><td>כשאין אדם מול המסך, פקודה מסוכנת נחסמת</td><td class="k">cron_mode / unattended_mode: deny</td></tr>
+    <tr><td>40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf</td><td class="k">approvals.deny</td></tr>
+    <tr><td>אין פקודה שאושרה לתמיד</td><td class="k">command_allowlist: []</td></tr>
+    <tr><td>קריאות כושלות שחוזרות על עצמן נעצרות</td><td class="k">tool_loop_guardrails</td></tr>
+    <tr><td><span class="plan">אחרי שדרוג</span> רק מי שברשימת approvers מאשר. לקוח לא יכול לאשר פקודה שהוא עצמו ביקש</td><td class="k">approvals.approvers_only: true</td></tr>
+    <tr><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td><td class="k">NOC_JIRA_ALLOW_COMMENT</td></tr>
   </table>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
 </section>
@@ -806,13 +809,13 @@
   <div class="eyebrow">אבטחה · 2/2</div>
   <h2>מי מדבר עם הבוט, ומה נשמר</h2>
   <table>
-    <tr><th>הגדרה</th><th>מה היא עושה</th></tr>
-    <tr><td class="k">MATTERMOST_ALLOWED_USERS</td><td>רק משתמשים שברשימה יכולים לדבר עם הבוט</td></tr>
-    <tr><td class="k">group_sessions_per_user: false</td><td>DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות</td></tr>
-    <tr><td class="k">NetworkPolicy</td><td><span class="plan">מתוכנן</span> OpenShift: egress רק ליעדים מוכרים, כל השאר חסום</td></tr>
-    <tr><td class="k">protected_instruction_files</td><td>שינוי ב-SOUL.md תמיד דורש אישור</td></tr>
-    <tr><td class="k">HERMES_LANGFUSE_CAPTURE: sanitized</td><td>ב-traces: secrets מוסתרים ושדות מקוצרים</td></tr>
-    <tr><td class="k">Kubernetes Secret</td><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
+    <tr><th>מה היא עושה</th><th style="text-align:left">הגדרה</th></tr>
+    <tr><td>רק משתמשים שברשימה יכולים לדבר עם הבוט</td><td class="k">MATTERMOST_ALLOWED_USERS</td></tr>
+    <tr><td>DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות</td><td class="k">group_sessions_per_user: false</td></tr>
+    <tr><td><span class="plan">מתוכנן</span> OpenShift: egress רק ליעדים מוכרים, כל השאר חסום</td><td class="k">NetworkPolicy</td></tr>
+    <tr><td>שינוי ב-SOUL.md תמיד דורש אישור</td><td class="k">protected_instruction_files</td></tr>
+    <tr><td>ב-traces: secrets מוסתרים ושדות מקוצרים</td><td class="k">HERMES_LANGFUSE_CAPTURE: sanitized</td></tr>
+    <tr><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td><td class="k">Kubernetes Secret</td></tr>
   </table>
   <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>

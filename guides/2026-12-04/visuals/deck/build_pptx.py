@@ -97,16 +97,18 @@ def footer(slide, n, dark=False):
 
 
 def table(slide, x, y, w, rows, kw=600, rh=86, heads=("הגדרה", "מה היא עושה"), vsize=28):
+    """English key on the left, Hebrew explanation on the right."""
+    vw = w - kw - 90
     box(slide, x, y, w, 64 + rh * len(rows), fill="card", line="line")
     box(slide, x + 2, y + 2, w - 4, 62, fill="bg2", radius=False)
-    text(slide, x + w - 30 - kw, y + 16, kw, 34, heads[0], size=24, color="ink3", bold=True)
-    text(slide, x + 30, y + 16, w - kw - 90, 34, heads[1], size=24, color="ink3", bold=True)
+    text(slide, x + 30, y + 16, kw, 34, heads[0], size=24, color="ink3", bold=True, align="l")
+    text(slide, x + w - 30 - vw, y + 16, vw, 34, heads[1], size=24, color="ink3", bold=True)
     for i, (k, v) in enumerate(rows):
         ry = y + 64 + i * rh
         if i:
             box(slide, x + 20, ry, w - 40, 2, fill="line", radius=False)
-        text(slide, x + w - 30 - kw, ry, kw, rh, k, size=24, color="ink", bold=True, anchor="m", ltr=True, align="r")
-        text(slide, x + 30, ry, w - kw - 90, rh, v, size=vsize, anchor="m")
+        text(slide, x + 30, ry, kw, rh, k, size=24, color="ink", bold=True, anchor="m", ltr=True, align="l")
+        text(slide, x + w - 30 - vw, ry, vw, rh, v, size=vsize, anchor="m")
 
 
 def three_cards(slide, cards, top=260, h=560):
@@ -187,18 +189,26 @@ def build():
     s = prs.slides.add_slide(blank)
     bg(s, "bg")
     header(s, "מי זה Hermes", "Hermes היא מערכת ההפעלה, Rafiki הוא האפליקציה")
-    cols = [("Hermes Agent", "קוד פתוח של Nous Research · image נעול v0.22.5", "card", "line",
-             ["חיבור ל-Mattermost: ערוצים ו-DM - הודעות פרטיות", "sessions והיסטוריה (state.db)", "Model ↔ Tools loop",
-              "טעינת skills ו-cron מובנה", "אישורים, חסימות והסתרת secrets", "plugins (Langfuse) ו-metrics על מצב הבוט"]),
-            ("Rafiki: מה שאנחנו הגדרנו", "repo אחד ב-git, הכול נבדק בריוויו", "appBg", "accent",
-             ["SOUL.md: זהות, כללים וניתוב", "skills: הידע הצוותי, צעד אחר צעד", "noc.py: הכלים לכל מקורות הנתונים",
-              "4 cron scripts: הקוד מחליט מה חדש", "config.yaml: מודל, אישורים, ניטור", "deploy: image, k8s ו-start.sh"])]
-    for i, (h, tag, fill, line, items) in enumerate(cols):
+    cols = [("Hermes Agent", "קוד פתוח של Nous Research · image נעול v0.22.5", "card", "line", "ink",
+             [("Mattermost", "ערוצים ו-DM - הודעות פרטיות"), ("state.db", "sessions והיסטוריה של שיחות"),
+              ("Model ↔ Tools", "הלולאה שמריצה את המודל והכלים"), ("skills · cron", "טעינת ידע ותזמון מובנה"),
+              ("approvals · deny", "אישורים, חסימות והסתרת secrets"), ("plugins · metrics", "Langfuse ומדדים על מצב הבוט")]),
+            ("Rafiki: מה שאנחנו הגדרנו", "repo אחד ב-git, הכול נבדק בריוויו", "appBg", "accent", "accent",
+             [("SOUL.md", "זהות, כללים וניתוב"), ("skills/", "הידע הצוותי, צעד אחר צעד"),
+              ("noc.py", "הכלים לכל מקורות הנתונים"), ("cron/", "ארבעה scripts שמחליטים מה חדש"),
+              ("config.yaml", "מודל, אישורים, ניטור"), ("deploy/", "image, k8s ו-start.sh")])]
+    for i, (h, tag, fill, line, tcol, items) in enumerate(cols):
         cx = 960 + 20 if i == 0 else 120
         box(s, cx, 260, 820, 580, fill=fill, line=line, lw=3 if i else 2)
         text(s, cx + 34, 292, 752, 56, h, size=44, color="ink", bold=True)
         text(s, cx + 34, 356, 752, 36, tag, size=24, color="ink3")
-        text(s, cx + 34, 412, 752, 420, items, size=28, spacing=1.55)
+        ih = 66
+        for j, (t, d) in enumerate(items):
+            iy = 410 + j * ih
+            if j:
+                box(s, cx + 34, iy, 752, 2, fill="line", radius=False)
+            text(s, cx + 34, iy, 280, ih, t, size=26, color=tcol, bold=True, anchor="m", ltr=True, align="l")
+            text(s, cx + 330, iy, 456, ih, d, size=27, anchor="m")
     box(s, 120, 868, 1680, 76, fill="bg2")
     text(s, 150, 868, 1620, 76, "לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו מגדירים את הידע והכללים.",
          size=32, color="ink", bold=True, anchor="m")
@@ -254,7 +264,7 @@ def build():
     rows = [("SOUL.md", "הזהות והכללים של Rafiki, ולאיזה skill לפנות", True),
             ("config.yaml", "הגדרות Hermes: מודל, אישורים, sessions, ניטור", True),
             ("distribution.yaml", "אילו משתני סביבה ו-secrets נדרשים (שמות בלבד)", False),
-            ("skills/", "skills: הוראות והסברים על כל תחומי האחריות של הצוות", True),
+            ("skills/", "הוראות והסברים על כל תחומי האחריות של הצוות", True),
             ("scripts/", "קוד דטרמיניסטי שמבצע פעולות קריאה בלבד", True),
             ("cron/", "בדיקת אנומליה, דוח יומי, קריאת משימות פתוחות מ-Jira ו-git sync", False),
             ("deploy/", "OpenShift", True),
@@ -265,9 +275,9 @@ def build():
         ry = 280 + i * rh
         if i:
             box(s, 150, ry, 1620, 2, fill="line", radius=False)
-        text(s, 1260, ry, 500, rh, pth, size=28, color="accent" if hl else "ink", bold=not pth.startswith(" "),
-             anchor="m", ltr=True, align="r")
-        text(s, 160, ry, 1080, rh, what, size=26, anchor="m")
+        text(s, 160, ry, 460, rh, pth, size=28, color="accent" if hl else "ink", bold=not pth.startswith(" "),
+             anchor="m", ltr=True, align="l")
+        text(s, 660, ry, 1100, rh, what, size=26, anchor="m")
     footer(s, 7)
 
     # 6 backup
