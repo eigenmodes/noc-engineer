@@ -301,7 +301,12 @@
   .archx .ans .pt{margin-bottom:6px}
   .archx .ans .al{font-size:15px;color:var(--ink2);line-height:1.6}
   .archx .ans .al b{color:var(--ink)}
-  .archx.he .dlv{width:600px}
+  .archx.he .dlv{width:1560px}
+  .archx.he .dlv .flows{display:grid;grid-template-columns:3fr 2fr;gap:36px;margin-top:18px}
+  .archx.he .dlv .flows .flow{margin:0}
+  .archx.he .dlv .flows .flow .tile{padding:22px 14px}
+  .archx.he .dlv .flows .flow .tile b{font-size:17px}
+  .archx.he .dlv .flows .flow .tile span{font-size:14px}
   .archx.he .imp{right:640px;width:940px}
   .archx.he .trg .cron .tile{padding:6px 10px}
   .archx.he .trg .cron .tile b{font-size:14.5px}
@@ -567,6 +572,7 @@
 <!-- delivery & backup -->
 <div class="abs pn dlv">
   <div class="pt"><i>🚀</i>פריסה וגיבוי <small>git main הוא מקור האמת</small></div>
+  <div class="flows">
   <div class="flow">
     <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>קוד, skills ו-config</span></div></div><div class="ar">←</div>
     <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>פריסה</span></div></div><div class="ar">←</div>
@@ -576,20 +582,9 @@
     <div class="tile"><div class="ic">🔄</div><div><b>Git sync</b><span>גיבוי מלא</span></div></div><div class="ar">←</div>
     <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>repo גיבוי</b><span>קוד, DB וזיכרון</span></div></div>
   </div>
+  </div>
 </div>
 
-<!-- improvement loop -->
-<div class="abs pn imp">
-  <div class="pt"><i>♻️</i>מה נשאר לעשות <small>Hermes משתפר לבד, ואנחנו מחליטים מה נשאר</small></div>
-  <div class="flow">
-    <div class="tile"><div class="ic">🧪</div><div><b>Sandbox</b><span>Hermes נפרד, פיתוח ו-evals</span></div></div><div class="ar">←</div>
-    <div class="tile"><div class="ic">🔔</div><div><b>התראה על פער</b><span>Snapshot מול main, לערוץ</span></div></div><div class="ar">←</div>
-    <div class="tile"><div class="ic">📊</div><div><b>בדיקות איכות</b><span>יומי, מ-Langfuse</span></div></div><div class="ar">←</div>
-    <div class="tile me"><div class="ic">✅</div><div><b>האישור שלנו</b><span>לקדם או לוותר</span></div></div><div class="ar">←</div>
-    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>commit ו-deploy</span></div></div>
-  </div>
-  <div class="note"><b>Rollback</b>: חזרה לגרסה הקודמת ב-git</div>
-</div>
 </div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>3</span></div>
 </section>
