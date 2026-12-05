@@ -281,6 +281,19 @@
   .archx .wl{position:absolute;font-size:13px;font-weight:700;color:var(--blue);background:var(--bg);padding:2px 8px;border-radius:7px;border:1px solid var(--line)}
   .archx .foot{direction:rtl}
 
+
+  /* Hebrew architecture map: same layout, mirrored */
+  .archx.he{direction:rtl}
+  .archx.he .cv{text-align:right}
+  .archx.he .trg{left:auto;right:20px} .archx.he .pod{left:auto;right:350px} .archx.he .data{left:auto;right:1080px}
+  .archx.he .llm,.archx.he .obs{left:auto;right:1470px} .archx.he .sec,.archx.he .dlv{left:auto;right:20px} .archx.he .imp{left:auto;right:800px}
+  .archx.he .badges{margin-left:0;margin-right:auto}
+  .archx.he .src span{margin-left:0;margin-right:auto;text-align:left}
+  .archx.he .tile span.tag,.archx.he .pt .tag,.archx.he .tag{margin-left:0;margin-right:8px;letter-spacing:0;text-transform:none;font-size:12.5px}
+  .archx.he .hats .h{letter-spacing:0;text-transform:none;font-size:14px}
+  .archx.he .box li::before{content:"◂ "}
+  .archx.he .tile span,.archx.he .box li{font-size:14.5px}
+
   /* what's next */
   .nx .card{padding:34px 32px;min-height:440px;position:relative}
   .nx .card h3{font-size:34px;margin-bottom:14px}
@@ -307,52 +320,148 @@
   <img class="logo" src="rafiki-logo-512.png" alt="Rafiki">
 </section>
 
-<!-- 2. Overview: one page, three bands -->
-<section class="slide one" id="s2o">
-  <div class="eyebrow">במבט אחד</div>
-  <div class="top">
-    <h2>Rafiki על דף אחד</h2>
-    <div class="hats"><span class="hat">💬 שירות לקוחות</span><span class="hat">📈 ניטור אנומליות</span><span class="hat">📋 דוח בוקר</span><span class="hat">🎫 חקירת Jira</span></div>
-  </div>
 
-  <div class="bl"><b>איך זה עובד</b><span>שקפים 3–7</span></div>
+
+<!-- 2. Architecture map, Hebrew -->
+<section class="slide archx he" id="sArchHe" dir="rtl">
+<div class="cv">
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2A63A6"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B3FA0"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#C9540A"/></marker>
+  </defs>
+  <g transform="translate(1920,0) scale(-1,1)">
+  <g fill="none" stroke="#2A63A6" stroke-width="2.5">
+    <path d="M322,240 L346,240" marker-end="url(#ac)"/>
+    <path d="M322,450 L346,450" marker-end="url(#ac)"/>
+    <path d="M1054,357 L1076,357" marker-start="url(#ac)" marker-end="url(#ac)"/>
+  </g>
+  <path d="M960,120 L960,111 L1685,111 L1685,118" fill="none" stroke="#C9540A" stroke-width="2.5" marker-end="url(#ab)"/>
+  <path d="M960,594 L960,603 L1440,603 L1440,472 L1466,472" fill="none" stroke="#6B3FA0" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ap)"/>
+  </g>
+</svg>
+<div class="wl" style="top:101px;right:1210px;color:#C9540A">פעם אחת, בסוף: prompt ותוצאות ה-tools</div>
+
+<!-- header -->
+<div class="abs hd">
+  <img src="rafiki-logo-512.png" alt="">
+  <div><h1>Rafiki</h1><div class="sub">סוכן ה-NOC שלנו בפרודקשן · Architecture</div></div>
+  <div class="badges">
+    <div class="badge">🏢 On-Prem · OpenShift</div>
+    <div class="badge">⚙️ Hermes Agent v0.22.5</div>
+    <div class="badge">🔒 Read-only · נאכף ב-config · הפיך</div>
+  </div>
+</div>
+
+<!-- triggers -->
+<div class="abs pn trg">
+  <div class="pt"><i>📥</i>מי מפעיל את הבוט</div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - הודעה פרטית: session אישי<br>ערוץ צוות: session משותף<br>רק משתמשים מורשים</span></div></div></div>
+  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b><span>הקוד מחליט אם יש חדש, <span style="display:inline;white-space:nowrap">ה-LLM</span> רק מנסח</span></div></div>
+    <div class="cron">
+      <div class="tile"><b>סריקת אנומליות</b><span>כל 5 דקות</span></div>
+      <div class="tile"><b>Jira tickets</b><span>כל 5 דקות</span></div>
+      <div class="tile"><b>דוח בוקר</b><span>כל יום ב-09:00</span></div>
+      <div class="tile"><b>Git sync</b><span>גיבוי מלא</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- pod -->
+<div class="abs pn pod">
+  <div class="pt"><i>☸️</i>OpenShift Pod <small>replica אחת · Recreate · image נעול</small></div>
+  <div class="top2">
+    <div class="brand"><img src="rafiki-logo-512.png" alt=""><b>Rafiki</b><span>סוכן NOC על Hermes</span></div>
+    <div class="hats">
+      <div class="h">4 כובעים</div>
+      <div class="tile"><div class="ic">💬</div><div><b>שירות לקוחות</b><span>עונה בצ׳אט ומאתר את מקור התקלה</span></div></div>
+      <div class="tile"><div class="ic">📈</div><div><b>ניטור אנומליות</b><span>רק חריגות חדשות</span></div></div>
+      <div class="tile"><div class="ic">📋</div><div><b>דוח בוקר</b><span>פתוח, נסגר, חוזר</span></div></div>
+      <div class="tile"><div class="ic">🛠️</div><div><b>חוקר Jira</b><span>חוקר, וכותב רק comment</span></div></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="box"><h4>Hermes Gateway <small>· מערכת ההפעלה</small></h4><ul>
+      <li>Sessions והיסטוריית שיחה</li><li>לולאת מודל ↔ tools</li><li>Approvals ו-deny list</li>
+      <li>Cron scheduler</li><li>Langfuse plugin ו-health exporter</li></ul></div>
+    <div class="box app"><h4>Rafiki <small>· מה שאנחנו הגדרנו, מ-git</small></h4><ul>
+      <li>SOUL.md: זהות וכללים</li><li>Skills: הידע של הצוות, נטען לפי צורך</li>
+      <li>noc.py: tools לקריאה בלבד דרך terminal</li><li>config.yaml: הגדרות נעולות</li><li>נטען מחדש מ-git בכל startup</li></ul></div>
+  </div>
+  <div class="pvc">💾 <b>PVC</b> state.db, sessions, זיכרון ו-cron state</div>
+</div>
+
+<!-- data -->
+<div class="abs pn data">
+  <div class="pt"><i>🗄️</i>מקורות נתונים <span class="ro">READ-ONLY</span></div>
+  <div class="src"><div class="ic">🔥</div><b>Prometheus / Thanos</b><span>metrics</span></div>
+  <div class="src"><div class="ic">📊</div><b>Grafana</b><span>alerts · viewer</span></div>
+  <div class="src"><div class="ic">📜</div><b>ECK</b><span>logs</span></div>
+  <div class="src"><div class="ic">🔀</div><b>Kafka</b><span>קצב כתיבה</span></div>
+  <div class="src"><div class="ic">📡</div><b>Keysight</b><span>ports · traffic</span></div>
+  <div class="src"><div class="ic">🧩</div><b>NetClass</b><span>rules · servers</span></div>
+  <div class="src"><div class="ic">♟️</div><b>Bishop / Gambit</b></div>
+  <div class="src"><div class="ic">🎫</div><b>Jira</b><span>read + comment</span></div>
+</div>
+
+<!-- LLM -->
+<div class="abs pn llm">
+  <div class="pt"><i>🧠</i>שכבת LLM <small>On-Prem</small></div>
+  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">ראשי</span></b><span>vLLM פנימי · נקרא פעם אחת, בסוף</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">🅺</div><div><b>Kimi-3k<span class="tag plan">מתוכנן</span></b><span>גיבוי כש-DeepSeek עמוס</span></div></div></div>
+</div>
+
+<!-- observability -->
+<div class="abs pn obs">
+  <div class="pt"><i>🔭</i>Observability</div>
+  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>trace לכל שאלה: LLM calls, tools, tokens<br>Capture: sanitized, ה-secrets מוסתרים</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span><span dir="ltr" style="display:inline">OTel → Prometheus → Grafana</span><br>3 התראות: gateway, chat ו-cron</span></div></div></div>
+</div>
+
+<!-- security -->
+<div class="abs pn sec">
+  <div class="pt"><i>🛡️</i>אבטחה ובקרה <small>נאכף ב-config ובהרשאות, לא ב-prompt</small></div>
+  <div class="sgrid">
+    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>פקודה מסוכנת מחכה לאישור של אדם</span><code>approvals.mode: manual</code></div>
+    <div class="tile"><div class="ic">🌙</div><b>בלי אדם, בלי הרצה</b><span>Cron והרצות בלי אדם: חסום</span><code>cron_mode: deny</code></div>
+    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 patterns שחסומים תמיד, גם ב-yolo</span></div>
+    <div class="tile"><div class="ic">👥</div><b>משתמשים מורשים</b><span>רק מי שברשימה מדבר עם הבוט</span><code>MATTERMOST_ALLOWED_USERS</code></div>
+    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">מתוכנן</span></b><span>OpenShift: egress רק ליעדים מוכרים</span></div>
+    <div class="tile"><div class="ic">📘</div><b>SOUL מוגן</b><span>שינוי ב-SOUL.md תמיד דורש אישור</span></div>
+    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>קריאות כושלות שחוזרות נעצרות</span><code>tool_loop_guardrails</code></div>
+    <div class="tile planned"><div class="ic">🧱</div><b>Policy plugin<span class="tag plan">מתוכנן</span></b><span>ב-terminal רץ רק noc.py, כל השאר נחסם. אם נופל, חוסם</span></div>
+  </div>
+</div>
+
+<!-- delivery & backup -->
+<div class="abs pn dlv">
+  <div class="pt"><i>🚀</i>פריסה וגיבוי <small>git main הוא מקור האמת</small></div>
   <div class="flow">
-    <div class="node"><div class="i" style="background:var(--blueSoft)">💬</div><h3>כניסה</h3>
-      <p><span>שאלה ב-Mattermost</span><span>סריקה מתוזמנת ב-Cron</span></p></div>
-    <div class="ar">←</div>
-    <div class="node core"><div class="i" style="background:var(--accent);color:#fff">⚙️</div><h3>Hermes + Rafiki</h3>
-      <p><span><b>Hermes:</b> sessions, approvals ו-cron</span><span><b>Rafiki:</b> SOUL, skills ו-noc.py</span><span>הכול נטען מ-git בכל startup</span></p></div>
-    <div class="ar">←</div>
-    <div class="node"><div class="i" style="background:var(--okSoft)">🔧</div><h3>Tools</h3>
-      <p><span>metrics, logs, Jira</span><span><b style="color:var(--ok)">Read-only</b></span></p></div>
-    <div class="ar">←</div>
-    <div class="node"><div class="i" style="background:var(--accentSoft)">🧠</div><h3>DeepSeek V4</h3>
-      <p><span>vLLM פנימי</span><span>נקרא פעם אחת, בסוף</span></p></div>
-    <div class="ar">←</div>
-    <div class="node"><div class="i" style="background:var(--teleSoft)">✅</div><h3>תשובה</h3>
-      <p><span>ממצא, מסלול והמלצה</span><span>ב-Jira: comment בלבד</span></p></div>
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>קוד, skills ו-config</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Build ו-deploy</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>Restart וטעינה מ-git</span></div></div>
   </div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🔄</div><div><b>Git sync</b><span>גיבוי של כל Hermes home</span></div></div><div class="ar">←</div>
+    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>Snapshot repo</b><span>קוד, skills, DB וזיכרון, בנפרד מ-main</span></div></div>
+  </div>
+</div>
 
-  <div class="bl"><b>למה אפשר לסמוך עליו</b><span>שקפים 8–13</span></div>
-  <div class="pillars">
-    <div class="pl" style="--c:var(--tele);--s:var(--teleSoft)"><div class="h"><i>🛡️</i><b>אבטחה</b></div>
-      <p><span>פקודה מסוכנת נעצרת לאישור</span><span>40 חסימות קבועות</span><span>רק משתמשים מורשים</span></p><span class="n">11–12</span></div>
-    <div class="pl" style="--c:var(--blue);--s:var(--blueSoft)"><div class="h"><i>⚡</i><b>זיכרון ועומסים</b></div>
-      <p><span>context מסוכם אוטומטית</span><span>הקוד מסנן לפני המודל</span><span>timeout של 20 שניות</span></p><span class="n">9–10</span></div>
-    <div class="pl" style="--c:var(--ink3);--s:var(--bg2)"><div class="h"><i>🔭</i><b>ניטור</b></div>
-      <p><span>Langfuse: מה קרה בכל תשובה</span><span>Grafana: האם הבוט חי</span></p><span class="n">13</span></div>
-    <div class="pl" style="--c:var(--accent);--s:var(--accentSoft)"><div class="h"><i>💾</i><b>גיבוי</b></div>
-      <p><span>קוד ו-config ב-git</span><span>ה-DB מגובה באופן קבוע</span></p><span class="n">8</span></div>
+<!-- improvement loop -->
+<div class="abs pn imp">
+  <div class="pt"><i>♻️</i>שיפור מתמשך <span class="tag plan">הבא</span><small>Hermes משתפר לבד, ואנחנו מחליטים מה נשאר</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🧪</div><div><b>Sandbox</b><span>Hermes נפרד, פיתוח ו-evals</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">🔔</div><div><b>התראה על פער</b><span>Snapshot מול main, לערוץ</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">📊</div><div><b>בדיקות איכות</b><span>יומי, מ-Langfuse</span></div></div><div class="ar">←</div>
+    <div class="tile me"><div class="ic">✅</div><div><b>האישור שלנו</b><span>לקדם או לוותר</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>commit</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>deploy</span></div></div>
   </div>
-
-  <div class="next">
-    <span class="lb">מה הלאה</span>
-    <span class="st">Sandbox</span><span class="a">←</span>
-    <span class="st">התראה על פער</span><span class="a">←</span>
-    <span class="st">בדיקות איכות</span><span class="a">←</span>
-    <span class="st me">שיפור באישור</span>
-    <span class="n">שקף 14</span>
-  </div>
+  <div class="note"><b>Rollback</b>: revert ב-git ואז deploy &nbsp;·&nbsp; <b>בדיקות איכות</b>: שגיאות tools, ניסיונות חוזרים ואורך לכל skill, בלי עלות LLM &nbsp;·&nbsp; <b>Evals</b> רק ב-Sandbox</div>
+</div>
+</div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
 </section>
 
@@ -393,9 +502,9 @@
   <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b><span>Code decides if there is news, the LLM only writes</span></div></div>
     <div class="cron">
       <div class="tile"><b>Anomaly scan</b><span>every 5 min</span></div>
-      <div class="tile"><b>Grafana alerts</b><span>every 2 min</span></div>
       <div class="tile"><b>Jira tickets</b><span>every 5 min</span></div>
       <div class="tile"><b>Morning report</b><span>daily 09:00</span></div>
+      <div class="tile"><b>Git sync</b><span>backup to snapshot repo</span></div>
     </div>
   </div>
 </div>
@@ -497,6 +606,55 @@
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>3</span></div>
 </section>
 
+<!-- 4. Overview: one page, three bands -->
+<section class="slide one" id="s2o">
+  <div class="eyebrow">במבט אחד</div>
+  <div class="top">
+    <h2>Rafiki על דף אחד</h2>
+    <div class="hats"><span class="hat">💬 שירות לקוחות</span><span class="hat">📈 ניטור אנומליות</span><span class="hat">📋 דוח בוקר</span><span class="hat">🎫 חקירת Jira</span></div>
+  </div>
+
+  <div class="bl"><b>איך זה עובד</b><span>שקפים 6–8</span></div>
+  <div class="flow">
+    <div class="node"><div class="i" style="background:var(--blueSoft)">💬</div><h3>כניסה</h3>
+      <p><span>שאלה ב-Mattermost</span><span>סריקה מתוזמנת ב-Cron</span></p></div>
+    <div class="ar">←</div>
+    <div class="node core"><div class="i" style="background:var(--accent);color:#fff">⚙️</div><h3>Hermes + Rafiki</h3>
+      <p><span><b>Hermes:</b> sessions, approvals ו-cron</span><span><b>Rafiki:</b> SOUL, skills ו-noc.py</span><span>הכול נטען מ-git בכל startup</span></p></div>
+    <div class="ar">←</div>
+    <div class="node"><div class="i" style="background:var(--okSoft)">🔧</div><h3>Tools</h3>
+      <p><span>metrics, logs, Jira</span><span><b style="color:var(--ok)">Read-only</b></span></p></div>
+    <div class="ar">←</div>
+    <div class="node"><div class="i" style="background:var(--accentSoft)">🧠</div><h3>DeepSeek V4</h3>
+      <p><span>vLLM פנימי</span><span>נקרא פעם אחת, בסוף</span></p></div>
+    <div class="ar">←</div>
+    <div class="node"><div class="i" style="background:var(--teleSoft)">✅</div><h3>תשובה</h3>
+      <p><span>ממצא, מסלול והמלצה</span><span>ב-Jira: comment בלבד</span></p></div>
+  </div>
+
+  <div class="bl"><b>למה אפשר לסמוך עליו</b><span>שקפים 9–14</span></div>
+  <div class="pillars">
+    <div class="pl" style="--c:var(--tele);--s:var(--teleSoft)"><div class="h"><i>🛡️</i><b>אבטחה</b></div>
+      <p><span>פקודה מסוכנת נעצרת לאישור</span><span>40 חסימות קבועות</span><span>רק משתמשים מורשים</span></p><span class="n">12–13</span></div>
+    <div class="pl" style="--c:var(--blue);--s:var(--blueSoft)"><div class="h"><i>⚡</i><b>זיכרון ועומסים</b></div>
+      <p><span>context מסוכם אוטומטית</span><span>הקוד מסנן לפני המודל</span><span>timeout של 20 שניות</span></p><span class="n">10–11</span></div>
+    <div class="pl" style="--c:var(--ink3);--s:var(--bg2)"><div class="h"><i>🔭</i><b>ניטור</b></div>
+      <p><span>Langfuse: מה קרה בכל תשובה</span><span>Grafana: האם הבוט חי</span></p><span class="n">14</span></div>
+    <div class="pl" style="--c:var(--accent);--s:var(--accentSoft)"><div class="h"><i>💾</i><b>גיבוי</b></div>
+      <p><span>קוד ו-config ב-git</span><span>ה-DB מגובה באופן קבוע</span></p><span class="n">9</span></div>
+  </div>
+
+  <div class="next">
+    <span class="lb">מה הלאה</span>
+    <span class="st">Sandbox</span><span class="a">←</span>
+    <span class="st">התראה על פער</span><span class="a">←</span>
+    <span class="st">בדיקות איכות</span><span class="a">←</span>
+    <span class="st me">שיפור באישור</span>
+    <span class="n">שקף 15</span>
+  </div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
+</section>
+
 <!-- 2. One sentence -->
 <section class="slide" id="s2">
   <div class="eyebrow">מה המערכת עושה</div>
@@ -508,7 +666,7 @@
     <div class="card"><div class="ico" style="background:var(--okSoft)">📋</div><h3>דוחות ותובנות</h3><p>סיכום בוקר ב-09:00: מה פתוח, מה נסגר ומה חוזר</p></div>
     <div class="card"><div class="ico" style="background:var(--teleSoft)">🎫</div><h3>טיפול בתקלות</h3><p>קורא קריאות Jira וחוקר אותן. הכתיבה היחידה: תגובה</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>4</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>5</span></div>
 </section>
 
 <!-- 3. Who is Hermes -->
@@ -542,7 +700,7 @@
     </div>
   </div>
   <div class="bottomline">לא כתבנו סוכן מאפס. Hermes נותן את התשתית, ואנחנו מגדירים את הידע והכללים.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>5</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
 </section>
 
 <!-- 4. What happens to a question -->
@@ -574,7 +732,7 @@
       <div class="aline"><b>המלצה:</b> הבעיה ב-ND Bezeq, לפני Keysight. לפנות לצוות אופאל</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>6</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
 </section>
 
 <!-- 5. File tree -->
@@ -591,7 +749,7 @@
     <div class="row hl"><div class="path">deploy/</div><div class="what">OpenShift</div></div>
     <div class="row"><div class="path">evals/  tests/</div><div class="what">בדיקות איכות תשובות ובדיקות קוד</div></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>7</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
 </section>
 
 <!-- 6. Backup -->
@@ -611,7 +769,7 @@
     </div>
   </div>
   <div class="bottomline">אם המערכת קורסת: מקימים אותה מחדש מ-git, ומשחזרים את ה-DB מהגיבוי.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>8</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
 </section>
 
 
@@ -649,7 +807,7 @@
     </div>
   </div>
   <div class="bottomline">לכל שכבה יש גבול: ה-context מסוכם, skills נטענים לפי צורך, ופלטים נחתכים.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>9</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
 </section>
 
 <!-- 7b. Load -->
@@ -686,7 +844,7 @@
     </div>
   </div>
   <div class="bottomline">pod אחד, עם request של 1Gi ו-limit של 2Gi. רוב הזמן הבוט מחכה למודל, לא ל-CPU.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>10</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
 </section>
 
 <!-- 7. Security: actions -->
@@ -703,7 +861,7 @@
     <tr><td class="k">plugins.enabled: [noc-policy]</td><td><span class="plan">מתוכנן</span> policy ב-pre_tool_call: ב-terminal רץ רק noc.py. כל פקודה אחרת נחסמת, במקום לבקש אישור</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
 </section>
 
 <!-- 8. Security: access & data -->
@@ -720,7 +878,7 @@
     <tr><td class="k">Kubernetes Secret</td><td>ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם</td></tr>
   </table>
   <div class="bottomline">ההגנה יושבת בהרשאות וב-config, לא ב-prompt.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>12</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
 </section>
 
 <!-- 9. Monitoring -->
@@ -742,7 +900,7 @@
       <div class="use">3 alerts. בוט שנפל לא שולח traces, ולכן צריך את שניהם</div>
     </div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>13</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
 </section>
 
 <!-- 13. What's next -->
@@ -764,7 +922,7 @@
     <span class="st">deploy ב-Jenkins</span>
   </div>
   <div class="bottomline">השיפור אוטומטי, ההחלטה שלנו, ו-rollback הוא חזרה ל-git.</div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>14</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>15</span></div>
 </section>
 
 <!-- 14. Principles -->
@@ -776,7 +934,7 @@
     <div class="pr"><div class="num">2</div><h3 class="en" style="text-align:right">Read-only</h3><p>שום שינוי ב-Production. ב-Jira מותר רק להגיב</p></div>
     <div class="pr"><div class="num">3</div><h3>git הוא המקור</h3><p>image נעול, הגדרות נעולות, וכל restart חוזר ל-git</p></div>
   </div>
-  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>15</span></div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>16</span></div>
 </section>
 
 </body>

@@ -2,11 +2,11 @@
 
 ```
 2026-12-04/
-├── visuals/rafiki-architecture/      תמונת ארכיטקטורה של Rafiki (PNG 4K + PDF). זה שקף 3 במצגת, המקור ב-deck.html
-├── visuals/deck/                    מצגת Rafiki · NOC Agent · Architecture למנהלים (15 שקפים, עובדת בלי רשת)
+├── visuals/rafiki-architecture/      מפת הארכיטקטורה של Rafiki, PNG 4K + PDF: rafiki-architecture-he (עברית, שקף 2) ו-rafiki-architecture (אנגלית, שקף 3). המקור ב-deck.html
+├── visuals/deck/                    מצגת Rafiki · NOC Agent · Architecture למנהלים (16 שקפים, עובדת בלי רשת)
 │   ├── rafiki-architecture-detailed.pdf    להצגה
-│   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL). שקפים 2 ו-3 (סקירה ומפת ארכיטקטורה) נכנסים כתמונה
-│   ├── png/slide-01..15.png                שקף-שקף, להכנסה למסמכים או למצגת אחרת
+│   ├── rafiki-architecture-detailed.pptx   לעריכה (PowerPoint, עברית RTL). שקפים 2–4 (מפה בעברית, מפה באנגלית, סקירה) נכנסים כתמונה
+│   ├── png/slide-01..16.png                שקף-שקף, להכנסה למסמכים או למצגת אחרת
 │   └── deck.html, build_pptx.py            המקור לעריכה ובנייה מחדש
 ├── scripts/                         עותקים לעיון. המקור הפעיל נשאר במקומו ב-repo (ה-Dockerfile וה-cron משתמשים בו)
 │   ├── check_skills.py              ← deploy/      מאיפה מגיע כל skill שטעון (git / MODIFIED / bundled / agent)
