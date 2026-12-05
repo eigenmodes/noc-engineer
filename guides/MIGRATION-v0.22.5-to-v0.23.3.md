@@ -1,3 +1,5 @@
+> **Superseded (2026-12-05):** use `guides/2026-12-05/llm-guides/MIGRATION-v0.22.5-to-v0.23.6.md`, the full migration file.
+
 # Migration: Hermes v0.22.5 → v0.23.3 (Docker / Kubernetes, Mattermost)
 
 For the coding agent or the operator doing the upgrade. Every statement was checked in the source of both

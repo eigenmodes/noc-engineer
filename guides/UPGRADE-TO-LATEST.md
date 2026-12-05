@@ -1,3 +1,5 @@
+> **Superseded (2026-12-05):** use `guides/2026-12-05/llm-guides/MIGRATION-v0.22.5-to-v0.23.6.md`, the full migration file.
+
 # Upgrade Hermes v0.22.5 → v0.23.6, keeping every setting: guide for the implementing LLM
 
 **Status:** planned, not executed. Production runs **v0.22.5**. The target is **v0.23.6**

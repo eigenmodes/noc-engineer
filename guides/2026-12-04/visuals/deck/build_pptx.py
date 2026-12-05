@@ -341,7 +341,7 @@ def build():
         ("approvals.deny", "40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf"),
         ("command_allowlist: []", "אין פקודה שאושרה לתמיד"),
         ("tool_loop_guardrails", "קריאות כושלות שחוזרות על עצמן נעצרות"),
-        ("plugins.enabled: [noc-policy]", "מתוכנן: policy ב-pre_tool_call. ב-terminal רץ רק noc.py, כל פקודה אחרת נחסמת במקום לבקש אישור"),
+        ("approvals.approvers_only: true", "אחרי שדרוג: רק מי שברשימת approvers מאשר. לקוח לא יכול לאשר פקודה שהוא עצמו ביקש"),
         ("NOC_JIRA_ALLOW_COMMENT", "הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)")], rh=80, vsize=26)
     footer(s, 11)
 
@@ -351,13 +351,14 @@ def build():
     header(s, "אבטחה · 2/2", "מי מדבר עם הבוט, ומה נשמר")
     table(s, 120, 260, 1680, [
         ("MATTERMOST_ALLOWED_USERS", "רק משתמשים שברשימה יכולים לדבר עם הבוט"),
+        ("unauthorized_dm_behavior: ignore", "מתוכנן: מי שלא ברשימה לא מקבל שום תשובה. היום הוא מקבל קוד צימוד"),
         ("group_sessions_per_user: false", "DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות"),
         ("NetworkPolicy", "מתוכנן: OpenShift. egress רק ליעדים מוכרים, כל השאר חסום"),
         ("protected_instruction_files", "שינוי ב-SOUL.md תמיד דורש אישור"),
         ("HERMES_LANGFUSE_CAPTURE: sanitized", "ב-traces: secrets מוסתרים ושדות מקוצרים"),
-        ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=80)
-    box(s, 120, 830, 1680, 76, fill="bg2")
-    text(s, 150, 830, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
+        ("Kubernetes Secret", "ה-secrets לא ב-git. ב-git נמצאים רק השמות שלהם")], rh=78, vsize=26)
+    box(s, 120, 892, 1680, 76, fill="bg2")
+    text(s, 150, 892, 1620, 76, "ההגנה יושבת בהרשאות וב-config, לא ב-prompt.", size=32, color="ink", bold=True, anchor="m")
     footer(s, 12)
 
 

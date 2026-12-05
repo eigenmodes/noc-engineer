@@ -192,7 +192,7 @@
   .one .next .a{font-size:26px;color:#8a7360}
   .one .next .n{font-size:17px;font-weight:700;color:#a8927d;white-space:nowrap;margin-right:6px}
 
-  #s7 td{padding:18px 30px}
+  #s7 td,#s8 td{padding:18px 30px}
   .plan{font-size:19px;font-weight:700;color:var(--accent);background:var(--accentSoft);border-radius:999px;padding:3px 12px;margin-left:8px;vertical-align:3px}
 
   /* architecture map (English, LTR), drawn at 1920x1080 and scaled into the slide */
@@ -794,7 +794,7 @@
     <tr><td class="k">approvals.deny</td><td>40 patterns שחסומים תמיד: כתיבה ב-kubectl/oc/helm/argocd, ssh, psql, git push, curl שכותב, rm -rf</td></tr>
     <tr><td class="k">command_allowlist: []</td><td>אין פקודה שאושרה לתמיד</td></tr>
     <tr><td class="k">tool_loop_guardrails</td><td>קריאות כושלות שחוזרות על עצמן נעצרות</td></tr>
-    <tr><td class="k">plugins.enabled: [noc-policy]</td><td><span class="plan">מתוכנן</span> policy ב-pre_tool_call: ב-terminal רץ רק noc.py. כל פקודה אחרת נחסמת, במקום לבקש אישור</td></tr>
+    <tr><td class="k">approvals.approvers_only: true</td><td><span class="plan">אחרי שדרוג</span> רק מי שברשימת approvers מאשר. לקוח לא יכול לאשר פקודה שהוא עצמו ביקש</td></tr>
     <tr><td class="k">NOC_JIRA_ALLOW_COMMENT</td><td>הכתיבה היחידה במערכת: תגובה ב-Jira, מאחורי מתג (ברירת מחדל: כבוי)</td></tr>
   </table>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>11</span></div>
@@ -807,6 +807,7 @@
   <table>
     <tr><th>הגדרה</th><th>מה היא עושה</th></tr>
     <tr><td class="k">MATTERMOST_ALLOWED_USERS</td><td>רק משתמשים שברשימה יכולים לדבר עם הבוט</td></tr>
+    <tr><td class="k">unauthorized_dm_behavior: ignore</td><td><span class="plan">מתוכנן</span> מי שלא ברשימה לא מקבל שום תשובה. היום הוא מקבל קוד צימוד</td></tr>
     <tr><td class="k">group_sessions_per_user: false</td><td>DM - הודעה פרטית: נפרדת לכל משתמש · ערוץ: משותף לצוות</td></tr>
     <tr><td class="k">NetworkPolicy</td><td><span class="plan">מתוכנן</span> OpenShift: egress רק ליעדים מוכרים, כל השאר חסום</td></tr>
     <tr><td class="k">protected_instruction_files</td><td>שינוי ב-SOUL.md תמיד דורש אישור</td></tr>
