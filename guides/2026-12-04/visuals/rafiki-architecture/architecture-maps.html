@@ -297,6 +297,8 @@
 
   /* Hebrew map: answer panel + repo tree */
   .archx.he .trg{height:332px}
+  .archx.he .sgrid{grid-template-columns:repeat(8,1fr);gap:10px}
+  .archx.he .sgrid .tile code{display:block;font-size:11px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .archx .ans{top:472px;right:20px;width:300px;height:120px;padding:12px 16px}
   .archx .ans .pt{margin-bottom:6px}
   .archx .ans .al{font-size:15px;color:var(--ink2);line-height:1.6}
@@ -459,12 +461,13 @@
 <div class="abs pn sec">
   <div class="pt"><i>🛡️</i>אבטחה ובקרה <small>נאכף ב-config ובהרשאות, לא ב-prompt</small></div>
   <div class="sgrid">
-    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>פקודה מסוכנת מחכה לאישור אדם, או נחסמת אם היא ב-deny list</span><code>approvals.mode: manual</code></div>
-    <div class="tile"><div class="ic">🌙</div><b>בלי אדם, בלי הרצה</b><span>פקודה מסוכנת ב-cron נחסמת</span><code>cron_mode: deny</code></div>
-    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 פקודות חסומות תמיד</span></div>
+    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>פקודה מסוכנת מחכה לאישור. ב-cron היא נחסמת</span><code>approvals.mode: manual</code><code>cron_mode: deny</code></div>
+    <div class="tile planned"><div class="ic">🔐</div><b>מי מאשר<span class="tag plan">אחרי שדרוג</span></b><span>רק מי שברשימה. לקוח לא מאשר פקודה שביקש</span><code>approvers_only: true</code></div>
+    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 פקודות חסומות תמיד, גם ב-yolo</span><code>approvals.deny</code></div>
     <div class="tile"><div class="ic">👥</div><b>משתמשים מורשים</b><span>רק מי שברשימה מדבר עם הבוט</span><code>MATTERMOST_ALLOWED_USERS</code></div>
+    <div class="tile planned"><div class="ic">🙈</div><b>זרים לא מקבלים תשובה<span class="tag plan">מתוכנן</span></b><span>היום הם מקבלים קוד צימוד</span><code>unauthorized_dm_behavior: ignore</code></div>
     <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">מתוכנן</span></b><span>הפוד מדבר רק עם יעדים מוכרים</span></div>
-    <div class="tile"><div class="ic">📘</div><b>SOUL מוגן</b><span>שינוי ב-SOUL.md תמיד דורש אישור</span></div>
+    <div class="tile"><div class="ic">📘</div><b>SOUL מוגן</b><span>שינוי ב-SOUL.md תמיד דורש אישור</span><code>protected_instruction_files</code></div>
     <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>עוצר לולאה של קריאות כושלות</span><code>tool_loop_guardrails</code></div>
   </div>
 </div>
