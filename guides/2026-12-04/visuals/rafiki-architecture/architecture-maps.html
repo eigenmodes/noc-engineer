@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Architecture maps · Rafiki · NOC Agent · Architecture</title>
+<title>Rafiki · NOC Agent · Architecture</title>
 <style>
   /* Offline-safe: no web fonts. Arial (Windows/Mac) or Liberation Sans (Linux) both carry Hebrew. */
   :root{
@@ -294,6 +294,24 @@
   .archx.he .box li::before{content:"◂ "}
   .archx.he .tile span,.archx.he .box li{font-size:14.5px}
 
+
+  /* Hebrew map: answer panel + repo tree */
+  .archx.he .trg{height:332px}
+  .archx .ans{top:472px;right:20px;width:300px;height:120px;padding:12px 16px}
+  .archx .ans .pt{margin-bottom:6px}
+  .archx .ans .al{font-size:15px;color:var(--ink2);line-height:1.6}
+  .archx .ans .al b{color:var(--ink)}
+  .archx.he .dlv{width:600px}
+  .archx.he .imp{right:640px;width:940px}
+  .archx.he .trg .cron .tile{padding:6px 10px}
+  .archx.he .trg .cron .tile b{font-size:14.5px}
+  .archx.he .trg .cron .tile span{font-size:13px;margin-top:0}
+  .archx.he .trg > .tile{margin-bottom:8px}
+  .archx.he .imp .flow .tile .ic{display:none}
+  .archx .tree{top:854px;left:20px;width:300px;height:206px;padding:14px 18px}
+  .archx .tree .pt{margin-bottom:6px}
+  .archx .tree pre{font-family:"Courier New","Liberation Mono",monospace;font-size:14px;line-height:1.26;color:var(--ink2);font-weight:700;text-align:left;margin:0}
+
   /* why Hermes: learning loop + growth over time */
   #sHermes h2{margin-bottom:30px}
   #sHermes .main{display:grid;grid-template-columns:1fr 1fr;gap:24px;height:452px}
@@ -335,7 +353,7 @@
 </style>
 </head>
 <body>
-<!-- 2. Architecture map, Hebrew -->
+<!-- 3. At a glance: architecture map, Hebrew -->
 <section class="slide archx he" id="sArchHe" dir="rtl">
 <div class="cv">
 <svg class="wires" viewBox="0 0 1920 1080">
@@ -346,8 +364,8 @@
   </defs>
   <g transform="translate(1920,0) scale(-1,1)">
   <g fill="none" stroke="#2A63A6" stroke-width="2.5">
-    <path d="M322,240 L346,240" marker-end="url(#ac)"/>
-    <path d="M322,450 L346,450" marker-end="url(#ac)"/>
+    <path d="M322,250 L346,250" marker-end="url(#ac)"/>
+    <path d="M348,532 L324,532" marker-end="url(#ac)"/>
     <path d="M1054,357 L1076,357" marker-start="url(#ac)" marker-end="url(#ac)"/>
   </g>
   <path d="M960,120 L960,111 L1685,111 L1685,118" fill="none" stroke="#C9540A" stroke-width="2.5" marker-end="url(#ab)"/>
@@ -370,7 +388,7 @@
 <!-- triggers -->
 <div class="abs pn trg">
   <div class="pt"><i>📥</i>מי מפעיל את הבוט</div>
-  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - הודעה פרטית<br>ערוץ צוות<br>רק משתמשים מורשים</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - הודעה פרטית · ערוץ צוות<br>רק משתמשים מורשים</span></div></div></div>
   <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b></div></div>
     <div class="cron">
       <div class="tile"><b>סריקת אנומליות</b><span>כל 5 דקות</span></div>
@@ -446,6 +464,27 @@
   </div>
 </div>
 
+<!-- answer -->
+<div class="abs pn ans">
+  <div class="pt"><i>📤</i>תשובה</div>
+  <div class="al">💬 <b>בצ׳אט:</b> מה, איפה, ממתי, וראיה</div>
+  <div class="al">🎫 <b>Jira:</b> comment עם הממצאים</div>
+  <div class="al">📋 <b>דוח בוקר</b> בערוץ</div>
+</div>
+
+<!-- repo tree -->
+<div class="abs pn tree">
+  <div class="pt"><i>📁</i>מבנה הריפו</div>
+  <pre dir="ltr">noc-engineer/
+├── SOUL.md
+├── config.yaml
+├── skills/
+├── scripts/
+├── cron/
+├── deploy/
+└── evals/</pre>
+</div>
+
 <!-- delivery & backup -->
 <div class="abs pn dlv">
   <div class="pt"><i>🚀</i>פריסה וגיבוי <small>git main הוא מקור האמת</small></div>
@@ -468,8 +507,7 @@
     <div class="tile"><div class="ic">🔔</div><div><b>התראה על פער</b><span>Snapshot מול main, לערוץ</span></div></div><div class="ar">←</div>
     <div class="tile"><div class="ic">📊</div><div><b>בדיקות איכות</b><span>יומי, מ-Langfuse</span></div></div><div class="ar">←</div>
     <div class="tile me"><div class="ic">✅</div><div><b>האישור שלנו</b><span>לקדם או לוותר</span></div></div><div class="ar">←</div>
-    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>commit</span></div></div><div class="ar">←</div>
-    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>deploy</span></div></div>
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>commit ו-deploy</span></div></div>
   </div>
   <div class="note"><b>Rollback</b>: חזרה לגרסה הקודמת ב-git</div>
 </div>
