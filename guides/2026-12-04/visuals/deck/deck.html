@@ -294,17 +294,30 @@
   .archx.he .box li::before{content:"◂ "}
   .archx.he .tile span,.archx.he .box li{font-size:14.5px}
 
-  /* why Hermes */
-  #sHermes h2{margin-bottom:36px}
-  #sHermes .wrap{display:grid;grid-template-columns:1fr 600px;gap:44px;align-items:start}
-  #sHermes .gridh{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  #sHermes .st{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px 24px;height:166px}
-  #sHermes .st .h{display:flex;align-items:center;gap:14px;margin-bottom:10px}
-  #sHermes .st .h i{font-style:normal;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:var(--s)}
-  #sHermes .st .h b{font-size:28px;font-weight:800;color:var(--ink)}
-  #sHermes .st p{font-size:21px;line-height:1.45;color:var(--ink2)}
-  #sHermes .art{width:600px;height:600px;margin-top:-6px}
-  #sHermes .bottomline{margin-top:26px}
+  /* why Hermes: learning loop + growth over time */
+  #sHermes h2{margin-bottom:30px}
+  #sHermes .main{display:grid;grid-template-columns:1fr 1fr;gap:24px;height:452px}
+  #sHermes .pane{position:relative;background:var(--card);border:2px solid var(--line);border-radius:26px;padding:22px 26px;overflow:hidden}
+  #sHermes .pane .lb{font-size:24px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:12px}
+  #sHermes .pane .lb span{font-size:18px;font-weight:700;color:var(--ink3)}
+  #sHermes .stage{position:absolute;left:26px;right:26px;top:72px;bottom:18px}
+  #sHermes .stage svg{position:absolute;inset:0;width:100%;height:100%}
+  #sHermes .nd{position:absolute;width:258px;background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+  #sHermes .nd b{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--ink);white-space:nowrap}
+  #sHermes .nd b i{font-style:normal;font-size:24px}
+  #sHermes .nd small{display:block;font-size:17px;line-height:1.4;color:var(--ink2);margin-top:4px}
+  #sHermes .nd.hl{border-color:var(--accent);background:var(--accentSoft)}
+  #sHermes .ms{position:absolute;width:230px;text-align:center}
+  #sHermes .ms b{display:inline-block;font-size:18px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:3px 14px;margin-bottom:6px}
+  #sHermes .ms.dim b{background:var(--ink3)}
+  #sHermes .ms p{font-size:20px;line-height:1.35;color:var(--ink);font-weight:700}
+  #sHermes .ax{position:absolute;font-size:16px;font-weight:700;color:var(--ink3)}
+  #sHermes .strip{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:22px}
+  #sHermes .sc{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px 18px;display:flex;align-items:center;gap:14px;height:104px}
+  #sHermes .sc i{font-style:normal;width:52px;height:52px;flex:none;border-radius:15px;display:grid;place-items:center;font-size:27px;background:var(--s)}
+  #sHermes .sc b{display:block;font-size:22px;color:var(--ink)}
+  #sHermes .sc span{display:block;font-size:17px;color:var(--ink3);margin-top:2px}
+  #sHermes .bottomline{margin-top:22px}
 
   /* what's next */
   .nx .card{padding:34px 32px;min-height:440px;position:relative}
@@ -337,71 +350,68 @@
 <!-- 2. Why Hermes -->
 <section class="slide" id="sHermes">
   <div class="eyebrow">Hermes Agent: קוד פתוח (MIT) של Nous Research</div>
-  <h2>המנוע שעליו Rafiki רץ</h2>
-  <div class="wrap">
-    <div class="gridh">
-      <div class="st" style="--s:var(--accentSoft)"><div class="h"><i>♻️</i><b>משתפר מעצמו</b></div>
-        <p>יוצר skills מניסיון, משפר אותם תוך כדי עבודה, וזוכר בין שיחות</p></div>
-      <div class="st" style="--s:var(--blueSoft)"><div class="h"><i>💬</i><b>Gateway אחד לכל הערוצים</b></div>
-        <p>Mattermost, Slack, Teams ועוד 20 ערוצים, מתהליך אחד. session נפרד לכל משתמש</p></div>
-      <div class="st" style="--s:var(--okSoft)"><div class="h"><i>⏱️</i><b>Cron מובנה</b></div>
-        <p>משימות מתוזמנות שרצות לבד. אצלנו: סריקת אנומליות, Jira ודוח בוקר</p></div>
-      <div class="st" style="--s:var(--accentSoft)"><div class="h"><i>🧠</i><b>כל מודל, בלי נעילה</b></div>
-        <p>עובד מול ה-endpoint שלנו. מחליפים מודל בלי לשנות שורת קוד</p></div>
-      <div class="st" style="--s:var(--teleSoft)"><div class="h"><i>🛡️</i><b>אבטחה מובנית</b></div>
-        <p>Approvals, deny list, הסתרת secrets והגנה על קבצי ההנחיות</p></div>
-      <div class="st" style="--s:var(--bg2)"><div class="h"><i>🧩</i><b>פתוח להרחבה</b></div>
-        <p>Skills בתקן פתוח, plugins, hooks ו-MCP</p></div>
+  <h2>סוכן שלומד אותנו עם הזמן</h2>
+  <div class="main">
+    <div class="pane">
+      <div class="lb">♻️ לולאת הלמידה <span>מובנית ב-Hermes</span></div>
+      <div class="stage">
+        <svg viewBox="0 0 776 362" preserveAspectRatio="none">
+          <defs><marker id="hl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9540A"/></marker></defs>
+          <g fill="none" stroke="#C9540A" stroke-width="4" stroke-linecap="round">
+            <path d="M520,58 C470,40 306,40 256,58" marker-end="url(#hl)"/>
+            <path d="M128,112 C110,160 110,200 128,248" marker-end="url(#hl)"/>
+            <path d="M256,304 C306,322 470,322 520,304" marker-end="url(#hl)"/>
+            <path d="M648,248 C666,200 666,160 648,112" marker-end="url(#hl)"/>
+          </g>
+          <circle cx="388" cy="181" r="66" fill="#1E1611"/>
+          <circle cx="388" cy="181" r="66" fill="none" stroke="#C9540A" stroke-width="5"/>
+          <g>
+            <ellipse cx="300" cy="166" rx="40" ry="10" fill="#F3A56C" transform="rotate(24 300 166)"/>
+            <ellipse cx="294" cy="182" rx="46" ry="10" fill="#E8803A" transform="rotate(6 294 182)"/>
+            <ellipse cx="300" cy="198" rx="38" ry="9" fill="#B34A0A" transform="rotate(-12 300 198)"/>
+            <ellipse cx="476" cy="166" rx="40" ry="10" fill="#F3A56C" transform="rotate(-24 476 166)"/>
+            <ellipse cx="482" cy="182" rx="46" ry="10" fill="#E8803A" transform="rotate(-6 482 182)"/>
+            <ellipse cx="476" cy="198" rx="38" ry="9" fill="#B34A0A" transform="rotate(12 476 198)"/>
+          </g>
+          <circle cx="388" cy="181" r="64" fill="#1E1611"/>
+          <circle cx="388" cy="181" r="64" fill="none" stroke="#C9540A" stroke-width="5"/>
+          <text x="388" y="180" text-anchor="middle" font-family="Arial" font-weight="800" font-size="27" fill="#F7F1E8">Hermes</text>
+          <text x="388" y="204" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13" fill="#F3A56C" letter-spacing="2">AGENT</text>
+        </svg>
+        <div class="nd" style="top:6px;right:8px"><b><i>🛠️</i>פותר תקלה</b><small>חוקר עם ה-tools ומגיע לפתרון</small></div>
+        <div class="nd" style="top:6px;left:8px"><b><i>📘</i>שומר מה שעבד</b><small>הופך את הפתרון ל-skill</small></div>
+        <div class="nd" style="bottom:6px;left:8px"><b><i>⚡</i>משתפר בשימוש</b><small>בפעם הבאה מהר יותר, ומעדכן את ה-skill</small></div>
+        <div class="nd hl" style="bottom:6px;right:8px"><b><i>🧠</i>מכיר אותנו</b><small>זוכר את הצוות, המערכות והשיחות הקודמות</small></div>
+      </div>
     </div>
-    <svg class="art" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="hg" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#FBE7D3"/><stop offset="70%" stop-color="#F7F1E8" stop-opacity=".9"/><stop offset="100%" stop-color="#F7F1E8" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="wg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#F08A3C"/><stop offset="100%" stop-color="#C9540A"/>
-        </linearGradient>
-        <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#4A3A2D" flood-opacity=".18"/></filter>
-      </defs>
-      <circle cx="300" cy="300" r="295" fill="url(#hg)"/>
-      <circle cx="300" cy="300" r="282" fill="none" stroke="#E3D5C1" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
-      <circle cx="300" cy="300" r="222" fill="none" stroke="#E3D5C1" stroke-width="3" stroke-dasharray="10 9"/>
-      <!-- spokes -->
-      <g stroke="#E3C9AE" stroke-width="3">
-        <line x1="300" y1="300" x2="300" y2="78"/><line x1="300" y1="300" x2="492" y2="189"/><line x1="300" y1="300" x2="492" y2="411"/>
-        <line x1="300" y1="300" x2="300" y2="522"/><line x1="300" y1="300" x2="108" y2="411"/><line x1="300" y1="300" x2="108" y2="189"/>
-      </g>
-      <!-- wings -->
-      <g filter="url(#sh)">
-        <ellipse cx="156.0" cy="270.0" rx="60" ry="15" fill="#F3A56C" transform="rotate(30 156.0 270.0)"/>
-        <ellipse cx="444.0" cy="270.0" rx="60" ry="15" fill="#F3A56C" transform="rotate(-30 444.0 270.0)"/>
-        <ellipse cx="138.1" cy="282.6" rx="72" ry="15" fill="#EC8A45" transform="rotate(14 138.1 282.6)"/>
-        <ellipse cx="461.9" cy="282.6" rx="72" ry="15" fill="#EC8A45" transform="rotate(-14 461.9 282.6)"/>
-        <ellipse cx="134.0" cy="302.6" rx="74" ry="15" fill="#D9681F" transform="rotate(-2 134.0 302.6)"/>
-        <ellipse cx="466.0" cy="302.6" rx="74" ry="15" fill="#D9681F" transform="rotate(2 466.0 302.6)"/>
-        <ellipse cx="150.9" cy="318.5" rx="60" ry="15" fill="#B34A0A" transform="rotate(-18 150.9 318.5)"/>
-        <ellipse cx="449.1" cy="318.5" rx="60" ry="15" fill="#B34A0A" transform="rotate(18 449.1 318.5)"/>
-      </g>
-      <!-- hub -->
-      <circle cx="300" cy="300" r="92" fill="#1E1611" filter="url(#sh)"/>
-      <circle cx="300" cy="300" r="92" fill="none" stroke="#C9540A" stroke-width="6"/>
-      <circle cx="300" cy="300" r="76" fill="none" stroke="#5a4636" stroke-width="2" stroke-dasharray="4 6"/>
-      <text x="300" y="296" text-anchor="middle" font-family="Arial" font-weight="800" font-size="40" fill="#F7F1E8" direction="ltr">Hermes</text>
-      <text x="300" y="328" text-anchor="middle" font-family="Arial" font-weight="700" font-size="17" fill="#F3A56C" direction="ltr" letter-spacing="2">AGENT</text>
-      <!-- orbit nodes -->
-      <g filter="url(#sh)" font-size="38" text-anchor="middle" font-family="Noto Color Emoji, sans-serif">
-        <circle cx="300" cy="78" r="46" fill="#FFFDF9" stroke="#C9540A" stroke-width="3"/><text x="300" y="92">♻️</text>
-        <circle cx="492" cy="189" r="46" fill="#FFFDF9" stroke="#2A63A6" stroke-width="3"/><text x="492" y="203">💬</text>
-        <circle cx="492" cy="411" r="46" fill="#FFFDF9" stroke="#1F7A45" stroke-width="3"/><text x="492" y="425">⏱️</text>
-        <circle cx="300" cy="522" r="46" fill="#FFFDF9" stroke="#C9540A" stroke-width="3"/><text x="300" y="536">🧠</text>
-        <circle cx="108" cy="411" r="46" fill="#FFFDF9" stroke="#6B3FA0" stroke-width="3"/><text x="108" y="425">🛡️</text>
-        <circle cx="108" cy="189" r="46" fill="#FFFDF9" stroke="#6B5442" stroke-width="3"/><text x="108" y="203">🧩</text>
-      </g>
-      <!-- sparkles -->
-      <g fill="#C9540A" opacity=".55"><circle cx="415" cy="70" r="5"/><circle cx="560" cy="300" r="4"/><circle cx="190" cy="560" r="5"/><circle cx="40" cy="300" r="4"/><circle cx="470" cy="540" r="3"/><circle cx="130" cy="60" r="3"/></g>
-    </svg>
+    <div class="pane">
+      <div class="lb">📈 ככל שהזמן עובר <span>הוא מכיר אותנו טוב יותר</span></div>
+      <div class="stage">
+        <svg viewBox="0 0 776 362" preserveAspectRatio="none">
+          <defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F3A56C" stop-opacity=".5"/><stop offset="100%" stop-color="#FBE7D3" stop-opacity=".08"/></linearGradient></defs>
+          <g stroke="#E3D5C1" stroke-width="2"><line x1="40" y1="220" x2="740" y2="220"/>
+            <line x1="40" y1="150" x2="740" y2="150" stroke-dasharray="4 8"/><line x1="40" y1="80" x2="740" y2="80" stroke-dasharray="4 8"/></g>
+          <path d="M130,205 C230,200 310,172 390,128 S560,42 650,28 L650,220 L130,220 Z" fill="url(#gf)"/>
+          <path d="M130,205 C230,200 310,172 390,128 S560,42 650,28" fill="none" stroke="#C9540A" stroke-width="6" stroke-linecap="round"/>
+          <g stroke="#C9B49C" stroke-width="2" stroke-dasharray="4 6"><line x1="130" y1="205" x2="130" y2="238"/><line x1="390" y1="128" x2="390" y2="238"/><line x1="650" y1="28" x2="650" y2="238"/></g>
+          <g stroke="#FFFDF9" stroke-width="4"><circle cx="130" cy="205" r="13" fill="#6B5442"/><circle cx="390" cy="128" r="13" fill="#C9540A"/><circle cx="650" cy="28" r="15" fill="#C9540A"/></g>
+          <path d="M700,220 L740,220" stroke="#6B5442" stroke-width="3" marker-end="url(#hl)"/>
+        </svg>
+        <div class="ms dim" style="top:242px;left:15px"><b>יום 1</b><p>עובד לפי ה-skills שכתבנו</p></div>
+        <div class="ms" style="top:242px;left:275px"><b>תוך כדי עבודה</b><p>מוסיף skills מתקלות שפתר</p></div>
+        <div class="ms" style="top:242px;left:535px"><b>לאורך זמן</b><p>מכיר את המסלולים, השרתים והצוות</p></div>
+        <div class="ax" style="top:196px;left:690px">זמן</div>
+      </div>
+    </div>
   </div>
-  <div class="bottomline">לא בונים סוכן מאפס: Hermes נותן את התשתית, ואנחנו מוסיפים את הידע של הצוות.</div>
+  <div class="strip">
+    <div class="sc" style="--s:var(--blueSoft)"><i>💬</i><div><b>Gateway אחד</b><span>Mattermost, Slack ועוד</span></div></div>
+    <div class="sc" style="--s:var(--okSoft)"><i>⏱️</i><div><b>Cron מובנה</b><span>סריקות ודוחות שרצים לבד</span></div></div>
+    <div class="sc" style="--s:var(--accentSoft)"><i>🔌</i><div><b>כל מודל</b><span>ה-endpoint שלנו, בלי נעילה</span></div></div>
+    <div class="sc" style="--s:var(--teleSoft)"><i>🛡️</i><div><b>אבטחה מובנית</b><span>Approvals, deny list, secrets</span></div></div>
+    <div class="sc" style="--s:var(--bg2)"><i>🧩</i><div><b>פתוח להרחבה</b><span>Skills, plugins, MCP</span></div></div>
+  </div>
+  <div class="bottomline">השיפור אוטומטי, וההחלטה מה נשאר שלנו: רק מה שאישרנו נכנס ל-git.</div>
   <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span>2</span></div>
 </section>
 
