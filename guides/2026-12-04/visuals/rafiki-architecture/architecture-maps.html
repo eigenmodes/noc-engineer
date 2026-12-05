@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Architecture maps · Rafiki · NOC Agent · Architecture</title>
+<style>
+  /* Offline-safe: no web fonts. Arial (Windows/Mac) or Liberation Sans (Linux) both carry Hebrew. */
+  :root{
+    --bg:#F7F1E8; --bg2:#EFE6D8; --card:#FFFDF9; --line:#E3D5C1;
+    --ink:#1A120C; --ink2:#4A3A2D; --ink3:#6B5442;
+    --accent:#C9540A; --accentSoft:#FBE7D3;
+    --dark:#1E1611; --darkInk:#F7F1E8; --darkSoft:#D9CBB8;
+    --tele:#6B3FA0; --teleSoft:#F1E8F8; --ok:#1F7A45; --okSoft:#E3F2E9; --blue:#2A63A6; --blueSoft:#E6EFF9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#ddd3c4;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink2)}
+  .slide{width:1920px;height:1080px;position:relative;overflow:hidden;background:var(--bg);margin:0 auto 40px;
+    padding:96px 120px 120px;direction:rtl}
+  .en{direction:ltr;unicode-bidi:isolate;font-family:Arial,"Liberation Sans",sans-serif}
+  .mono{direction:ltr;unicode-bidi:isolate;font-family:"Courier New","Liberation Mono",monospace}
+  .eyebrow{font-size:26px;font-weight:700;color:var(--accent);margin-bottom:14px}
+  h1{font-size:120px;font-weight:800;color:var(--ink);line-height:1.02;letter-spacing:-2px}
+  h2{font-size:64px;font-weight:800;color:var(--ink);line-height:1.1;margin-bottom:44px}
+  h3{font-size:34px;font-weight:800;color:var(--ink);margin-bottom:12px}
+  p,li{font-size:28px;line-height:1.45}
+  .foot{position:absolute;bottom:44px;right:120px;left:120px;display:flex;justify-content:space-between;
+    font-size:22px;color:var(--ink3)}
+  .foot img{height:40px;width:40px;border-radius:10px}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:32px 34px}
+  .chip{display:inline-block;font-size:22px;font-weight:700;padding:6px 16px;border-radius:999px;background:var(--accentSoft);color:var(--accent)}
+  .ico{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:34px;margin-bottom:18px}
+
+  /* cover */
+  .cover{background:var(--dark);color:var(--darkInk);display:flex;flex-direction:column;justify-content:center}
+  .cover h1{color:var(--darkInk);font-size:150px}
+  .cover .sub{font-size:44px;color:var(--darkSoft);margin-top:24px}
+  .cover .logo{position:absolute;left:120px;top:50%;transform:translateY(-50%);width:420px;height:420px;border-radius:80px;
+    box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .cover .tags{display:flex;gap:16px;margin-top:56px}
+  .cover .tags span{font-size:28px;font-weight:700;padding:12px 26px;border-radius:999px;border:2px solid #5a4636;color:var(--darkInk)}
+  .cover .accentbar{width:140px;height:10px;background:var(--accent);border-radius:6px;margin-bottom:40px}
+
+  /* grid helpers */
+  .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:32px}
+  .g4 .card{padding:48px 38px;min-height:430px}
+  .g4 .card h3{font-size:40px;margin-bottom:18px}
+  .g4 .card p{font-size:30px}
+  .g4 .ico{width:84px;height:84px;font-size:44px;margin-bottom:28px;border-radius:22px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+  .statement{font-size:48px;font-weight:700;color:var(--ink);margin-bottom:64px;line-height:1.3}
+  .statement b{color:var(--accent)}
+
+  /* hermes os/app */
+  .osapp .card h3{font-size:44px}
+  .osapp .tag{font-size:24px;color:var(--ink3);margin-bottom:22px}
+  .osapp ul{list-style:none}
+  .osapp li{padding:13px 0;border-bottom:1.5px solid var(--line);font-size:28px}
+  .osapp li:last-child{border-bottom:none}
+  .osapp .os{border-color:#cdbba3;background:#fff}
+  .osapp .app{border:3px solid var(--accent);background:#FFF8F0}
+  .bottomline{margin-top:36px;font-size:32px;font-weight:700;color:var(--ink);background:var(--bg2);border-radius:18px;padding:22px 30px}
+
+  /* flow */
+  .flow{display:flex;align-items:stretch;gap:0}
+  .step{flex:1;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:24px 22px;min-height:300px;position:relative}
+  .step .n{font-size:22px;font-weight:800;color:#fff;background:var(--accent);width:44px;height:44px;border-radius:50%;
+    display:grid;place-items:center;margin-bottom:16px}
+  .step h3{font-size:30px}
+  .step p{font-size:26px;color:var(--ink3)}
+  .arrow{width:56px;display:grid;place-items:center;font-size:40px;color:var(--ink3)}
+  .step.model{border:3px solid var(--accent);background:#FFF8F0;flex:1.35}
+  .band{margin-top:16px;border-radius:20px;padding:18px 30px;display:flex;gap:22px;align-items:center;font-size:26px}
+  .band b{font-size:26px;white-space:nowrap}
+  .band.win{background:var(--accentSoft);color:#7a3306;border:2px solid #f0c49c}
+  .band.guard{background:var(--okSoft);color:#14502e}
+  .band.tele{background:var(--teleSoft);color:#4b2a73}
+
+  /* tree */
+  .tree{display:grid;grid-template-columns:1fr;gap:0;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:22px 36px}
+  .row{display:grid;grid-template-columns:520px 1fr;align-items:center;padding:16px 0;border-bottom:1.5px solid var(--line)}
+  .row:last-child{border-bottom:none}
+  .row .path{font-size:28px;font-weight:700;color:var(--ink);direction:ltr;text-align:right;padding-left:40px;font-family:"Courier New","Liberation Mono",monospace}
+  .row .path.sub{padding-right:48px;font-weight:400;color:var(--ink2)}
+  .row .what{font-size:26px;color:var(--ink2)}
+  .row.hl .path{color:var(--accent)}
+
+  /* sync */
+  .sync{display:grid;grid-template-columns:1fr 90px 1.25fr 90px 1fr;align-items:stretch}
+  .sync .arrow{width:auto;font-size:56px}
+  .sync .card h3{font-size:36px}
+  .sync .card p{font-size:25px;color:var(--ink3);margin-bottom:12px}
+  .sync ul{list-style:none}
+  .sync li{font-size:25px;padding:7px 0}
+  .sync li::before{content:"● ";color:var(--accent);font-size:16px;vertical-align:4px}
+  .sync .start{border:3px solid var(--accent);background:#FFF8F0}
+  .sync .pvc{border:3px solid var(--blue);background:#F4F8FD}
+  .sync .pvc li::before{color:var(--blue)}
+
+  /* tables */
+  table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:2px solid var(--line);border-radius:24px;overflow:hidden}
+  th,td{text-align:right;padding:22px 30px;font-size:28px;border-bottom:1.5px solid var(--line);vertical-align:middle}
+  th{background:var(--bg2);font-size:24px;color:var(--ink3);font-weight:700}
+  tr:last-child td{border-bottom:none}
+  td.k{font-family:"Courier New","Liberation Mono",monospace;direction:ltr;text-align:right;font-weight:700;color:var(--ink);font-size:24px;width:560px;white-space:nowrap}
+
+  /* monitoring */
+  .mon .card{padding:48px 48px}
+  .mon .card h3{font-size:44px;margin-bottom:6px}
+  .mon .q{font-size:30px;font-weight:700;margin-bottom:24px}
+  .mon ul{list-style:none;margin-bottom:22px}
+  .mon li{font-size:30px;padding:10px 0}
+  .mon .lf{border:3px solid var(--tele);background:#FBF7FE}
+  .mon .lf .q{color:var(--tele)} .mon .lf li::before{content:"● ";color:var(--tele);font-size:16px;vertical-align:4px}
+  .mon .gf{border:3px solid var(--blue);background:#F4F8FD}
+  .mon .gf .q{color:var(--blue)} .mon .gf li::before{content:"● ";color:var(--blue);font-size:16px;vertical-align:4px}
+  .pipe{font-size:24px;font-weight:700;color:var(--ink2);background:#fff;border:1.5px dashed #9db6d6;border-radius:14px;padding:14px 18px;margin-bottom:20px}
+  .use{font-size:25px;color:var(--ink3);border-top:1.5px solid var(--line);padding-top:16px}
+
+  /* closing */
+  .closing{background:var(--dark);color:var(--darkInk)}
+  .closing h2{color:var(--darkInk)}
+  .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:40px}
+  .pr{min-height:520px}
+  .pr{background:#2a1f18;border-radius:24px;padding:56px 52px;border:2px solid #3d2e23}
+  .pr .num{font-size:64px;font-weight:800;color:var(--accent);line-height:1}
+  .pr h3{color:var(--darkInk);font-size:42px;margin:14px 0 10px}
+  .pr p{color:var(--darkSoft);font-size:30px}
+  .closing .foot{color:var(--darkSoft)}
+
+  /* memory & load */
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+  .ml .card{padding:36px 36px 30px}
+  .ml .card h3{font-size:36px;margin-bottom:6px}
+  .ml .card .q{font-size:24px;color:var(--ink3);margin-bottom:18px}
+  .ml ul{list-style:none}
+  .ml li{font-size:28px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+  .ml li:last-child{border-bottom:none}
+  .ml li b{color:var(--ink)}
+  .ml .c1{border-top:8px solid var(--accent)} .ml .c2{border-top:8px solid var(--blue)} .ml .c3{border-top:8px solid var(--ok)}
+
+  .lower{display:grid;grid-template-columns:1fr 760px;gap:28px;margin-top:22px;align-items:stretch}
+  .lower .band{margin-top:0;margin-bottom:14px;padding:16px 24px;font-size:24px;flex-direction:column;align-items:flex-start;gap:4px}
+  .lower .band b{font-size:24px}
+  .lower .band:last-child{margin-bottom:0}
+  .answer{background:#fff;border:2px solid var(--ink2);border-radius:20px;padding:22px 28px;box-shadow:0 6px 18px rgba(74,58,45,.10)}
+  .atag{font-size:21px;font-weight:700;color:var(--accent);margin-bottom:12px}
+  .aline{font-size:24px;line-height:1.4;padding:7px 0;border-bottom:1.5px solid var(--line);color:var(--ink2)}
+  .aline:last-child{border-bottom:none}
+  .aline b{color:var(--ink)}
+  .bk .bkc{padding:52px 52px;min-height:430px}
+  .bk .bkc h3{font-size:48px;margin-bottom:20px}
+  .bk .bkc p{font-size:34px;line-height:1.5}
+  .bk .ico{width:96px;height:96px;font-size:52px;border-radius:24px;margin-bottom:28px}
+  #s8b .step{min-height:400px;padding:34px 28px}
+  #s8b .step h3{font-size:38px}
+  #s8b .step p{font-size:30px}
+  #s8b .band{font-size:28px;padding:24px 32px;margin-top:24px}
+  #s8b .band b{font-size:28px}
+
+  /* overview: one page, three bands */
+  .one{padding-top:64px}
+  .one .top{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:34px}
+  .one h2{margin:0;font-size:62px}
+  .one .hats{display:flex;gap:12px}
+  .one .hat{font-size:22px;font-weight:700;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:10px 20px;white-space:nowrap}
+  .one .bl{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+  .one .bl b{font-size:26px;font-weight:800;color:var(--ink)}
+  .one .bl span{font-size:20px;color:var(--ink3)}
+  .one .flow{display:flex;align-items:stretch;height:276px;margin-bottom:38px}
+  .one .node{flex:1;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:24px 24px 20px}
+  .one .node.core{flex:1.55;border:3px solid var(--accent);background:#FFF8F0;box-shadow:0 12px 32px rgba(201,84,10,.14)}
+  .one .node .i{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:32px;margin-bottom:14px}
+  .one .node h3{font-size:30px;margin-bottom:8px}
+  .one .node p{font-size:21px;line-height:1.45;color:var(--ink2)}
+  .one .node p span{display:block;unicode-bidi:isolate}
+  .one .node.core p b{color:var(--accent)}
+  .one .ar{width:52px;display:grid;place-items:center;font-size:34px;color:var(--accent);font-weight:700}
+  .one .pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-bottom:34px}
+  .one .pl{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:26px 26px 20px;height:218px;position:relative;overflow:hidden}
+  .one .pl::before{content:"";position:absolute;top:0;right:0;left:0;height:8px;background:var(--c)}
+  .one .pl .h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .one .pl .h i{font-style:normal;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:25px;background:var(--s)}
+  .one .pl .h b{font-size:28px;color:var(--ink)}
+  .one .pl p{font-size:21px;line-height:1.5;color:var(--ink2)}
+  .one .pl p span{display:block;unicode-bidi:isolate}
+  .one .pl .n{position:absolute;bottom:16px;left:22px;font-size:17px;font-weight:700;color:var(--ink3)}
+  .one .next{background:var(--dark);border-radius:22px;padding:20px 30px;display:flex;align-items:center;gap:18px}
+  .one .next .lb{font-size:26px;font-weight:800;color:#f3a56c;white-space:nowrap;margin-left:10px}
+  .one .next .st{flex:1;text-align:center;font-size:23px;font-weight:700;color:var(--darkInk);background:#2f241c;border:1.5px solid #4a3a2d;
+    border-radius:14px;padding:12px 10px;white-space:nowrap;unicode-bidi:isolate}
+  .one .next .st.me{border-color:var(--accent);color:#f3a56c}
+  .one .next .a{font-size:26px;color:#8a7360}
+  .one .next .n{font-size:17px;font-weight:700;color:#a8927d;white-space:nowrap;margin-right:6px}
+
+  #s7 td{padding:18px 30px}
+  .plan{font-size:19px;font-weight:700;color:var(--accent);background:var(--accentSoft);border-radius:999px;padding:3px 12px;margin-left:8px;vertical-align:3px}
+
+  /* architecture map (English, LTR), drawn at 1920x1080 and scaled into the slide */
+  .archx{direction:ltr}
+  .archx .cv{position:absolute;left:96px;top:26px;width:1920px;height:1080px;transform:scale(.9);transform-origin:0 0;
+    font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);text-align:left}
+  .archx .abs{position:absolute}
+  .archx svg.wires{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+  .archx .hd{top:14px;left:20px;right:20px;height:90px;display:flex;align-items:center;gap:20px}
+  .archx .hd img{width:84px;height:84px;border-radius:20px;box-shadow:0 6px 18px rgba(201,84,10,.25)}
+  .archx .hd h1{font-size:54px;font-weight:800;letter-spacing:-.5px;line-height:1;color:var(--ink)}
+  .archx .hd .sub{font-size:25px;font-weight:700;color:var(--accent);margin-top:6px}
+  .archx .badges{margin-left:auto;display:flex;gap:12px}
+  .archx .badge{font-size:19px;font-weight:700;padding:11px 18px;border-radius:999px;background:var(--card);border:2px solid var(--line);color:var(--ink2)}
+  .archx .pn{background:var(--card);border:2px solid var(--c,var(--line));border-radius:20px;padding:16px 16px 14px;box-shadow:0 6px 18px rgba(74,58,45,.07)}
+  .archx .pt{display:flex;align-items:baseline;gap:10px;font-size:22px;font-weight:800;margin-bottom:12px;color:var(--ink)}
+  .archx .pt i{font-style:normal}
+  .archx .pt small{font-size:15px;font-weight:700;color:var(--ink3)}
+  .archx .tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .archx .tile b{display:block;font-size:17px;font-weight:700;color:var(--ink)}
+  .archx .tile span{display:block;font-size:14px;color:var(--ink2);line-height:1.35;margin-top:2px}
+  .archx .row{display:flex;align-items:center;gap:12px;padding:0;border-bottom:none;grid-template-columns:none}
+  .archx .ic{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:21px;background:var(--card);border:1px solid var(--line)}
+  .archx .trg{top:122px;left:20px;width:300px;height:470px}
+  .archx .trg > .tile{margin-bottom:9px}
+  .archx .cron{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .archx .cron .tile{margin:0;padding:8px 10px;background:var(--card)}
+  .archx .cron .tile b{font-size:15px}
+  .archx .cron .tile span{font-size:13px}
+  .archx .pod{top:122px;left:350px;width:700px;height:470px;--c:var(--accent);border-width:3px;background:#FFF8F0;box-shadow:0 12px 30px rgba(201,84,10,.14)}
+  .archx .top2{display:grid;grid-template-columns:210px 1fr;gap:14px;margin-bottom:12px}
+  .archx .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    background:var(--accentSoft);border:1px solid #f0c49c;border-radius:14px;padding:10px}
+  .archx .brand img{width:104px;height:104px;border-radius:22px;box-shadow:0 6px 18px rgba(201,84,10,.3)}
+  .archx .brand b{font-size:26px;font-weight:800;margin-top:8px;color:var(--ink)}
+  .archx .brand span{font-size:14px;color:var(--ink2)}
+  .archx .hats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .archx .hats .h{font-size:13px;font-weight:800;color:var(--accent);letter-spacing:.6px;text-transform:uppercase;grid-column:1/-1}
+  .archx .hats .tile{display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--card)}
+  .archx .hats .tile b{font-size:15px}
+  .archx .hats .tile span{font-size:12.5px}
+  .archx .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+  .archx .box{border-radius:14px;padding:11px 13px;background:var(--card);border:1px solid var(--line)}
+  .archx .box.app{border:2px solid var(--accent);background:#FFF3E6}
+  .archx .box h4{font-size:16px;font-weight:800;margin-bottom:6px;color:var(--ink)}
+  .archx .box h4 small{font-size:12.5px;font-weight:700;color:var(--ink3)}
+  .archx .box li{list-style:none;font-size:13.5px;color:var(--ink2);line-height:1.5}
+  .archx .box li::before{content:"▸ ";color:var(--blue)}
+  .archx .box.app li::before{color:var(--accent)}
+  .archx .pvc{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink2);background:var(--blueSoft);
+    border:1.5px dashed #9db8dc;border-radius:10px;padding:7px 12px}
+  .archx .pvc b{color:var(--ink);font-size:14px}
+  .archx .data{top:122px;left:1080px;width:360px;height:470px;--c:var(--blue)}
+  .archx .src{display:flex;align-items:center;gap:11px;padding:5px 10px;margin-bottom:5px;border-radius:11px;background:var(--bg);border:1px solid var(--line)}
+  .archx .src .ic{width:32px;height:32px;font-size:17px}
+  .archx .src b{font-size:15.5px;color:var(--ink)}
+  .archx .src span{margin-left:auto;font-size:12.5px;color:var(--ink3);text-align:right}
+  .archx .ro{display:inline-block;font-size:13px;font-weight:800;color:var(--ok);background:var(--okSoft);border:1px solid #b5dcc4;padding:2px 10px;border-radius:999px}
+  .archx .llm{top:122px;left:1470px;width:430px;height:212px;--c:var(--blue)}
+  .archx .obs{top:352px;left:1470px;width:430px;height:240px;--c:var(--tele)}
+  .archx .llm .tile,.archx .obs .tile{margin-bottom:9px}
+  .archx .tile span.tag,.archx .pt .tag,.archx .tag{display:inline-block;margin-top:0;font-size:11.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;
+    padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
+  .archx .tag.plan{color:#9a5b00;background:#FDF0D5;border:1px solid #E9C77B}
+  .archx .tag.live{color:var(--ok);background:var(--okSoft);border:1px solid #b5dcc4}
+  .archx .sec{top:612px;left:20px;width:1880px;height:222px;--c:var(--ok)}
+  .archx .sgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
+  .archx .sgrid .tile{height:150px;padding:11px 12px}
+  .archx .sgrid .tile .ic{width:34px;height:34px;font-size:18px;margin-bottom:7px}
+  .archx .sgrid .tile b{font-size:15.5px}
+  .archx .sgrid .tile span{font-size:13px}
+  .archx .sgrid .tile code{font-family:"Courier New","Liberation Mono",monospace;font-size:12px;font-weight:700;color:var(--ok)}
+  .archx .sgrid .tile.planned{border:1.5px dashed #E9C77B;background:#FFF9EC}
+  .archx .dlv{top:854px;left:20px;width:760px;height:206px}
+  .archx .imp{top:854px;left:800px;width:1100px;height:206px;--c:var(--tele)}
+  .archx .flow{display:flex;align-items:stretch;gap:8px;margin-bottom:10px}
+  .archx .flow .tile{flex:1;padding:9px 11px;display:flex;align-items:center;gap:10px}
+  .archx .flow .tile .ic{width:32px;height:32px;font-size:17px}
+  .archx .flow .tile b{font-size:14.5px}
+  .archx .flow .tile span{font-size:12px}
+  .archx .flow .ar{display:grid;place-items:center;font-size:20px;color:var(--blue);font-weight:800}
+  .archx .imp .flow .ar{color:var(--tele)}
+  .archx .flow .tile.me{border:2px solid var(--accent);background:var(--accentSoft)}
+  .archx .note{font-size:13.5px;color:var(--ink3)}
+  .archx .note b{color:var(--ink2)}
+  .archx .wl{position:absolute;font-size:13px;font-weight:700;color:var(--blue);background:var(--bg);padding:2px 8px;border-radius:7px;border:1px solid var(--line)}
+  .archx .foot{direction:rtl}
+
+
+  /* Hebrew architecture map: same layout, mirrored */
+  .archx.he{direction:rtl}
+  .archx.he .cv{text-align:right}
+  .archx.he .trg{left:auto;right:20px} .archx.he .pod{left:auto;right:350px} .archx.he .data{left:auto;right:1080px}
+  .archx.he .llm,.archx.he .obs{left:auto;right:1470px} .archx.he .sec,.archx.he .dlv{left:auto;right:20px} .archx.he .imp{left:auto;right:800px}
+  .archx.he .badges{margin-left:0;margin-right:auto}
+  .archx.he .src span{margin-left:0;margin-right:auto;text-align:left}
+  .archx.he .tile span.tag,.archx.he .pt .tag,.archx.he .tag{margin-left:0;margin-right:8px;letter-spacing:0;text-transform:none;font-size:12.5px}
+  .archx.he .hats .h{letter-spacing:0;text-transform:none;font-size:14px}
+  .archx.he .box li::before{content:"◂ "}
+  .archx.he .tile span,.archx.he .box li{font-size:14.5px}
+
+  /* why Hermes: learning loop + growth over time */
+  #sHermes h2{margin-bottom:30px}
+  #sHermes .main{display:grid;grid-template-columns:1fr 1fr;gap:24px;height:452px}
+  #sHermes .pane{position:relative;background:var(--card);border:2px solid var(--line);border-radius:26px;padding:22px 26px;overflow:hidden}
+  #sHermes .pane .lb{font-size:24px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:12px}
+  #sHermes .pane .lb span{font-size:18px;font-weight:700;color:var(--ink3)}
+  #sHermes .stage{position:absolute;left:26px;right:26px;top:72px;bottom:18px}
+  #sHermes .stage svg{position:absolute;inset:0;width:100%;height:100%}
+  #sHermes .nd{position:absolute;width:258px;background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+  #sHermes .nd b{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--ink);white-space:nowrap}
+  #sHermes .nd b i{font-style:normal;font-size:24px}
+  #sHermes .nd small{display:block;font-size:17px;line-height:1.4;color:var(--ink2);margin-top:4px}
+  #sHermes .nd.hl{border-color:var(--accent);background:var(--accentSoft)}
+  #sHermes .ms{position:absolute;width:230px;text-align:center}
+  #sHermes .ms b{display:inline-block;font-size:18px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:3px 14px;margin-bottom:6px}
+  #sHermes .ms.dim b{background:var(--ink3)}
+  #sHermes .ms p{font-size:20px;line-height:1.35;color:var(--ink);font-weight:700}
+  #sHermes .ax{position:absolute;font-size:16px;font-weight:700;color:var(--ink3)}
+  #sHermes .strip{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:22px}
+  #sHermes .sc{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px 18px;display:flex;align-items:center;gap:14px;height:104px}
+  #sHermes .sc i{font-style:normal;width:52px;height:52px;flex:none;border-radius:15px;display:grid;place-items:center;font-size:27px;background:var(--s)}
+  #sHermes .sc b{display:block;font-size:22px;color:var(--ink)}
+  #sHermes .sc span{display:block;font-size:17px;color:var(--ink3);margin-top:2px}
+  #sHermes .bottomline{margin-top:22px}
+
+  /* what's next */
+  .nx .card{padding:34px 32px;min-height:440px;position:relative}
+  .nx .card h3{font-size:34px;margin-bottom:14px}
+  .nx .card p{font-size:25px;line-height:1.45}
+  .nx .ico{width:72px;height:72px;font-size:38px;margin-bottom:20px}
+  .nx .loop{margin-top:28px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px 28px;
+    display:flex;align-items:center;gap:14px}
+  .nx .loop .lb{font-size:24px;font-weight:800;color:var(--accent);white-space:nowrap;margin-left:8px}
+  .nx .loop .st{flex:1;white-space:nowrap;text-align:center;font-size:25px;font-weight:700;color:var(--ink);background:var(--bg);border-radius:14px;
+    padding:14px 10px;unicode-bidi:isolate}
+  .nx .loop .st.me{background:var(--accentSoft);color:#7a3306;border:2px solid #f0c49c}
+  .nx .loop .ar{font-size:30px;color:var(--ink3)}
+  .nx .bottomline{margin-top:22px}
+</style>
+</head>
+<body>
+<!-- 2. Architecture map, Hebrew -->
+<section class="slide archx he" id="sArchHe" dir="rtl">
+<div class="cv">
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2A63A6"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B3FA0"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#C9540A"/></marker>
+  </defs>
+  <g transform="translate(1920,0) scale(-1,1)">
+  <g fill="none" stroke="#2A63A6" stroke-width="2.5">
+    <path d="M322,240 L346,240" marker-end="url(#ac)"/>
+    <path d="M322,450 L346,450" marker-end="url(#ac)"/>
+    <path d="M1054,357 L1076,357" marker-start="url(#ac)" marker-end="url(#ac)"/>
+  </g>
+  <path d="M960,120 L960,111 L1685,111 L1685,118" fill="none" stroke="#C9540A" stroke-width="2.5" marker-end="url(#ab)"/>
+  <path d="M960,594 L960,603 L1440,603 L1440,472 L1466,472" fill="none" stroke="#6B3FA0" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ap)"/>
+  </g>
+</svg>
+<div class="wl" style="top:101px;right:1290px;color:#C9540A">ה-LLM נקרא פעם אחת, בסוף</div>
+
+<!-- header -->
+<div class="abs hd">
+  <img src="rafiki-logo-512.png" alt="">
+  <div><h1>Rafiki</h1><div class="sub">סוכן NOC · Architecture</div></div>
+  <div class="badges">
+    <div class="badge">🏢 On-Prem · OpenShift</div>
+    <div class="badge">⚙️ Hermes Agent v0.22.5</div>
+    <div class="badge">🔒 Read-only</div>
+  </div>
+</div>
+
+<!-- triggers -->
+<div class="abs pn trg">
+  <div class="pt"><i>📥</i>מי מפעיל את הבוט</div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - הודעה פרטית<br>ערוץ צוות<br>רק משתמשים מורשים</span></div></div></div>
+  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b></div></div>
+    <div class="cron">
+      <div class="tile"><b>סריקת אנומליות</b><span>כל 5 דקות</span></div>
+      <div class="tile"><b>Jira tickets</b><span>כל 5 דקות</span></div>
+      <div class="tile"><b>דוח בוקר</b><span>כל יום ב-09:00</span></div>
+      <div class="tile"><b>Git sync</b><span>גיבוי מלא</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- pod -->
+<div class="abs pn pod">
+  <div class="pt"><i>☸️</i>OpenShift</div>
+  <div class="top2">
+    <div class="brand"><img src="rafiki-logo-512.png" alt=""><b>Rafiki</b><span>סוכן NOC על Hermes</span></div>
+    <div class="hats">
+      <div class="h">4 כובעים</div>
+      <div class="tile"><div class="ic">💬</div><div><b>שירות לקוחות</b><span>עונה בצ׳אט ומאתר תקלות</span></div></div>
+      <div class="tile"><div class="ic">📈</div><div><b>ניטור אנומליות</b><span>רק חריגות חדשות</span></div></div>
+      <div class="tile"><div class="ic">📋</div><div><b>דוח בוקר</b></div></div>
+      <div class="tile"><div class="ic">🛠️</div><div><b>חוקר Jira</b></div></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="box"><h4>Hermes Gateway <small>· מערכת ההפעלה</small></h4><ul>
+      <li>Sessions</li><li>Tools ↔ LLM</li><li>Approvals ו-deny list</li>
+      <li>Cron</li><li>Langfuse</li></ul></div>
+    <div class="box app"><h4>Rafiki <small>· מה שאנחנו הגדרנו, מ-git</small></h4><ul>
+      <li>SOUL.md: זהות וכללים</li><li>Skills: הידע של הצוות, נטען לפי צורך</li>
+      <li>noc.py: tools לקריאה בלבד</li><li>config.yaml: הגדרות נעולות</li></ul></div>
+  </div>
+  <div class="pvc">💾 <b>PVC</b> שיחות, זיכרון ו-DB</div>
+</div>
+
+<!-- data -->
+<div class="abs pn data">
+  <div class="pt"><i>🗄️</i>מקורות נתונים <span class="ro">READ-ONLY</span></div>
+  <div class="src"><div class="ic">🔥</div><b>Prometheus / Thanos</b><span>metrics</span></div>
+  <div class="src"><div class="ic">📊</div><b>Grafana</b><span>alerts · viewer</span></div>
+  <div class="src"><div class="ic">📜</div><b>ECK</b><span>logs</span></div>
+  <div class="src"><div class="ic">🔀</div><b>Kafka</b><span>קצב כתיבה</span></div>
+  <div class="src"><div class="ic">📡</div><b>Keysight</b><span>ports · traffic</span></div>
+  <div class="src"><div class="ic">🧩</div><b>NetClass</b><span>rules · servers</span></div>
+  <div class="src"><div class="ic">♟️</div><b>Bishop / Gambit</b></div>
+  <div class="src"><div class="ic">🎫</div><b>Jira</b><span>read + comment</span></div>
+</div>
+
+<!-- LLM -->
+<div class="abs pn llm">
+  <div class="pt"><i>🧠</i>LLM</div>
+  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">ראשי</span></b><span>נקרא פעם אחת, בסוף</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">🅺</div><div><b>Kimi-3k<span class="tag plan">מתוכנן</span></b><span>גיבוי כש-DeepSeek עמוס</span></div></div></div>
+</div>
+
+<!-- observability -->
+<div class="abs pn obs">
+  <div class="pt"><i>🔭</i>Observability</div>
+  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>מה קרה בכל תשובה<br>ה-secrets מוסתרים</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span>האם הבוט חי · 3 התראות</span></div></div></div>
+</div>
+
+<!-- security -->
+<div class="abs pn sec">
+  <div class="pt"><i>🛡️</i>אבטחה ובקרה <small>נאכף ב-config ובהרשאות, לא ב-prompt</small></div>
+  <div class="sgrid">
+    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>פקודה מסוכנת מחכה לאישור אדם, או נחסמת אם היא ב-deny list</span><code>approvals.mode: manual</code></div>
+    <div class="tile"><div class="ic">🌙</div><b>בלי אדם, בלי הרצה</b><span>פקודה מסוכנת ב-cron נחסמת</span><code>cron_mode: deny</code></div>
+    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 פקודות חסומות תמיד</span></div>
+    <div class="tile"><div class="ic">👥</div><b>משתמשים מורשים</b><span>רק מי שברשימה מדבר עם הבוט</span><code>MATTERMOST_ALLOWED_USERS</code></div>
+    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">מתוכנן</span></b><span>הפוד מדבר רק עם יעדים מוכרים</span></div>
+    <div class="tile"><div class="ic">📘</div><b>SOUL מוגן</b><span>שינוי ב-SOUL.md תמיד דורש אישור</span></div>
+    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>עוצר לולאה של קריאות כושלות</span><code>tool_loop_guardrails</code></div>
+  </div>
+</div>
+
+<!-- delivery & backup -->
+<div class="abs pn dlv">
+  <div class="pt"><i>🚀</i>פריסה וגיבוי <small>git main הוא מקור האמת</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>קוד, skills ו-config</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>פריסה</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>עולה מחדש מ-git</span></div></div>
+  </div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🔄</div><div><b>Git sync</b><span>גיבוי מלא</span></div></div><div class="ar">←</div>
+    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>repo גיבוי</b><span>קוד, DB וזיכרון</span></div></div>
+  </div>
+</div>
+
+<!-- improvement loop -->
+<div class="abs pn imp">
+  <div class="pt"><i>♻️</i>מה נשאר לעשות <small>Hermes משתפר לבד, ואנחנו מחליטים מה נשאר</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🧪</div><div><b>Sandbox</b><span>Hermes נפרד, פיתוח ו-evals</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">🔔</div><div><b>התראה על פער</b><span>Snapshot מול main, לערוץ</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">📊</div><div><b>בדיקות איכות</b><span>יומי, מ-Langfuse</span></div></div><div class="ar">←</div>
+    <div class="tile me"><div class="ic">✅</div><div><b>האישור שלנו</b><span>לקדם או לוותר</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>commit</span></div></div><div class="ar">←</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>deploy</span></div></div>
+  </div>
+  <div class="note"><b>Rollback</b>: חזרה לגרסה הקודמת ב-git</div>
+</div>
+</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span></span></div>
+</section>
+
+<!-- 3. Architecture map -->
+<section class="slide archx" id="sArch" dir="ltr">
+<div class="cv">
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2A63A6"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B3FA0"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#C9540A"/></marker>
+  </defs>
+  <g fill="none" stroke="#2A63A6" stroke-width="2.5">
+    <path d="M322,240 L346,240" marker-end="url(#ac)"/>
+    <path d="M322,450 L346,450" marker-end="url(#ac)"/>
+    <path d="M1054,357 L1076,357" marker-start="url(#ac)" marker-end="url(#ac)"/>
+  </g>
+  <path d="M960,120 L960,111 L1685,111 L1685,118" fill="none" stroke="#C9540A" stroke-width="2.5" marker-end="url(#ab)"/>
+  <path d="M960,594 L960,603 L1440,603 L1440,472 L1466,472" fill="none" stroke="#6B3FA0" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ap)"/>
+</svg>
+<div class="wl" style="top:101px;left:1270px;color:#C9540A">LLM called once, at the end</div>
+
+<!-- header -->
+<div class="abs hd">
+  <img src="rafiki-logo-512.png" alt="">
+  <div><h1>Rafiki</h1><div class="sub">NOC Agent · Architecture</div></div>
+  <div class="badges">
+    <div class="badge">🏢 On-Prem · OpenShift</div>
+    <div class="badge">⚙️ Hermes Agent v0.22.5</div>
+    <div class="badge">🔒 Read-only</div>
+  </div>
+</div>
+
+<!-- triggers -->
+<div class="abs pn trg">
+  <div class="pt"><i>📥</i>Triggers &amp; Users</div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - private message<br>Team channel<br>Allowed users only</span></div></div></div>
+  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b></div></div>
+    <div class="cron">
+      <div class="tile"><b>Anomaly scan</b><span>every 5 min</span></div>
+      <div class="tile"><b>Jira tickets</b><span>every 5 min</span></div>
+      <div class="tile"><b>Morning report</b><span>daily 09:00</span></div>
+      <div class="tile"><b>Git sync</b><span>full backup</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- pod -->
+<div class="abs pn pod">
+  <div class="pt"><i>☸️</i>OpenShift</div>
+  <div class="top2">
+    <div class="brand"><img src="rafiki-logo-512.png" alt=""><b>Rafiki</b><span>NOC agent on Hermes</span></div>
+    <div class="hats">
+      <div class="h">4 Hats</div>
+      <div class="tile"><div class="ic">💬</div><div><b>Customer Service</b><span>Answers in chat, finds faults</span></div></div>
+      <div class="tile"><div class="ic">📈</div><div><b>Anomaly Monitor</b><span>Only new deviations</span></div></div>
+      <div class="tile"><div class="ic">📋</div><div><b>Morning Report</b></div></div>
+      <div class="tile"><div class="ic">🛠️</div><div><b>Jira Investigator</b></div></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="box"><h4>Hermes Gateway <small>· the OS</small></h4><ul>
+      <li>Sessions</li><li>Tools ↔ LLM</li><li>Approvals &amp; deny list</li>
+      <li>Cron</li><li>Langfuse</li></ul></div>
+    <div class="box app"><h4>Rafiki <small>· our app, from git</small></h4><ul>
+      <li>SOUL.md: identity &amp; rules</li><li>Skills: team runbooks, loaded on demand</li>
+      <li>noc.py: read-only tools</li><li>config.yaml: locked settings</li></ul></div>
+  </div>
+  <div class="pvc">💾 <b>PVC</b> conversations, memory and DB</div>
+</div>
+
+<!-- data -->
+<div class="abs pn data">
+  <div class="pt"><i>🗄️</i>Data Sources <span class="ro">READ-ONLY</span></div>
+  <div class="src"><div class="ic">🔥</div><b>Prometheus / Thanos</b><span>metrics</span></div>
+  <div class="src"><div class="ic">📊</div><b>Grafana</b><span>alerts · viewer</span></div>
+  <div class="src"><div class="ic">📜</div><b>ECK</b><span>logs</span></div>
+  <div class="src"><div class="ic">🔀</div><b>Kafka</b><span>write rate</span></div>
+  <div class="src"><div class="ic">📡</div><b>Keysight</b><span>ports · traffic</span></div>
+  <div class="src"><div class="ic">🧩</div><b>NetClass</b><span>rules · servers</span></div>
+  <div class="src"><div class="ic">♟️</div><b>Bishop / Gambit</b></div>
+  <div class="src"><div class="ic">🎫</div><b>Jira</b><span>read + comment</span></div>
+</div>
+
+<!-- LLM -->
+<div class="abs pn llm">
+  <div class="pt"><i>🧠</i>LLM</div>
+  <div class="tile"><div class="row"><div class="ic">🐋</div><div><b>DeepSeek V4<span class="tag live">primary</span></b><span>Called once, at the end</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">🅺</div><div><b>Kimi-3k<span class="tag plan">planned</span></b><span>Fallback when DeepSeek is overloaded</span></div></div></div>
+</div>
+
+<!-- observability -->
+<div class="abs pn obs">
+  <div class="pt"><i>🔭</i>Observability</div>
+  <div class="tile"><div class="row"><div class="ic">🧵</div><div><b>Langfuse</b><span>What happened in each answer<br>Secrets redacted</span></div></div></div>
+  <div class="tile"><div class="row"><div class="ic">💓</div><div><b>Grafana health</b><span>Is the bot alive · 3 alerts</span></div></div></div>
+</div>
+
+<!-- security -->
+<div class="abs pn sec">
+  <div class="pt"><i>🛡️</i>Security &amp; Control <small>enforced by config and permissions, not by the prompt</small></div>
+  <div class="sgrid">
+    <div class="tile"><div class="ic">✋</div><b>Approvals</b><span>Dangerous command waits for a human, or is blocked if it is in the deny list</span><code>approvals.mode: manual</code></div>
+    <div class="tile"><div class="ic">🌙</div><b>No human, no run</b><span>Dangerous command in cron is blocked</span><code>cron_mode: deny</code></div>
+    <div class="tile"><div class="ic">⛔</div><b>Deny list</b><span>40 commands always blocked</span></div>
+    <div class="tile"><div class="ic">👥</div><b>Allowed users</b><span>Only listed users can talk to the bot</span><code>MATTERMOST_ALLOWED_USERS</code></div>
+    <div class="tile planned"><div class="ic">🌐</div><b>NetworkPolicy<span class="tag plan">planned</span></b><span>The pod talks only to known targets</span></div>
+    <div class="tile"><div class="ic">📘</div><b>Protected SOUL</b><span>Changing SOUL.md always needs approval</span></div>
+    <div class="tile"><div class="ic">🔁</div><b>Loop guardrails</b><span>Stops loops of failing calls</span><code>tool_loop_guardrails</code></div>
+  </div>
+</div>
+
+<!-- delivery & backup -->
+<div class="abs pn dlv">
+  <div class="pt"><i>🚀</i>Delivery &amp; Backup <small>git main is the source of truth</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>Code · skills · config</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Deploy</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">☸️</div><div><b>OpenShift</b><span>Restarts from git</span></div></div>
+  </div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🔄</div><div><b>Git sync</b><span>Full backup</span></div></div><div class="ar">→</div>
+    <div class="tile" style="flex:2"><div class="ic">🗃️</div><div><b>Backup repo</b><span>Code, DB and memory</span></div></div>
+  </div>
+</div>
+
+<!-- improvement loop -->
+<div class="abs pn imp">
+  <div class="pt"><i>♻️</i>What's left to do <small>Hermes improves on its own, we decide what stays</small></div>
+  <div class="flow">
+    <div class="tile"><div class="ic">🧪</div><div><b>Sandbox</b><span>Separate Hermes, dev + evals</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🔔</div><div><b>Gap alert</b><span>Snapshot vs main, to a channel</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">📊</div><div><b>Quality checks</b><span>Daily, from Langfuse</span></div></div><div class="ar">→</div>
+    <div class="tile me"><div class="ic">✅</div><div><b>Our approval</b><span>Promote or drop</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🌿</div><div><b>Git main</b><span>Commit</span></div></div><div class="ar">→</div>
+    <div class="tile"><div class="ic">🏗️</div><div><b>Jenkins</b><span>Deploy</span></div></div>
+  </div>
+  <div class="note"><b>Rollback</b>: back to the previous version in git</div>
+</div>
+</div>
+  <div class="foot"><span>Rafiki · NOC Agent Architecture</span><span></span></div>
+</section>
+
+
+</body>
+</html>
