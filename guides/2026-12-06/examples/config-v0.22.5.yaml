@@ -1,0 +1,187 @@
+# Rafiki: recommended config.yaml for Hermes Agent v0.22.5 (OpenShift, Mattermost, read-only NOC agent)
+#
+# Rules this file follows:
+# - Only keys that differ from the v0.22.5 default, or that must never drift (pinned), are here.
+#   Everything else stays on the Hermes default, so an upgrade brings fixes instead of stale overrides.
+# - Every key was checked in the v0.22.5 source (hermes_cli/config_defaults.py) on 2026-12-06.
+# - start.sh copies this file over $HERMES_HOME/config.yaml on every start: change it in git, not in the pod.
+# - Lines marked [CHECK FIRST] need a quick read-only check before production (see the note on each).
+# - Lines marked [OWNER] are decisions, left commented out.
+#
+# Secrets and per-environment values stay OUT of this file (Kubernetes Secret / env):
+#   MATTERMOST_URL, MATTERMOST_TOKEN, MATTERMOST_ALLOWED_USERS, model API key,
+#   HERMES_LANGFUSE_PUBLIC_KEY / SECRET_KEY / BASE_URL, HERMES_LANGFUSE_CAPTURE=sanitized, TZ=Asia/Jerusalem.
+# Langfuse is enabled by start.sh (`hermes plugins enable langfuse`), so there is no plugins: block here.
+
+# ---------------------------------------------------------------- model
+model:
+  provider: custom
+  default: deepseek-v4                                # exact id from GET /v1/models on the endpoint
+  base_url: "https://REPLACE-deepseek-endpoint/v1"
+
+# ---------------------------------------------------------------- time
+# Explicit, so cron schedules ("0 9 * * *") never depend on the image's TZ. Same value as TZ in k8s.yaml,
+# so nothing moves today. Risk: none while TZ=Asia/Jerusalem. Rollback: delete the line.
+timezone: Asia/Jerusalem
+
+# ---------------------------------------------------------------- chat (Mattermost)
+# One shared conversation per channel; every DM is its own session.
+group_sessions_per_user: false
+
+mattermost:
+  require_mention: true                               # pinned (default): in channels the bot answers only when tagged
+  # [OWNER] Whitelist of channel IDs the bot answers in. DMs are not affected. A wrong ID = silent bot in that channel.
+  # allowed_channels: "CHANNEL_ID_1,CHANNEL_ID_2"
+
+gateway:
+  allow_all_users: false                              # pinned (default): only MATTERMOST_ALLOWED_USERS can talk to it
+
+agent:
+  # Tool families Rafiki never uses. Removing them shrinks every prompt (fewer tool schemas = fewer tokens,
+  # better tool choice) and closes paths around the approval rules:
+  #   code_execution: execute_code runs Python (subprocess, requests) that the shell deny list never sees
+  #   web, browser: no internet on the closed network; also a data-exfiltration path
+  #   cronjob: cron jobs come from git, not from chat;  delegation: no sub-agents needed
+  #   image_gen, tts, computer_use, kanban, connections: not relevant
+  # Kept on purpose: terminal (noc.py), file (read cron/output), skills, memory, session_search, todo, clarify, vision.
+  # [CHECK FIRST] In Langfuse, list the tool names used in the last 30 days. Any of the families below in use? Remove it from the list.
+  # Rollback: delete the list.
+  disabled_toolsets: [code_execution, web, browser, cronjob, delegation, image_gen, tts, computer_use, kanban, connections]
+  # A clarify question waits 1 hour by default and holds the session. 5 minutes, same as approvals.timeout.
+  clarify_timeout: 300
+
+# ---------------------------------------------------------------- sessions, context, memory
+sessions:
+  auto_prune: true            # delete ENDED sessions inactive for retention_days (at most once a day, VACUUM at most monthly)
+  retention_days: 90          # owner decision. [CHECK FIRST] back up state.db before the first start with this on.
+
+# compression, tool_output, memory limits: Hermes defaults are right for us (threshold 0.5, 50KB / 2,000 lines per
+# tool result, memory 2,200 / 1,375 chars). Not repeated here.
+memory:
+  memory_enabled: true
+  # [OWNER] true = background memory writes wait for /memory approve. More control, more manual work.
+  # write_approval: false
+
+skills:
+  ledger: true                # pinned: every skill change is logged with before/after hashes (rollback possible)
+  # [OWNER] Production vs Sandbox: true = every skill change Hermes makes waits for /skills approve.
+  # Fits the plan "Hermes improves freely in the Sandbox; production gets only what passed".
+  # write_approval: true
+
+# ---------------------------------------------------------------- cron
+cron:
+  mirror_delivery: true       # cron messages also land in the channel session (best effort on Mattermost)
+  # A stuck script blocks its own job (every next fire is skipped as "already running") until this limit.
+  # Default 3600 = up to 11 skipped anomaly scans. 600 = at most 1 lost scan cycle of 10 minutes.
+  # [CHECK FIRST] `hermes cron runs <id>` for every job (git sync and the morning report too):
+  # the longest run must be well under 600. If not, use a higher value. Rollback: delete the line.
+  script_timeout_seconds: 600
+  # allow_agent_scheduling: false and max_parallel_jobs: unlimited are the defaults and fit us.
+
+# ---------------------------------------------------------------- security
+approvals:
+  mode: manual                # default is "smart" (an aux model may auto-approve). manual = a human decides.
+  timeout: 300
+  cron_mode: deny             # cron has nobody to approve: dangerous commands are blocked
+  single_query_mode: deny
+  unattended_mode: deny
+  # Always blocked, even in /yolo or mode: off. fnmatch, case-insensitive, matched on the whole command
+  # and on each segment. Test new patterns with the script in guides/2026-12-05/llm-guides/API-WRITE-SAFETY.md.
+  deny:
+    # cluster and infra writes
+    - 'kubectl apply*'
+    - 'kubectl create*'
+    - 'kubectl delete*'
+    - 'kubectl edit*'
+    - 'kubectl patch*'
+    - 'kubectl replace*'
+    - 'kubectl scale*'
+    - 'kubectl rollout*'
+    - 'kubectl exec*'
+    - 'kubectl cordon*'
+    - 'kubectl drain*'
+    - 'oc apply*'
+    - 'oc create*'
+    - 'oc delete*'
+    - 'oc edit*'
+    - 'oc patch*'
+    - 'oc scale*'
+    - 'oc rollout*'
+    - 'oc exec*'
+    - 'helm install*'
+    - 'helm upgrade*'
+    - 'helm uninstall*'
+    - 'helm rollback*'
+    - 'argocd app sync*'
+    - 'argocd app delete*'
+    - 'psql*'
+    - 'ssh *'
+    - 'scp *'
+    - 'git push*'
+    - 'systemctl *'
+    - 'reboot*'
+    - 'shutdown*'
+    - 'rm -rf *'
+    # HTTP writes to any API
+    - '*curl*-X*POST*'
+    - '*curl*-X*PUT*'
+    - '*curl*-X*PATCH*'
+    - '*curl*-X*DELETE*'
+    - '*curl*--request*'
+    - '*curl*--data*'
+    - '*curl* -d *'
+    - '*curl*--json*'
+    - '*curl*--form*'
+    - '*curl*--upload-file*'
+    - '*wget*--post-data*'
+    - '*wget*--post-file*'
+    # Bishop: no direct client at all; reads go only through noc.py (bishop_get allows /read paths only).
+    # Copy this block for Gambit / NetClass with their host names.
+    - '*curl*bishop*'
+    - '*wget*bishop*'
+    - '*http *bishop*'
+    - '* -c *bishop*'
+    - '* -e *bishop*'
+    - '*nc *bishop*'
+    - '*ncat*bishop*'
+    - '*telnet*bishop*'
+    - '*openssl*s_client*bishop*'
+
+command_allowlist: []         # pinned: no command is approved "always"
+
+tool_loop_guardrails:
+  non_interactive_hard_stop_enabled: true   # pinned (default): cron runs stop after repeated failing calls
+  # Default false in chat: a looping model keeps calling until someone types /stop. true = it stops after
+  # 5 identical failures / 8 failures of the same tool. Risk: a real retry storm is cut, which is what we want.
+  hard_stop_enabled: true
+
+security:
+  redact_secrets: true                      # pinned: secrets are masked in output and logs
+  protected_instruction_files: true         # pinned: SOUL.md cannot change without approval
+  allow_private_urls: false                 # pinned (default)
+  # Closed network: never pip-install a package at runtime (supply chain + hangs on no internet).
+  # [CHECK FIRST] in staging: the Langfuse plugin still installs and traces (start.sh uses --yes-deps, an explicit install).
+  allow_lazy_installs: false
+
+# ---------------------------------------------------------------- closed network: stop outbound checks
+model_catalog:
+  enabled: false              # do not fetch model lists from nousresearch.com (we use one custom endpoint)
+updates:
+  check: false                # no passive update checks; the image is pinned and upgraded through git + Jenkins
+
+# ---------------------------------------------------------------- observability (agent health -> Grafana)
+monitoring:
+  gateway_health_export:
+    enabled: true
+  export:
+    otlp:
+      enabled: true
+      endpoint: "http://REPLACE-otel-collector:4318/v1/traces"
+      headers_env: {}
+
+# ---------------------------------------------------------------- left on default on purpose
+# curator: manages only skills Hermes itself created (never our git skills); archives, never deletes.
+# display.busy_input_mode: interrupt (a new message stops the running answer and starts over).
+# agent.max_turns: unlimited (Hermes: caps caused silent mid-task truncation; loop guardrails cover runaway).
+# agent.gateway_timeout: 1800 (fires only when the agent is completely idle, not while tools run).
+# privacy.redact_pii: false (would hash user IDs and strip phone numbers from what the model sees).
