@@ -1,0 +1,15 @@
+<section id="ops">
+<div class="head">
+<p class="kicker">‫תפעול‬</p>
+<h2>‫גיבוי וניטור‬</h2>
+</div>
+<div class="grid2">
+<div class="card blue rise" style="--i:2"><p class="q">‫ניטור · מה קרה בתשובה?‬</p><h3>Langfuse</h3><p class="txt">‫trace לכל תור: סבבים, כלים, tokens וזמן. ה-secrets מוסתרים.‬</p><p class="codeline">HERMES_LANGFUSE_CAPTURE: sanitized</p></div>
+<div class="card rise" style="--i:0"><p class="q">‫גיבוי · Git‬</p><h3>Hermes</h3><p class="txt">‫SOUL, config, skills ו-scripts מגובים ב-git. ה-image נבנה מ-git.‬</p></div>
+<div class="card blue rise" style="--i:3"><p class="q">‫ניטור · האם הבוט חי?‬</p><h3>Grafana</h3><div class="chain"><p class="chip">Grafana</p><p class="arr">←</p><p class="chip">Prometheus</p><p class="arr">←</p><p class="chip">OTel</p><p class="arr">←</p><p class="chip">Hermes</p></div><p class="txt">‫שלוש התראות: חי, מחובר ל-Mattermost, cron בזמן.‬</p></div>
+<div class="card rise" style="--i:1"><p class="q">‫גיבוי · Artifactory‬</p><h3>DB</h3><p class="txt">‫שיחות, מצב cron, אנומליות ו-audit מגובים ל-Artifactory.‬</p><p class="it">‫<b>קריסה:</b> מקימים מחדש מ-git ומשחזרים את ה-DB מ-Artifactory‬</p></div>
+</div>
+<p class="bd">‫<b>צריך את שניהם.</b> בוט שנפל לא שולח traces, ולכן Grafana בודק שהוא חי.‬</p>
+<div class="foot"><p class="pg"></p><p>Rafiki · NOC Agent Architecture</p></div>
+<aside>גיבוי: Hermes, כלומר הקוד, ה-skills וה-config, מגובה ב-git, וה-image נבנה ממנו, כך שכל עלייה זהה למה שב-git. ה-DB מגובה ל-Artifactory באופן קבוע. אם המערכת קורסת מקימים מחדש מ-git ומשחזרים את ה-DB מ-Artifactory. ניטור: Langfuse עונה מה קרה בתשובה מסוימת, עם traces מסוננים. Grafana עונה האם הבוט חי, דרך OTLP ל-OTel Collector ול-Prometheus. בוט שנפל לא שולח traces, ולכן צריך את שניהם.</aside>
+</section>

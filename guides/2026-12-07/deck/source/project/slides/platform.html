@@ -1,0 +1,30 @@
+<section id="platform">
+<div class="head">
+<p class="kicker">‫על מה הוא בנוי‬</p>
+<h2>‫Hermes היא מערכת ההפעלה, Rafiki הוא האפליקציה‬</h2>
+</div>
+<div class="row">
+<div class="panel app rise" style="--i:1">
+<div class="ph"><h3>Rafiki</h3><p class="sub">‫repo אחד ב-git · מה שאנחנו הגדרנו‬</p></div>
+<div class="li"><p class="t">SOUL.md</p><p class="d">‫זהות, כללים ולאיזה skill לפנות‬</p></div>
+<div class="li"><p class="t">config.yaml</p><p class="d">‫מודל, אישורים, sessions וניטור‬</p></div>
+<div class="li"><p class="t">distribution.yaml</p><p class="d">‫אילו secrets נדרשים, שמות בלבד‬</p></div>
+<div class="li"><p class="t">skills/</p><p class="d">‫הידע של הצוות, צעד אחר צעד‬</p></div>
+<div class="li"><p class="t">scripts/</p><p class="d">‫כלים לכל מקור נתונים, קריאה בלבד‬</p></div>
+<div class="li"><p class="t">cron/</p><p class="d">‫אנומליות, דוח בוקר, Jira ו-git sync‬</p></div>
+<div class="li"><p class="t">deploy/</p><p class="d">‫פריסה ל-OpenShift‬</p></div>
+<div class="li last"><p class="t">evals/ tests/</p><p class="d">‫בדיקות איכות לתשובות ולקוד‬</p></div>
+</div>
+<div class="panel rise" style="--i:0">
+<div class="ph"><h3>Hermes Agent</h3><p class="sub">‫קוד פתוח של Nous Research · מה שמגיע מוכן‬</p></div>
+<div class="li"><p class="t">Mattermost</p><p class="d">‫ערוצים והודעות פרטיות‬</p></div>
+<div class="li"><p class="t">state.db</p><p class="d">‫היסטוריית השיחות והזיכרון‬</p></div>
+<div class="li"><p class="t">Model ↔ Tools</p><p class="d">‫הלולאה שמריצה מודל וכלים‬</p></div>
+<div class="li"><p class="t">skills · cron</p><p class="d">‫טעינת ידע ותזמון מובנה‬</p></div>
+<div class="li"><p class="t">approvals · deny</p><p class="d">‫אישורים, חסימות והסתרת secrets‬</p></div>
+<div class="li last"><p class="t">plugins · metrics</p><p class="d">‫חיבור ל-Langfuse ומדדי בריאות‬</p></div>
+</div>
+</div>
+<div class="foot"><p class="pg"></p><p>Rafiki · NOC Agent Architecture</p></div>
+<aside>לא כתבנו סוכן מאפס. Hermes נותן את התשתית: חיבור ל-Mattermost, שמירת שיחות, הלולאה של מודל וכלים, skills ו-cron, מנגנון אישורים ו-plugins. אנחנו מגדירים את הידע והכללים, והכול יושב ב-repo אחד שעובר ריוויו. הכלים ב-scripts הם קוד דטרמיניסטי שעושה קריאה בלבד, דרך noc.py.</aside>
+</section>

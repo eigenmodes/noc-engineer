@@ -1,0 +1,27 @@
+<section id="runtime">
+<div class="head">
+<p class="kicker">‫ניהול זיכרון ועומסים‬</p>
+<h2>‫לכל שכבה יש גבול‬</h2>
+</div>
+<div class="lim">
+<div class="limcol load rise" style="--i:1">
+<div class="limh"><p class="sub">‫צ׳אט, cron וכלים‬</p><h3>‫עומס‬</h3></div>
+<div class="lr"><p class="x">‫sessions במקביל. כל DM נפרד, הערוץ משותף‬</p><p class="n">∞</p></div>
+<div class="lr"><p class="x">‫תשובה בכל session. הודעה חדשה עוצרת אותה‬</p><p class="n">1</p></div>
+<div class="lr"><p class="x">‫timeout לכל קריאה למקור נתונים‬</p><p class="n">‫30 ש׳‬</p></div>
+<div class="lr"><p class="x">‫ממצאים לכל היותר בריצת cron, בלי כפילויות‬</p><p class="n">20</p></div>
+<div class="lr last"><p class="x">‫כשלונות זהים ברצף, והלולאה נעצרת‬</p><p class="n">5</p></div>
+</div>
+<div class="limcol rise" style="--i:0">
+<div class="limh"><p class="sub">‫context, skills ו-sessions‬</p><h3>‫זיכרון‬</h3></div>
+<div class="lr"><p class="x">‫תקרה לכל תוצאת כלי, עד 2,000 שורות‬</p><p class="n">50KB</p></div>
+<div class="lr"><p class="x">‫בחצי context, Hermes מסכם את החלק הישן‬</p><p class="n">50%</p></div>
+<div class="lr"><p class="x">‫לכל skill ב-prompt. התוכן נטען רק כשצריך‬</p><p class="n">‫1 שורה‬</p></div>
+<div class="lr"><p class="x">‫תווים לכל היותר בזיכרון הקבוע של Hermes‬</p><p class="n">2,200</p></div>
+<div class="lr last"><p class="x">‫ואז sessions ישנים נמחקים‬</p><p class="n">‫90 יום‬</p></div>
+</div>
+</div>
+<p class="bd">‫<b>צוואר הבקבוק הוא ה-LLM.</b> בעומס התשובה מתעכבת, לא נופלת.‬</p>
+<div class="foot"><p class="pg"></p><p>Rafiki · NOC Agent Architecture</p></div>
+<aside>שני צדדים. זיכרון: כל תוצאת כלי מוגבלת ל-50KB ו-2,000 שורות. כשה-context מגיע לחצי, compression מסכם את הישן ושומר את ההודעות האחרונות. skills נכנסים ל-prompt רק כאינדקס, והתוכן נטען לפי צורך. הזיכרון הקבוע של Hermes מוגבל ל-2,200 ו-1,375 תווים. sessions ישנים נמחקים אחרי 90 יום. עומס: Hermes מריץ sessions במקביל בלי תקרה. כל DM הוא session נפרד, והערוץ הוא session אחד משותף (group_sessions_per_user: false). באותו session רצה תשובה אחת, והודעה חדשה עוצרת אותה. timeout של 30 שניות לכל קריאה למקור נתונים. cron מפעיל את המודל רק כשיש חדש, עד 20 ממצאים בריצה. tool_loop_guardrails עוצר לולאה אחרי 5 כשלונות זהים. צוואר הבקבוק הוא שרת ה-LLM.</aside>
+</section>

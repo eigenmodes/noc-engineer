@@ -1,0 +1,20 @@
+<section id="security">
+<div class="head">
+<p class="kicker">‫אבטחה‬</p>
+<h2>‫מה הבוט רשאי לעשות, ומי מדבר איתו‬</h2>
+</div>
+<div class="kvt dense rise" style="--i:0">
+<div class="kvh"><p class="hk">הגדרה</p><p class="hv">‫מה היא עושה‬</p></div>
+<div class="kv"><p class="k">approvals.mode: manual</p><p class="v">‫פקודה מסוכנת נעצרת עד שאדם מאשר. ב-cron היא נחסמת‬</p></div>
+<div class="kv"><p class="k">approvals.deny</p><p class="v">‫חסימה קבועה: כתיבה ל-cluster, ssh, psql, git push וכל כתיבת HTTP‬</p></div>
+<div class="kv"><p class="k">agent.disabled_toolsets</p><p class="v">‫כיבוי כלים שלא בשימוש, כמו execute_code, web ו-browser‬</p></div>
+<div class="kv"><p class="k">NOC_JIRA_ALLOW_COMMENT</p><p class="v">‫הכתיבה היחידה: תגובה ב-Jira, מאחורי מתג‬</p></div>
+<div class="kv"><p class="k">MATTERMOST_ALLOWED_USERS</p><p class="v">‫רק משתמשים שברשימה מדברים עם הבוט‬</p></div>
+<div class="kv"><p class="k">protected_instruction_files</p><p class="v">‫שינוי ב-SOUL.md תמיד דורש אישור‬</p></div>
+<div class="kv"><p class="k">Kubernetes Secret</p><p class="v">‫ה-secrets לא ב-git, רק השמות שלהם‬</p></div>
+<div class="kv last"><p class="k">NetworkPolicy</p><p class="v">‫יציאה מה-pod רק ליעדים מוכרים‬</p><p class="tag">‫מתוכנן‬</p></div>
+</div>
+<p class="band tight rise" style="--i:1">‫ההגנה יושבת בהרשאות וב-config, לא ב-prompt.‬</p>
+<div class="foot"><p class="pg"></p><p>Rafiki · NOC Agent Architecture</p></div>
+<aside>כל ההגנות הן הגדרות, לא הוראות ב-prompt. approvals.mode: manual עוצר פקודה מסוכנת עד אישור אדם; ברירת המחדל smart מאפשרת למודל עזר לאשר לבד. בריצות cron אין מי שיאשר, ולכן cron_mode: deny חוסם. רשימת ה-deny חוסמת תמיד, גם כשהאישורים כבויים. disabled_toolsets מכבה כלים שלא בשימוש: execute_code מריץ Python שרשימת החסימות לא רואה, ו-web ו-browser לא רלוונטיים ברשת סגורה. הכתיבה היחידה: תגובה ב-Jira מאחורי מתג. רק משתמשים מורשים, SOUL.md מוגן, secrets ב-Kubernetes Secret. NetworkPolicy של OpenShift מתוכנן. אחרי השדרוג ל-v0.23.6 נוסיף approvers_only.</aside>
+</section>

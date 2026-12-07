@@ -1,0 +1,32 @@
+<section id="flow">
+<div class="head">
+<p class="kicker">‫Hermes מבפנים‬</p>
+<h2>‫מה קורה לשאלה, מההודעה עד התשובה‬</h2>
+</div>
+<div class="steps">
+<div class="step rise" style="--i:4"><p class="sn">5</p><p class="st">‫תשובה‬</p><p class="sd">‫ממצא, ראיות, מסלול עם סטטוס לכל hop, והמלצה‬</p></div>
+<p class="arr">←</p>
+<div class="step hot rise" style="--i:3"><p class="sn">4</p><p class="st">‫כלים, ואז LLM‬</p><p class="sd">‫כל הכלים רצים יחד דרך noc.py, ורק בסוף DeepSeek V4 מסכם‬</p></div>
+<p class="arr">←</p>
+<div class="step rise" style="--i:2"><p class="sn">3</p><p class="st">‫בניית הקשר‬</p><p class="sd">‫SOUL.md, ה-skill המתאים וההיסטוריה של השיחה‬</p></div>
+<p class="arr">←</p>
+<div class="step rise" style="--i:1"><p class="sn">2</p><p class="st">‫שיוך ל-session‬</p><p class="sd">‫הודעה פרטית: session לכל משתמש. ערוץ: session משותף לצוות‬</p></div>
+<p class="arr">←</p>
+<div class="step rise" style="--i:0"><p class="sn">1</p><p class="st">‫הודעה‬</p><p class="sd">‫משתמש כותב ב-Mattermost, בערוץ או בהודעה פרטית‬</p></div>
+</div>
+<div class="lower">
+<div class="answer rise" style="--i:8">
+<p class="al">‫דוגמה לתשובה · להמחשה, לא נתונים אמיתיים‬</p>
+<div class="route"><div class="rc good"><p class="rn">Kafka</p><p class="rs">‫תקין‬</p></div><p class="arr">←</p><div class="rc good"><p class="rn">PA/TBK</p><p class="rs">‫תקין‬</p></div><p class="arr">←</p><div class="rc warn"><p class="rn">Keysight K1</p><p class="rs">‫פורט 12, חשד‬</p></div><p class="arr">←</p><div class="rc bad"><p class="rn">ND Bezeq</p><p class="rs">‫ירידה בקצב‬</p></div></div>
+<p class="aline">‫<b>ממצא:</b> ירידה בתעבורה בחוק הקדמי מ-10:42, כבר באתר ולפני Keysight.‬</p>
+<p class="aline">‫<b>המלצה:</b> הבעיה ב-ND Bezeq. לפנות לצוות אופאל.‬</p>
+</div>
+<div class="bands">
+<p class="bd">‫<b>ייעול בעזרת Langfuse.</b> התחקור הראה כ-12 סבבים בין LLM לכלים בכל שאלה. עכשיו הכלים רצים קודם, וה-LLM נקרא פעם אחת.‬</p>
+<p class="bd">‫<b>בכל קריאה לכלי.</b> פקודה מסוכנת נעצרת לאישור, רשימת חסימות קבועה, עצירת לולאות כושלות והסתרת secrets.‬</p>
+<p class="bd">‫<b>מאחורי הקלעים.</b> כל תור נרשם ב-Langfuse, ו-metrics נשלחים ל-Grafana.‬</p>
+</div>
+</div>
+<div class="foot"><p class="pg"></p><p>Rafiki · NOC Agent Architecture</p></div>
+<aside>חמישה שלבים. ההודעה משויכת ל-session: בהודעה פרטית לכל משתמש session משלו, בערוץ session משותף. Hermes בונה הקשר מ-SOUL.md, מה-skill המתאים ומההיסטוריה. השינוי החשוב הוא בשלב 4: התחקור ב-Langfuse הראה כ-12 סבבים של LLM וכלי בכל שאלה, ועכשיו כל הכלים רצים קודם וה-LLM נקרא פעם אחת בסוף. התשובה כוללת שורת מסלול עם סטטוס לכל hop. הדוגמה להמחשה בלבד.</aside>
+</section>
