@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 P = ROOT / 'project'
 OUT = ROOT / 'export'
+OUT.mkdir(exist_ok=True)
 BLOBS = {'/_blob/ba9149727fcb38bd9210e8bd6926c176': (ROOT / 'assets/rafiki-logo.png').as_uri()}
 deck = json.loads((P / 'deck.json').read_text())
 for m in re.finditer(r'/_blob/[0-9a-f]{32}', (P / 'slides/map.html').read_text()):

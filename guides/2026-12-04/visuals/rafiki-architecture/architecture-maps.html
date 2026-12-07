@@ -218,8 +218,8 @@
   .archx .ic{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:21px;background:var(--card);border:1px solid var(--line)}
   .archx .trg{top:122px;left:20px;width:300px;height:470px}
   .archx .trg > .tile{margin-bottom:9px}
-  .archx .cron{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .archx .cron .tile{margin:0;padding:8px 10px;background:var(--bg2);border-color:var(--line)}
+  .archx .cron{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .archx .cron .tile{margin:0;padding:6px 10px;background:var(--bg2);border-color:var(--line)}
   .archx .cron .tile b{font-size:15px}
   .archx .cron .tile span{font-size:13px}
   .archx .pod{top:122px;left:350px;width:700px;height:470px;--c:var(--accent);border-width:3px;background:#FFF8F0;box-shadow:0 12px 30px rgba(201,84,10,.14)}
@@ -310,8 +310,11 @@
   .archx.he .dlv .flows .flow .tile b{font-size:17px}
   .archx.he .dlv .flows .flow .tile span{font-size:14px}
   .archx.he .imp{right:640px;width:940px}
-  .archx.he .trg .cron .tile{padding:6px 10px}
-  .archx.he .trg .cron .tile b{font-size:14.5px}
+  .archx.he .trg .cron{grid-template-columns:1fr;gap:1px}
+  .archx.he .trg .cron .tile{padding:0;background:none;border:none;box-shadow:none}
+  .archx.he .trg .cron .tile b{line-height:1.25}
+  .archx.he .trg .cron .tile b::before{content:'◂ ';color:var(--accent)}
+  .archx.he .trg .cron .tile b{font-size:14px;font-weight:600}
   .archx.he .trg .cron .tile span{font-size:13px;margin-top:0}
   .archx.he .trg > .tile{margin-bottom:8px}
   .archx.he .imp .flow .tile .ic{display:none}
@@ -394,13 +397,16 @@
 <!-- triggers -->
 <div class="abs pn trg">
   <div class="pt"><i>📥</i>מי מפעיל את הבוט</div>
-  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>DM - הודעה פרטית · ערוץ צוות<br>רק משתמשים מורשים</span></div></div></div>
-  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:8px"><div class="ic">⏱️</div><div><b>Cron jobs</b></div></div>
+  <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>ערוץ צוות ו-DM, רק מורשים</span></div></div></div>
+  <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:4px"><div class="ic">⏱️</div><div><b>Cron jobs</b></div></div>
     <div class="cron">
       <div class="tile"><b>אנומליות</b></div>
       <div class="tile"><b>משימות Jira</b></div>
-      <div class="tile"><b>דוח בוקר</b><span>כל יום ב-09:00</span></div>
-      <div class="tile"><b>Git sync</b><span>Hermes ל-git</span></div>
+      <div class="tile"><b>דוח בוקר 09:00</b></div>
+      <div class="tile"><b>Git sync</b></div>
+      <div class="tile"><b>גיבוי DB ל-Artifactory</b></div>
+      <div class="tile"><b>ניטור תקלות ב-Langfuse לערוץ</b></div>
+      <div class="tile"><b>מחיקת רשומות ישנות ב-Langfuse</b></div>
     </div>
   </div>
 </div>
