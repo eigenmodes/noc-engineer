@@ -1,0 +1,5 @@
+name: noc-specialists
+version: 0.1.0
+description: "Route delegate_task subagents to an allow-listed Hermes profile (one specialist per profile)."
+author: NOC
+kind: backend

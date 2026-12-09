@@ -1,0 +1,214 @@
+# Rafiki: קובץ config.yaml מומלץ ל-Hermes Agent v0.22.5 (OpenShift, Mattermost, סוכן NOC לקריאה בלבד)
+# אותו תוכן בדיוק כמו config-v0.22.5.yaml, עם תיעוד בעברית.
+# נכנסו רק מפתחות ששונים מברירת המחדל של v0.22.5, או שחייבים להיות נעולים. כל מפתח נבדק מול הקוד של v0.22.5.
+# start.sh מעתיק את הקובץ הזה מעל $HERMES_HOME/config.yaml בכל עלייה: משנים ב-git, לא ב-pod.
+# [CHECK FIRST] = לבדוק לפני פרודקשן. [OWNER] = החלטה שלך, נשאר בהערה.
+# secrets נשארים ב-env או ב-Kubernetes Secret: MATTERMOST_URL, MATTERMOST_TOKEN, MATTERMOST_ALLOWED_USERS, מפתחות המודלים,
+# GLM/MINIMAX/KIMI_API_KEY, HERMES_LANGFUSE_* (CAPTURE=sanitized), TZ. ‏Langfuse מופעל ב-start.sh.
+
+# ---------------------------------------------------------------- מודל
+model:
+  # סוג ה-endpoint של המודל הראשי: פנימי, תואם OpenAI
+  provider: custom
+  # מזהה המודל הראשי [CHECK FIRST] המזהה המדויק מ-GET /v1/models
+  default: deepseek-v4
+  # כתובת ה-endpoint הראשי
+  base_url: "https://REPLACE-deepseek-endpoint/v1"
+
+# מודלי גיבוי לפי הסדר, כשהראשי נכשל (429/5xx אחרי retries, ‏401/403/404, תשובה ריקה). לתור אחד בלבד
+fallback_providers:
+  - provider: custom
+    model: REPLACE-glm-model-id
+    base_url: "https://REPLACE-glm-endpoint/v1"
+    # משתנה הסביבה שמחזיק את המפתח של ה-endpoint הזה
+    key_env: GLM_API_KEY
+  - provider: custom
+    model: REPLACE-minimax-model-id
+    base_url: "https://REPLACE-minimax-endpoint/v1"
+    key_env: MINIMAX_API_KEY
+  - provider: custom
+    model: REPLACE-kimi-model-id
+    base_url: "https://REPLACE-kimi-endpoint/v1"
+    key_env: KIMI_API_KEY
+
+# ---------------------------------------------------------------- זמן
+# לוחות הזמנים של ה-cron לפי שעון ישראל, בלי תלות ב-TZ של ה-image
+timezone: Asia/Jerusalem
+
+# ---------------------------------------------------------------- צ׳אט (Mattermost)
+# false = ‏session אחד משותף לכל ערוץ, וכל הודעה פרטית היא session נפרד
+group_sessions_per_user: false
+
+mattermost:
+  # בערוץ הבוט עונה רק כשמתייגים אותו
+  require_mention: true
+  # [OWNER] רק ערוצים אלה מקבלים תשובות (הודעות פרטיות לא מושפעות)
+  # allowed_channels: "CHANNEL_ID_1,CHANNEL_ID_2"
+  # הודעות פרטיות: רק user IDs אלה מריצים כל פקודת / (סוגר את ‎/yolo) [CHECK FIRST] ה-ID מתוך ‎/whoami
+  allow_admin_from: ["REPLACE-admin-user-id"]
+  # ערוצים: אותו דבר, רשימה נפרדת (מנהל בהודעות פרטיות לא נחשב מנהל בערוץ)
+  group_allow_admin_from: ["REPLACE-admin-user-id"]
+  # הודעות פרטיות: פקודות / שמשתמש רגיל שומר, מלבד ‎/help ו-‎/whoami
+  user_allowed_commands: [new, stop]
+  # ערוצים: אותו דבר למשתמש רגיל
+  group_user_allowed_commands: [new, stop]
+
+gateway:
+  # לעולם לא לענות למשתמשים שלא ב-MATTERMOST_ALLOWED_USERS
+  allow_all_users: false
+
+agent:
+  # משפחות כלים מכובות: לא בשימוש, עולות tokens בכל prompt, או עוקפות את רשימת ה-deny ‏(code_execution)
+  # [CHECK FIRST] אף אחד מהם לא מופיע ב-traces של Langfuse ב-30 הימים האחרונים
+  disabled_toolsets: [code_execution, web, browser, cronjob, delegation, image_gen, tts, computer_use, kanban, connections]
+  # כמה שניות שאלת הבהרה מחכה לתשובה (ברירת מחדל 3600)
+  clarify_timeout: 300
+
+# ---------------------------------------------------------------- sessions, זיכרון, skills
+sessions:
+  # מחיקה אוטומטית של sessions שהסתיימו (לכל היותר פעם ביום)
+  auto_prune: true
+  # כמה ימים שומרים session שהסתיים [CHECK FIRST] לגבות את state.db לפני העלייה הראשונה
+  retention_days: 90
+
+memory:
+  # שמירת קבצי הזיכרון הקבוע (MEMORY.md, USER.md)
+  memory_enabled: true
+  # [OWNER] true = שינויים בזיכרון מחכים ל-‎/memory approve
+  # write_approval: false
+
+skills:
+  # רישום כל שינוי ב-skill עם hash של לפני ואחרי
+  ledger: true
+  # [OWNER] true = שינויים ש-Hermes עושה ב-skills מחכים ל-‎/skills approve
+  # write_approval: true
+
+# ---------------------------------------------------------------- cron
+cron:
+  # הודעות cron נכנסות גם ל-session של הערוץ
+  mirror_delivery: true
+  # זמן ריצה מקסימלי ל-script של cron. ‏script תקוע חוסם רק את ה-job שלו עד הגבול (ברירת מחדל 3600)
+  # [CHECK FIRST] הריצה הארוכה ביותר ב-`hermes cron runs` רחוקה מ-600
+  script_timeout_seconds: 600
+
+# ---------------------------------------------------------------- אישורים
+approvals:
+  # אדם מאשר כל פקודה מסוכנת (ברירת המחדל smart נותנת למודל עזר לאשר)
+  mode: manual
+  # כמה שניות בקשת אישור מחכה, ואז נדחית
+  timeout: 300
+  # ב-cron אין מי שיאשר: פקודה מסוכנת נחסמת
+  cron_mode: deny
+  # ריצה חד-פעמית: נחסמת גם כן
+  single_query_mode: deny
+  # כל ריצה לא מאוישת: נחסמת גם כן
+  unattended_mode: deny
+  # חסום תמיד, גם ב-‎/yolo וגם ב-mode: off (תבניות glob, בלי הבדל אותיות גדולות וקטנות)
+  deny:
+    # כתיבה ל-cluster ולתשתית
+    - 'kubectl apply*'
+    - 'kubectl create*'
+    - 'kubectl delete*'
+    - 'kubectl edit*'
+    - 'kubectl patch*'
+    - 'kubectl replace*'
+    - 'kubectl scale*'
+    - 'kubectl rollout*'
+    - 'kubectl exec*'
+    - 'kubectl cordon*'
+    - 'kubectl drain*'
+    - 'oc apply*'
+    - 'oc create*'
+    - 'oc delete*'
+    - 'oc edit*'
+    - 'oc patch*'
+    - 'oc scale*'
+    - 'oc rollout*'
+    - 'oc exec*'
+    - 'helm install*'
+    - 'helm upgrade*'
+    - 'helm uninstall*'
+    - 'helm rollback*'
+    - 'argocd app sync*'
+    - 'argocd app delete*'
+    - 'psql*'
+    - 'ssh *'
+    - 'scp *'
+    - 'git push*'
+    - 'systemctl *'
+    - 'reboot*'
+    - 'shutdown*'
+    - 'rm -rf *'
+    # כתיבת HTTP לכל API
+    - '*curl*-X*POST*'
+    - '*curl*-X*PUT*'
+    - '*curl*-X*PATCH*'
+    - '*curl*-X*DELETE*'
+    - '*curl*--request*'
+    - '*curl*--data*'
+    - '*curl* -d *'
+    - '*curl*--json*'
+    - '*curl*--form*'
+    - '*curl*--upload-file*'
+    - '*wget*--post-data*'
+    - '*wget*--post-file*'
+    # Bishop: בלי לקוח ישיר. קריאה רק דרך noc.py (להעתיק גם ל-Gambit ול-NetClass)
+    - '*curl*bishop*'
+    - '*wget*bishop*'
+    - '*http *bishop*'
+    - '* -c *bishop*'
+    - '* -e *bishop*'
+    - '*nc *bishop*'
+    - '*ncat*bishop*'
+    - '*telnet*bishop*'
+    - '*openssl*s_client*bishop*'
+
+# אין פקודה שאושרה "לתמיד"
+command_allowlist: []
+
+# ---------------------------------------------------------------- לולאות
+tool_loop_guardrails:
+  # ריצות cron נעצרות אחרי קריאות כושלות חוזרות
+  non_interactive_hard_stop_enabled: true
+  # גם ריצות צ׳אט נעצרות (5 כשלונות זהים או 8 של אותו כלי. ברירת מחדל false)
+  hard_stop_enabled: true
+
+# ---------------------------------------------------------------- אבטחה
+security:
+  # הסתרת secrets בפלט ובלוגים
+  redact_secrets: true
+  # שינוי ב-SOUL.md תמיד דורש אישור
+  protected_instruction_files: true
+  # כלי web לא ניגשים לכתובות פרטיות
+  allow_private_urls: false
+  # בלי התקנות pip בזמן ריצה [CHECK FIRST] הפלאגין של Langfuse עדיין מותקן ב-staging
+  allow_lazy_installs: false
+
+# ---------------------------------------------------------------- רשת סגורה
+model_catalog:
+  # לא למשוך רשימות מודלים מ-nousresearch.com
+  enabled: false
+updates:
+  # בלי בדיקות עדכון. שדרוג עובר דרך git ו-Jenkins
+  check: false
+
+# ---------------------------------------------------------------- ניטור
+monitoring:
+  gateway_health_export:
+    # ייצוא מדדי בריאות של הבוט (חי, מחובר, cron בזמן)
+    enabled: true
+  export:
+    otlp:
+      # שליחה ב-OTLP
+      enabled: true
+      # כתובת ה-OTel Collector (משם ל-Prometheus ול-Grafana)
+      endpoint: "http://REPLACE-otel-collector:4318/v1/traces"
+      # משתני סביבה שנשלחים כ-headers (אין)
+      headers_env: {}
+
+# ---------------------------------------------------------------- נשאר בכוונה על ברירת המחדל
+# curator: מטפל רק ב-skills ש-Hermes יצר. מעביר לארכיון, לא מוחק
+# display.busy_input_mode: interrupt (הודעה חדשה עוצרת את התשובה שרצה)
+# agent.max_turns: ללא הגבלה (עצירת לולאות מכסה ריצה שיצאה משליטה)
+# agent.gateway_timeout: 1800 (מופעל רק כשהבוט לא עושה כלום בכלל)
+# privacy.redact_pii: false (המודל צריך את מזהי המשתמשים ומספרי הטלפון)

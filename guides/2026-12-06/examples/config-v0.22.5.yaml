@@ -1,92 +1,108 @@
 # Rafiki: recommended config.yaml for Hermes Agent v0.22.5 (OpenShift, Mattermost, read-only NOC agent)
-#
-# Rules this file follows:
-# - Only keys that differ from the v0.22.5 default, or that must never drift (pinned), are here.
-#   Everything else stays on the Hermes default, so an upgrade brings fixes instead of stale overrides.
-# - Every key was checked in the v0.22.5 source (hermes_cli/config_defaults.py) on 2026-12-06.
-# - start.sh copies this file over $HERMES_HOME/config.yaml on every start: change it in git, not in the pod.
-# - Lines marked [CHECK FIRST] need a quick read-only check before production (see the note on each).
-# - Lines marked [OWNER] are decisions, left commented out.
-#
-# Secrets and per-environment values stay OUT of this file (Kubernetes Secret / env):
-#   MATTERMOST_URL, MATTERMOST_TOKEN, MATTERMOST_ALLOWED_USERS, model API key,
-#   HERMES_LANGFUSE_PUBLIC_KEY / SECRET_KEY / BASE_URL, HERMES_LANGFUSE_CAPTURE=sanitized, TZ=Asia/Jerusalem.
-# Langfuse is enabled by start.sh (`hermes plugins enable langfuse`), so there is no plugins: block here.
+# Only keys that differ from the v0.22.5 default, or must never drift, are here. Keys verified in the v0.22.5 source.
+# start.sh copies this file over $HERMES_HOME/config.yaml on every start: change it in git, not in the pod.
+# [CHECK FIRST] = verify before production. [OWNER] = your decision, left commented out.
+# Secrets stay in env / Kubernetes Secret: MATTERMOST_URL, MATTERMOST_TOKEN, MATTERMOST_ALLOWED_USERS, model keys,
+# GLM/MINIMAX/KIMI_API_KEY, HERMES_LANGFUSE_* (CAPTURE=sanitized), TZ. Langfuse is enabled by start.sh.
 
 # ---------------------------------------------------------------- model
 model:
+  # Primary model endpoint type: internal OpenAI-compatible
   provider: custom
-  default: deepseek-v4                                # exact id from GET /v1/models on the endpoint
+  # Primary model id [CHECK FIRST] exact id from GET /v1/models
+  default: deepseek-v4
+  # Primary endpoint URL
   base_url: "https://REPLACE-deepseek-endpoint/v1"
 
+# Backup models in order, used when the primary fails (429/5xx after retries, 401/403/404, empty answers); per turn only
+fallback_providers:
+  - provider: custom
+    model: REPLACE-glm-model-id
+    base_url: "https://REPLACE-glm-endpoint/v1"
+    # Env var that holds this endpoint's key
+    key_env: GLM_API_KEY
+  - provider: custom
+    model: REPLACE-minimax-model-id
+    base_url: "https://REPLACE-minimax-endpoint/v1"
+    key_env: MINIMAX_API_KEY
+  - provider: custom
+    model: REPLACE-kimi-model-id
+    base_url: "https://REPLACE-kimi-endpoint/v1"
+    key_env: KIMI_API_KEY
+
 # ---------------------------------------------------------------- time
-# Explicit, so cron schedules ("0 9 * * *") never depend on the image's TZ. Same value as TZ in k8s.yaml,
-# so nothing moves today. Risk: none while TZ=Asia/Jerusalem. Rollback: delete the line.
+# Cron schedules run in Israel time, independent of the image TZ
 timezone: Asia/Jerusalem
 
 # ---------------------------------------------------------------- chat (Mattermost)
-# One shared conversation per channel; every DM is its own session.
+# false = one shared session per channel; every DM is its own session
 group_sessions_per_user: false
 
 mattermost:
-  require_mention: true                               # pinned (default): in channels the bot answers only when tagged
-  # [OWNER] Whitelist of channel IDs the bot answers in. DMs are not affected. A wrong ID = silent bot in that channel.
+  # In channels the bot answers only when tagged
+  require_mention: true
+  # [OWNER] Only these channel IDs get answers (DMs not affected)
   # allowed_channels: "CHANNEL_ID_1,CHANNEL_ID_2"
+  # DM: only these user IDs may run every slash command (closes /yolo) [CHECK FIRST] IDs from /whoami
+  allow_admin_from: ["REPLACE-admin-user-id"]
+  # Channels: same, separate list (a DM admin is not a channel admin)
+  group_allow_admin_from: ["REPLACE-admin-user-id"]
+  # DM: slash commands non-admins keep, besides /help and /whoami
+  user_allowed_commands: [new, stop]
+  # Channels: same for non-admins
+  group_user_allowed_commands: [new, stop]
 
 gateway:
-  allow_all_users: false                              # pinned (default): only MATTERMOST_ALLOWED_USERS can talk to it
+  # Never answer users outside MATTERMOST_ALLOWED_USERS
+  allow_all_users: false
 
 agent:
-  # Tool families Rafiki never uses. Removing them shrinks every prompt (fewer tool schemas = fewer tokens,
-  # better tool choice) and closes paths around the approval rules:
-  #   code_execution: execute_code runs Python (subprocess, requests) that the shell deny list never sees
-  #   web, browser: no internet on the closed network; also a data-exfiltration path
-  #   cronjob: cron jobs come from git, not from chat;  delegation: no sub-agents needed
-  #   image_gen, tts, computer_use, kanban, connections: not relevant
-  # Kept on purpose: terminal (noc.py), file (read cron/output), skills, memory, session_search, todo, clarify, vision.
-  # [CHECK FIRST] In Langfuse, list the tool names used in the last 30 days. Any of the families below in use? Remove it from the list.
-  # Rollback: delete the list.
+  # Tool families switched off: unused, cost prompt tokens, or bypass the deny list (code_execution)
+  # [CHECK FIRST] none of these appear in Langfuse traces of the last 30 days
   disabled_toolsets: [code_execution, web, browser, cronjob, delegation, image_gen, tts, computer_use, kanban, connections]
-  # A clarify question waits 1 hour by default and holds the session. 5 minutes, same as approvals.timeout.
+  # Seconds a clarify question waits for an answer (default 3600)
   clarify_timeout: 300
 
-# ---------------------------------------------------------------- sessions, context, memory
+# ---------------------------------------------------------------- sessions, memory, skills
 sessions:
-  auto_prune: true            # delete ENDED sessions inactive for retention_days (at most once a day, VACUUM at most monthly)
-  retention_days: 90          # owner decision. [CHECK FIRST] back up state.db before the first start with this on.
+  # Delete ended sessions automatically (at most once a day)
+  auto_prune: true
+  # Days an ended session is kept [CHECK FIRST] back up state.db before the first start
+  retention_days: 90
 
-# compression, tool_output, memory limits: Hermes defaults are right for us (threshold 0.5, 50KB / 2,000 lines per
-# tool result, memory 2,200 / 1,375 chars). Not repeated here.
 memory:
+  # Keep the long-term memory files (MEMORY.md, USER.md)
   memory_enabled: true
-  # [OWNER] true = background memory writes wait for /memory approve. More control, more manual work.
+  # [OWNER] true = memory changes wait for /memory approve
   # write_approval: false
 
 skills:
-  ledger: true                # pinned: every skill change is logged with before/after hashes (rollback possible)
-  # [OWNER] Production vs Sandbox: true = every skill change Hermes makes waits for /skills approve.
-  # Fits the plan "Hermes improves freely in the Sandbox; production gets only what passed".
+  # Log every skill change with before/after hashes
+  ledger: true
+  # [OWNER] true = skill changes by Hermes wait for /skills approve
   # write_approval: true
 
 # ---------------------------------------------------------------- cron
 cron:
-  mirror_delivery: true       # cron messages also land in the channel session (best effort on Mattermost)
-  # A stuck script blocks its own job (every next fire is skipped as "already running") until this limit.
-  # Default 3600 = up to 11 skipped anomaly scans. 600 = at most 1 lost scan cycle of 10 minutes.
-  # [CHECK FIRST] `hermes cron runs <id>` for every job (git sync and the morning report too):
-  # the longest run must be well under 600. If not, use a higher value. Rollback: delete the line.
+  # Cron messages also land in the channel session
+  mirror_delivery: true
+  # Max seconds a cron script may run; a stuck one blocks only its own job until then (default 3600)
+  # [CHECK FIRST] the longest run in `hermes cron runs` is well under 600
   script_timeout_seconds: 600
-  # allow_agent_scheduling: false and max_parallel_jobs: unlimited are the defaults and fit us.
 
-# ---------------------------------------------------------------- security
+# ---------------------------------------------------------------- approvals
 approvals:
-  mode: manual                # default is "smart" (an aux model may auto-approve). manual = a human decides.
+  # A human approves every dangerous command (default "smart" lets an aux model approve)
+  mode: manual
+  # Seconds an approval prompt waits, then denies
   timeout: 300
-  cron_mode: deny             # cron has nobody to approve: dangerous commands are blocked
+  # Cron has no approver: dangerous commands are blocked
+  cron_mode: deny
+  # One-shot runs: blocked too
   single_query_mode: deny
+  # Any unattended run: blocked too
   unattended_mode: deny
-  # Always blocked, even in /yolo or mode: off. fnmatch, case-insensitive, matched on the whole command
-  # and on each segment. Test new patterns with the script in guides/2026-12-05/llm-guides/API-WRITE-SAFETY.md.
+  # Always blocked, even in /yolo or mode: off (case-insensitive globs)
   deny:
     # cluster and infra writes
     - 'kubectl apply*'
@@ -135,8 +151,7 @@ approvals:
     - '*curl*--upload-file*'
     - '*wget*--post-data*'
     - '*wget*--post-file*'
-    # Bishop: no direct client at all; reads go only through noc.py (bishop_get allows /read paths only).
-    # Copy this block for Gambit / NetClass with their host names.
+    # Bishop: no direct client; reads only through noc.py (copy for Gambit / NetClass)
     - '*curl*bishop*'
     - '*wget*bishop*'
     - '*http *bishop*'
@@ -147,41 +162,52 @@ approvals:
     - '*telnet*bishop*'
     - '*openssl*s_client*bishop*'
 
-command_allowlist: []         # pinned: no command is approved "always"
+# No command is approved "always"
+command_allowlist: []
 
+# ---------------------------------------------------------------- loops
 tool_loop_guardrails:
-  non_interactive_hard_stop_enabled: true   # pinned (default): cron runs stop after repeated failing calls
-  # Default false in chat: a looping model keeps calling until someone types /stop. true = it stops after
-  # 5 identical failures / 8 failures of the same tool. Risk: a real retry storm is cut, which is what we want.
+  # Cron runs stop after repeated failing calls
+  non_interactive_hard_stop_enabled: true
+  # Chat runs stop too (5 identical failures / 8 of one tool; default false)
   hard_stop_enabled: true
 
+# ---------------------------------------------------------------- security
 security:
-  redact_secrets: true                      # pinned: secrets are masked in output and logs
-  protected_instruction_files: true         # pinned: SOUL.md cannot change without approval
-  allow_private_urls: false                 # pinned (default)
-  # Closed network: never pip-install a package at runtime (supply chain + hangs on no internet).
-  # [CHECK FIRST] in staging: the Langfuse plugin still installs and traces (start.sh uses --yes-deps, an explicit install).
+  # Mask secrets in output and logs
+  redact_secrets: true
+  # SOUL.md cannot change without approval
+  protected_instruction_files: true
+  # Web tools may not reach private IPs
+  allow_private_urls: false
+  # Never pip-install at runtime [CHECK FIRST] Langfuse plugin still installs in staging
   allow_lazy_installs: false
 
-# ---------------------------------------------------------------- closed network: stop outbound checks
+# ---------------------------------------------------------------- closed network
 model_catalog:
-  enabled: false              # do not fetch model lists from nousresearch.com (we use one custom endpoint)
+  # Do not fetch model lists from nousresearch.com
+  enabled: false
 updates:
-  check: false                # no passive update checks; the image is pinned and upgraded through git + Jenkins
+  # No update checks; upgrades go through git + Jenkins
+  check: false
 
-# ---------------------------------------------------------------- observability (agent health -> Grafana)
+# ---------------------------------------------------------------- observability
 monitoring:
   gateway_health_export:
+    # Export bot health metrics (up, connected, cron on time)
     enabled: true
   export:
     otlp:
+      # Send them over OTLP
       enabled: true
+      # OTel Collector address (then Prometheus -> Grafana)
       endpoint: "http://REPLACE-otel-collector:4318/v1/traces"
+      # Env vars to send as headers (none)
       headers_env: {}
 
 # ---------------------------------------------------------------- left on default on purpose
-# curator: manages only skills Hermes itself created (never our git skills); archives, never deletes.
-# display.busy_input_mode: interrupt (a new message stops the running answer and starts over).
-# agent.max_turns: unlimited (Hermes: caps caused silent mid-task truncation; loop guardrails cover runaway).
-# agent.gateway_timeout: 1800 (fires only when the agent is completely idle, not while tools run).
-# privacy.redact_pii: false (would hash user IDs and strip phone numbers from what the model sees).
+# curator: manages only skills Hermes created; archives, never deletes
+# display.busy_input_mode: interrupt (a new message stops the running answer)
+# agent.max_turns: unlimited (loop guardrails cover runaway runs)
+# agent.gateway_timeout: 1800 (fires only when the agent is fully idle)
+# privacy.redact_pii: false (the model needs user IDs and phone numbers)
