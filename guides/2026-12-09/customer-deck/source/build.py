@@ -1,7 +1,8 @@
 # Builds the Rafiki customer deck: one offline HTML file (images inlined), arrow keys, P = print to PDF.
 # Slides 1-3 reuse the architecture deck's slides as they are; the new slides use native RTL (scoped to .nx).
 # Field examples (last slide) load from ./screenshots/ next to the HTML, so they can be added without a rebuild.
-import base64, json, re, pathlib
+import base64, json, re, pathlib, sys
+EXEC = len(sys.argv) > 1 and sys.argv[1] == 'exec'  # senior-management variant: simple architecture + one security slide
 ROOT = pathlib.Path(__file__).resolve().parent
 ARCH = ROOT / 'arch'
 A = ROOT / 'assets'
@@ -20,7 +21,7 @@ cover = cover.replace('<p class="cm">December 2026</p>\n<p class="cm sep">Read-o
                       '<p class="cm">December 2026</p>\n<p class="cm sep">24/7</p>\n<p class="cm sep end">NOC</p>')
 learn = (ARCH / 'slides/learn.html').read_text().replace('Rafiki · NOC Agent Architecture', 'Rafiki · NOC')
 amap = (ARCH / 'slides/map.html').read_text()
-old = [cover, learn, amap]
+
 
 # ---- 4. hats ----
 hats = [("01", "שירות לקוחות", "מתארים לו את הבעיה בהודעה. הוא בודק את המערכות ומחזיר איפה הבעיה, ממתי היא קיימת ועל סמך מה."),
@@ -47,7 +48,7 @@ s_journey = f'''<section id="journey" class="nx">
 
 # ---- 6. then vs now ----
 rows = [("מתי הוא מתחיל", f"כשהתראה מ-{en('Grafana')} קופצת", "לפני ההתראה: סריקת אנומליות כל שעה"),
-        ("מי מפעיל אותו", "התראה", f"שאלה ב-{en('Mattermost')}, משימה ב-{en('Jira')}, התראה וסריקה"),
+        ("מי מפעיל אותו", "התראה", f"שאלה ב-{en('Mattermost')} או משימה ב-{en('Jira')}"),
         ("מה מקבלים", "אוסף מסקנות מהכלים שרצו", "איפה התקלה במסלול, ממתי, ועל סמך מה"),
         ("איך הוא חוקר", "תסריט קבוע של סוכנים", f"חקירה גמישה לפי {en('skills')} של הצוות"),
         ("לאורך זמן", "נשאר כמו שנכתב", "לומד ומשתפר מכל תקלה שנפתרה"),
@@ -129,6 +130,41 @@ s_ex = f'''<section id="examples" class="nx">
 <div class="exs">{frames}</div>
 {FOOT}</section>'''
 
+
+# ---- exec: simplified architecture ----
+def chips(items, cls="chip"): return ''.join(f'<p class="{cls}"><span class="en">{t}</span></p>' for t in items)
+SRC = [("🔥", "Prometheus", "metrics"), ("📊", "Grafana", "alerts"), ("📜", "ECK", "logs"),
+       ("🔀", "Kafka", "write rate"), ("📡", "Keysight", "traffic"), ("🧩", "NetClass", "rules"),
+       ("♟️", "Bishop / Gambit", ""), ("🎫", "Jira", "tickets"), ("📘", "Confluence", "docs")]
+srcs = ''.join(f'<div class="st"><p class="si">{i}</p><div><p class="s-n"><span class="en">{n}</span></p>' + (f'<p class="s-d"><span class="en">{d}</span></p>' if d else '') + '</div></div>' for i, n, d in SRC)
+s_arch = f"""<section id="arch" class="nx">
+{head("ארכיטקטורה", "איך זה עובד")}
+<div class="arch">
+ <div class="anode"><p class="ah">פניות</p><div class="ach">{chips(["Mattermost", "Jira"])}</div></div>
+ <p class="aarr">←</p>
+ <div class="acore"><img src="{LOGO}" alt=""><h3>{en("Rafiki")}</h3><div class="ach dk">{chips(["Hermes Agent", "Skills", "LLM"])}</div></div>
+ <p class="aarr">↔</p>
+ <div class="anode src"><p class="ah">מקורות מידע</p><p class="ro">Read-only</p><div class="sgr">{srcs}</div></div>
+</div>
+<div class="aout"><p class="ah2">תשובה עם מיקום וראיות</p><p class="aarr sm">←</p><div class="ach row">{chips(["Mattermost", "Jira", "Daily Report"])}</div></div>
+{FOOT}</section>"""
+
+# ---- exec: one security slide ----
+sec = [("קריאה בלבד", f"רואה את המערכות, לא משנה אותן. ב-{en('Jira')} רק מוסיף תגובה עם ממצאים.", False),
+       ("פקודות חסומות", "רשימה של פקודות כתיבה ומחיקה שחסומות תמיד, גם כשאין אדם שמאשר.", False),
+       ("כלים ייעודיים", "עובד רק עם הכלים שבנינו לו, לקריאה בלבד. כלים כלליים כמו הרצת קוד וגלישה כבויים.", False),
+       ("אישור אדם", "פעולה רגישה ממתינה לאישור. במשימות מתוזמנות היא נחסמת.", False),
+       ("רק מורשים", "רק משתמשים מוגדרים מדברים איתו. פקודות ניהול רק למנהלי המערכת.", False),
+       ("הכל מתועד", "כל שיחה נרשמת, ומידע רגיש מוסתר ברישום.", False),
+       ("סודות מחוץ לקוד", "מפתחות וסיסמאות שמורים בנפרד מהקוד ומה-skills.", False),
+       ("גיבוי", f"בסיס הנתונים מגובה ל-{en('Artifactory')}, וההגדרות וה-skills ל-{en('Git')}.", False),
+       (en("NetworkPolicy"), "Rafiki ידבר רק עם המערכות שהוא צריך, ולא עם שום דבר אחר.", True)]
+s_sec = f'''<section id="security" class="nx">
+{head("אבטחה ובקרה", "רואה הכל, לא משנה כלום")}
+<div class="sgrid3">{''.join(f'<div class="sc{" planned" if pl else ""}"><div class="sch"><h3>{t}</h3>' + ('<p class="ptag">מתוכנן</p>' if pl else '<p class="ck">✓</p>') + f'</div><p class="txt">{d}</p></div>' for t, d, pl in sec)}</div>
+<p class="jband">ההגנה יושבת בהרשאות ובהגדרות, <span class="hi">לא בבקשה מהמודל.</span></p>
+{FOOT}</section>'''
+
 new_css = '''
 .nx{direction:rtl}
 .nx p,.nx h2,.nx h3{text-align:right}
@@ -183,6 +219,51 @@ new_css = '''
 .tt{font-size:30px;font-weight:700;color:var(--ink)}
 .td{font-size:24px;color:var(--body)}
 .tarr{font-size:34px;color:var(--gold);align-self:center}
+/* exec architecture */
+.arch{flex:1;display:flex;align-items:stretch;gap:30px;min-height:0}
+.anode{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px 24px;display:flex;flex-direction:column;gap:22px}
+.ah{font-size:32px;font-weight:700;color:var(--ink);display:flex;gap:14px;align-items:center}
+.anode .ro{align-self:flex-start;margin-top:-10px;font-size:20px;font-weight:700;color:var(--ok);background:#E4EFE7;border-radius:30px;padding:4px 14px;direction:ltr}
+.ach{display:flex;flex-direction:column;gap:12px}
+.ach .chip{font-size:28px;font-weight:600;color:var(--ink2);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 20px;text-align:right}
+.ach.row{flex-direction:row;gap:14px}
+.ach.dk{flex-direction:row;gap:12px;justify-content:center}
+.ach.dk .chip{font-size:24px;color:var(--dInk);background:transparent;border-color:var(--dLine);border-radius:30px;padding:6px 18px}
+.aarr{align-self:center;font-size:52px;color:var(--gold)}
+.aarr.sm{font-size:36px}
+.acore{width:500px;flex:none;background:linear-gradient(160deg,#231914,#120D0A);border-radius:14px;padding:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.acore img{width:190px;height:190px;border-radius:50%;border:3px solid var(--accentLt)}
+.acore h3{color:var(--dInk);font-size:76px;text-align:center !important}
+.aout{display:flex;gap:22px;align-items:center;background:var(--card);border:1px solid var(--line);border-right:5px solid var(--ok);border-radius:10px;padding:18px 30px}
+.aout .ah2{font-size:30px;font-weight:700;color:var(--ok)}
+.aout .chip{font-size:24px;padding:8px 18px}
+.anode.src{flex:2.3}
+.anode{min-width:0}
+.st>div{min-width:0}
+.anode:not(.src){flex:1}
+.anode:not(.src) .chip{font-size:24px !important}
+.sgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.st{display:flex;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 14px}
+.st .si{font-size:30px;line-height:1;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line);border-radius:10px;flex:none;text-align:center !important}
+.st .s-n{font-size:21px;font-weight:700;color:var(--ink);line-height:1.15}
+.st .s-d{font-size:18px;color:var(--mute)}
+.acore{width:360px !important}
+.acore img{width:160px !important;height:160px !important}
+.acore h3{font-size:64px !important}
+.ach.dk{flex-wrap:wrap}
+#security .jband{font-size:38px;padding-top:20px}
+.sgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:26px 28px;display:flex;flex-direction:column;gap:6px}
+.sc.planned{border:2px dashed var(--accentLt);background:#FBF3EA}
+.sch{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sch h3{font-size:32px}
+.sc .txt{font-size:22px;line-height:1.4}
+.sc .ck{width:38px;height:38px;border-radius:50%;background:#E4EFE7;color:var(--ok);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;text-align:center !important}
+.ptag{font-size:19px;font-weight:700;color:var(--accent);background:#F6E3D3;border-radius:20px;padding:4px 14px;flex:none}
+#security .pgrid{flex:none;grid-auto-rows:auto}
+#security .pc{padding:28px 34px;gap:10px}
+#security .pc h3{font-size:40px}
+#security .pc .txt{font-size:26px}
 /* full image */
 .nx.full{padding:0}
 .nx.full img{width:1920px;height:1080px;object-fit:cover;display:block}
@@ -233,7 +314,7 @@ deck = json.loads((ARCH / 'deck.json').read_text())
 css = (ARCH / 'deck.css').read_text()
 fonts = ' '.join(f'<link rel="stylesheet" href="{f["href"]}">' for f in deck['faces'].values() if 'href' in f)
 sections = []
-for h in old + [s_hats, s_journey, s_ba, s_compare, s_value, s_reach, s_pr, s_next, s_ex]:
+for h in [cover, learn, s_arch if EXEC else amap, s_hats, s_journey, s_ba, s_compare, s_value, s_reach, s_sec if EXEC else s_pr, s_next, s_ex]:
     h = h.replace('/_blob/ba9149727fcb38bd9210e8bd6926c176', LOGO)
     h = re.sub(r'/_blob/[0-9a-f]{32}', MAP, h)
     sections.append(h)
@@ -296,5 +377,7 @@ addEventListener('resize', fit); fit(); show((parseInt(location.hash.slice(1)) |
 </script>
 </body></html>'''
 pass
-(ROOT.parent / 'rafiki-customers.html').write_text(html, encoding='utf-8')
+out = ROOT.parent.parent / 'exec-deck' / 'rafiki-exec.html' if EXEC else ROOT.parent / 'rafiki-customers.html'
+out.parent.mkdir(exist_ok=True)
+out.write_text(html, encoding='utf-8')
 print('ok', len(sections), 'slides', round(len(html) / 1e6, 1), 'MB')
