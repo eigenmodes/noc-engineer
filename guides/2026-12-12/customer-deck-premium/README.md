@@ -29,3 +29,11 @@
 ## קבצים
 `project/` הוא המקור: `deck.json`, `deck.css`, ו-`slides/` (קובץ לכל שקף).
 התמונות (לוגו, איור ומפה) נלקחו מ-`../../2026-12-09/customer-deck/source/assets/` והועלו למצגת.
+
+## Canva version
+
+The `canva/` folder holds the Canva version of the deck (13 slides, with the Rafiki logo and branding):
+
+- `canva/customer-deck.pdf` – PDF exported from Canva.
+- `canva/customer-deck.html` – offline HTML viewer for the same slides. Use the arrow keys or click to move between slides, press `f` for full screen, and use the browser's print dialog to print.
+- `canva/slides/` – the slide images the HTML viewer loads (1920x1080 PNG).
