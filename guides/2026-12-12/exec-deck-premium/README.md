@@ -40,5 +40,6 @@
 The `canva/` folder holds the Canva version of the deck (13 slides, with the Rafiki logo and branding):
 
 - `canva/exec-deck.pdf` – PDF exported from Canva.
+- `canva/exec-deck.pptx` – PowerPoint exported from Canva (editable text).
 - `canva/exec-deck.html` – offline HTML viewer for the same slides. Use the arrow keys or click to move between slides, press `f` for full screen, and use the browser's print dialog to print.
 - `canva/slides/` – the slide images the HTML viewer loads (1920x1080 PNG).
