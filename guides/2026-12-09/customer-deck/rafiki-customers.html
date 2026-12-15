@@ -327,6 +327,14 @@ h3{font-family:'Frank Ruhl Libre',Georgia,serif;font-size:36px;font-weight:700;l
 .acore h3{font-size:64px !important}
 .ach.dk{flex-wrap:wrap}
 #security .jband{font-size:38px;padding-top:20px}
+.sgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:26px 28px;display:flex;flex-direction:column;gap:6px}
+.sc.planned{border:2px dashed var(--accentLt);background:#FBF3EA}
+.sch{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sch h3{font-size:32px}
+.sc .txt{font-size:22px;line-height:1.4}
+.sc .ck{width:38px;height:38px;border-radius:50%;background:#E4EFE7;color:var(--ok);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;text-align:center !important}
+.ptag{font-size:19px;font-weight:700;color:var(--accent);background:#F6E3D3;border-radius:20px;padding:4px 14px;flex:none}
 #security .pgrid{flex:none;grid-auto-rows:auto}
 #security .pc{padding:28px 34px;gap:10px}
 #security .pc h3{font-size:40px}
@@ -343,6 +351,14 @@ h3{font-family:'Frank Ruhl Libre',Georgia,serif;font-size:36px;font-weight:700;l
 .wk{font-size:22px;font-weight:700;letter-spacing:1px;color:var(--accent)}
 .tip{padding:6px 4px;display:flex;flex-direction:column;gap:6px}
 .tip .tk{font-size:26px;font-weight:700;color:var(--gold)}
+.ways.three{gap:12px}
+.ways.three .way{padding:16px 30px;gap:4px}
+.ways.three .way h3{font-size:32px}
+.ways.three .way .txt{font-size:24px}
+.ways.three .tip{padding:0 4px}
+.ways.three .tip .tk{font-size:24px}
+.ways.three .tip .txt{font-size:26px}
+.nx .cmdl{font-family:'JetBrains Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:24px;color:var(--accent);direction:ltr;text-align:right}
 .chat{width:760px;flex:none;background:#fff;border:1px solid var(--line);border-radius:14px;padding:48px 44px;display:flex;flex-direction:column;justify-content:center;gap:14px;box-shadow:0 18px 40px rgba(34,25,19,.08)}
 .chat .who{font-size:22px;font-weight:700;color:var(--mute)}
 .qb{align-self:flex-start;background:#EEE4D4;border-radius:18px 18px 18px 4px;padding:20px 28px;font-size:31px;color:var(--ink);margin-bottom:22px}
@@ -453,9 +469,10 @@ h1, h2, h3, .num, .sn, .st, .loopt, .tlt, .nn, .tdn, .tdt, .lr .n, .band, .cover
 <div class="foot" dir="ltr"><p class="pg"></p><p>Rafiki · NOC</p></div></section><section id="reach" class="nx">
 <div class="head"><p class="kicker">איך פונים</p><h2>פשוט שואלים</h2></div>
 <div class="reach">
- <div class="ways">
+ <div class="ways three">
   <div class="way"><p class="wk"><span class="en">Mattermost</span></p><h3>הודעה פרטית</h3><p class="txt">כותבים לו כמו שכותבים לתורן. הוא בודק ומחזיר תשובה עם ראיות.</p></div>
   <div class="way"><p class="wk"><span class="en">Jira</span></p><h3>משימה</h3><p class="txt">פותחים משימה כרגיל. הוא חוקר אותה ומוסיף למשימה את הממצאים.</p></div>
+  <div class="way"><p class="wk"><span class="en">Claude Code</span></p><h3>לצוות ה-NOC</h3><p class="txt">הצוות שלנו שואל אותו גם מתוך הטרמינל.</p><p class="cmdl">$ claude --model rafiki</p></div>
   <div class="tip"><p class="tk">כדי לקבל תשובה מהר יותר, כדאי לציין</p><p class="txt">איזה לקוח או ספקית · איזה שרת · ממתי זה קורה</p></div>
  </div>
  <div class="chat">

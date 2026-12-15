@@ -254,3 +254,8 @@ section.accent{ background:var(--amber); color:var(--on-light); }
 .ctl2.roomy .r{ grid-template-columns:340px 1fr; padding:36px 0; }
 .ctl2.roomy .rk{ font-family:'Frank Ruhl Libre',Georgia,serif; font-size:44px; color:var(--amber); line-height:1.2; }
 .ctl2.roomy .rv{ font-size:32px; }
+
+/* reach: three entry points */
+.reach-cards.three{ gap:16px; }
+.reach-cards.three .card{ padding:28px 36px; gap:8px; }
+.card .cmdl{ font-family:'DejaVu Sans Mono',Menlo,Consolas,monospace; font-size:24px; margin:0; color:var(--amber-d); text-align:left; }

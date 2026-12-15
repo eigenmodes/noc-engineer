@@ -35,6 +35,9 @@
 - תנועה רק במקום אחד בכל שקף, במקום אנימציית כניסה על כל אלמנט.
 - חיצים מצוירים במקום תווי ←.
 
+## עדכון 15/12: Claude Code
+נוספה אפשרות הפנייה דרך Claude Code (לצוות בלבד) בשקפים 4, 11 ו-13.
+
 ## Canva version
 
 The `canva/` folder holds the Canva version of the deck (13 slides, with the Rafiki logo and branding):
@@ -43,3 +46,5 @@ The `canva/` folder holds the Canva version of the deck (13 slides, with the Raf
 - `canva/exec-deck.pptx` – PowerPoint exported from Canva (editable text).
 - `canva/exec-deck.html` – offline HTML viewer for the same slides. Use the arrow keys or click to move between slides, press `f` for full screen, and use the browser's print dialog to print.
 - `canva/slides/` – the slide images the HTML viewer loads (1920x1080 PNG).
+
+**15/12:** the Canva design itself was updated with the Claude Code entry point (slides 4, 11 and 13). The PDF, PPTX, HTML and PNG files in this folder are from before that change. To refresh them, export the design again from Canva.

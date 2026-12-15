@@ -84,9 +84,10 @@ s_ba = f'<section id="beforeafter" class="nx full"><img src="{BA}" alt="לפני
 s_reach = f'''<section id="reach" class="nx">
 {head("איך פונים", "פשוט שואלים")}
 <div class="reach">
- <div class="ways">
+ <div class="ways three">
   <div class="way"><p class="wk">{en("Mattermost")}</p><h3>הודעה פרטית</h3><p class="txt">כותבים לו כמו שכותבים לתורן. הוא בודק ומחזיר תשובה עם ראיות.</p></div>
   <div class="way"><p class="wk">{en("Jira")}</p><h3>משימה</h3><p class="txt">פותחים משימה כרגיל. הוא חוקר אותה ומוסיף למשימה את הממצאים.</p></div>
+  <div class="way"><p class="wk">{en("Claude Code")}</p><h3>{"למהנדסי הצוות" if EXEC else "לצוות ה-NOC"}</h3><p class="txt">{"שואלים מתוך הטרמינל, באמצע העבודה." if EXEC else "הצוות שלנו שואל אותו גם מתוך הטרמינל."}</p><p class="cmdl">$ claude --model rafiki</p></div>
   <div class="tip"><p class="tk">כדי לקבל תשובה מהר יותר, כדאי לציין</p><p class="txt">איזה לקוח או ספקית · איזה שרת · ממתי זה קורה</p></div>
  </div>
  <div class="chat">
@@ -140,13 +141,13 @@ srcs = ''.join(f'<div class="st"><p class="si">{i}</p><div><p class="s-n"><span 
 s_arch = f"""<section id="arch" class="nx">
 {head("ארכיטקטורה", "איך זה עובד")}
 <div class="arch">
- <div class="anode"><p class="ah">פניות</p><div class="ach">{chips(["Mattermost", "Jira"])}</div></div>
+ <div class="anode"><p class="ah">פניות</p><div class="ach">{chips(["Mattermost", "Jira", "Claude Code"])}</div></div>
  <p class="aarr">←</p>
  <div class="acore"><img src="{LOGO}" alt=""><h3>{en("Rafiki")}</h3><div class="ach dk">{chips(["Hermes Agent", "Skills", "LLM"])}</div></div>
  <p class="aarr">↔</p>
  <div class="anode src"><p class="ah">מקורות מידע</p><p class="ro">Read-only</p><div class="sgr">{srcs}</div></div>
 </div>
-<div class="aout"><p class="ah2">תשובה עם מיקום וראיות</p><p class="aarr sm">←</p><div class="ach row">{chips(["Mattermost", "Jira", "Daily Report"])}</div></div>
+<div class="aout"><p class="ah2">תשובה עם מיקום וראיות</p><p class="aarr sm">←</p><div class="ach row">{chips(["Mattermost", "Jira", "Claude Code", "Daily Report"])}</div></div>
 {FOOT}</section>"""
 
 # ---- exec: one security slide ----
@@ -276,6 +277,14 @@ new_css = '''
 .wk{font-size:22px;font-weight:700;letter-spacing:1px;color:var(--accent)}
 .tip{padding:6px 4px;display:flex;flex-direction:column;gap:6px}
 .tip .tk{font-size:26px;font-weight:700;color:var(--gold)}
+.ways.three{gap:12px}
+.ways.three .way{padding:16px 30px;gap:4px}
+.ways.three .way h3{font-size:32px}
+.ways.three .way .txt{font-size:24px}
+.ways.three .tip{padding:0 4px}
+.ways.three .tip .tk{font-size:24px}
+.ways.three .tip .txt{font-size:26px}
+.nx .cmdl{font-family:'JetBrains Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:24px;color:var(--accent);direction:ltr;text-align:right}
 .chat{width:760px;flex:none;background:#fff;border:1px solid var(--line);border-radius:14px;padding:48px 44px;display:flex;flex-direction:column;justify-content:center;gap:14px;box-shadow:0 18px 40px rgba(34,25,19,.08)}
 .chat .who{font-size:22px;font-weight:700;color:var(--mute)}
 .qb{align-self:flex-start;background:#EEE4D4;border-radius:18px 18px 18px 4px;padding:20px 28px;font-size:31px;color:var(--ink);margin-bottom:22px}
