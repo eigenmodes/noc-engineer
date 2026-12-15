@@ -31,7 +31,7 @@
 התמונות (לוגו, איור ומפה) נלקחו מ-`../../2026-12-09/customer-deck/source/assets/` והועלו למצגת.
 
 ## עדכון 15/12: Claude Code
-נוספה אפשרות הפנייה דרך Claude Code (לצוות בלבד) בשקפים 11.
+נוספה אפשרות הפנייה דרך Claude Code (לצוות בלבד) בשקף 11, ובמפת הארכיטקטורה בשקף 4.
 
 ## Canva version
 
@@ -42,4 +42,4 @@ The `canva/` folder holds the Canva version of the deck (13 slides, with the Raf
 - `canva/customer-deck.html` – offline HTML viewer for the same slides. Use the arrow keys or click to move between slides, press `f` for full screen, and use the browser's print dialog to print.
 - `canva/slides/` – the slide images the HTML viewer loads (1920x1080 PNG).
 
-**15/12:** the Canva design itself was updated with the Claude Code entry point (slides 11). The PDF, PPTX, HTML and PNG files in this folder are from before that change. To refresh them, export the design again from Canva.
+**15/12:** the Canva design itself was updated with the Claude Code entry point (slide 11). The map image on Canva slide 4 still shows the old map; replace it in Canva with `../../2026-12-09/customer-deck/source/assets/arch-map-he.png`. The PDF, PPTX, HTML and PNG files in this folder are from before that change. To refresh them, export the design again from Canva.

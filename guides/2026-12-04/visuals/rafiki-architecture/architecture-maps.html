@@ -304,6 +304,9 @@
   .archx .ans .al{font-size:15px;color:var(--ink2);line-height:1.6}
   .archx .ans .al b{color:var(--ink)}
   .archx.he .dlv{width:1560px}
+  .archx.he .trg{height:350px}
+  .archx.he .trg > .tile.cc{padding:7px 12px}
+  .archx.he .ans{top:486px;height:118px;padding:9px 16px}
   .archx.he .dlv .flows{display:grid;grid-template-columns:1fr;gap:36px;margin-top:18px}
   .archx.he .dlv .flows .flow{margin:0}
   .archx.he .dlv .flows .flow .tile{padding:22px 14px}
@@ -375,7 +378,7 @@
   <g transform="translate(1920,0) scale(-1,1)">
   <g fill="none" stroke="#2A63A6" stroke-width="2.5">
     <path d="M322,250 L346,250" marker-end="url(#ac)"/>
-    <path d="M348,532 L324,532" marker-end="url(#ac)"/>
+    <path d="M348,544 L324,544" marker-end="url(#ac)"/>
     <path d="M1054,357 L1076,357" marker-start="url(#ac)" marker-end="url(#ac)"/>
   </g>
   <path d="M960,120 L960,111 L1685,111 L1685,118" fill="none" stroke="#C9540A" stroke-width="2.5" marker-end="url(#ab)"/>
@@ -398,15 +401,14 @@
 <div class="abs pn trg">
   <div class="pt"><i>📥</i>מי מפעיל את הבוט</div>
   <div class="tile"><div class="row"><div class="ic">💬</div><div><b>Mattermost</b><span>ערוץ צוות ו-DM, רק מורשים</span></div></div></div>
+  <div class="tile cc"><div class="row"><div class="ic">⌨️</div><div><b>Claude Code</b><span>למהנדסי הצוות, דרך ה-API</span></div></div></div>
   <div class="tile" style="padding-bottom:8px"><div class="row" style="margin-bottom:4px"><div class="ic">⏱️</div><div><b>Cron jobs</b></div></div>
     <div class="cron">
       <div class="tile"><b>אנומליות</b></div>
       <div class="tile"><b>משימות Jira</b></div>
       <div class="tile"><b>דוח בוקר 09:00</b></div>
-      <div class="tile"><b>Git sync</b></div>
-      <div class="tile"><b>גיבוי DB ל-Artifactory</b></div>
-      <div class="tile"><b>ניטור תקלות ב-Langfuse לערוץ</b></div>
-      <div class="tile"><b>מחיקת רשומות ישנות ב-Langfuse</b></div>
+      <div class="tile"><b>Git sync · גיבוי DB</b></div>
+      <div class="tile"><b>Langfuse: ניטור וניקוי</b></div>
     </div>
   </div>
 </div>
@@ -479,7 +481,7 @@
 <!-- answer -->
 <div class="abs pn ans">
   <div class="pt"><i>📤</i>תשובה</div>
-  <div class="al">💬 <b>בצ׳אט:</b> מה, איפה, ממתי, וראיה</div>
+  <div class="al">💬 <b>צ׳אט ו-Claude Code:</b> ממצא וראיה</div>
   <div class="al">🎫 <b>Jira:</b> comment עם הממצאים</div>
   <div class="al">📋 <b>דוח בוקר</b> בערוץ</div>
 </div>
