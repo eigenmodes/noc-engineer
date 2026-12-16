@@ -87,7 +87,7 @@ s_reach = f'''<section id="reach" class="nx">
  <div class="ways three">
   <div class="way"><p class="wk">{en("Mattermost")}</p><h3>הודעה פרטית</h3><p class="txt">כותבים לו כמו שכותבים לתורן. הוא בודק ומחזיר תשובה עם ראיות.</p></div>
   <div class="way"><p class="wk">{en("Jira")}</p><h3>משימה</h3><p class="txt">פותחים משימה כרגיל. הוא חוקר אותה ומוסיף למשימה את הממצאים.</p></div>
-  <div class="way"><p class="wk">{en("Claude Code")}</p><h3>{"למהנדסי הצוות" if EXEC else "לצוות ה-NOC"}</h3><p class="txt">{"שואלים מתוך הטרמינל, באמצע העבודה." if EXEC else "הצוות שלנו שואל אותו גם מתוך הטרמינל."}</p><p class="cmdl">$ claude --model rafiki</p></div>
+  <div class="way"><p class="wk">{en("Claude Code")}</p><h3>מהטרמינל</h3><p class="txt">שואלים אותו מתוך הטרמינל, באמצע העבודה.</p><p class="cmdl">$ claude --model rafiki</p></div>
   <div class="tip"><p class="tk">כדי לקבל תשובה מהר יותר, כדאי לציין</p><p class="txt">איזה לקוח או ספקית · איזה שרת · ממתי זה קורה</p></div>
  </div>
  <div class="chat">

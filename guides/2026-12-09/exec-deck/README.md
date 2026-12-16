@@ -7,4 +7,4 @@
 בנייה: `python3 ../customer-deck/source/build.py exec`. צילומי המסך לשקף 12 נכנסים לתיקייה `screenshots/` ליד ה-HTML, באותם שמות כמו במצגת הלקוחות.
 
 ## עדכון 15/12: Claude Code
-נוספה אפשרות הפנייה דרך Claude Code (לצוות בלבד) בשקפים 3 ו-9.
+נוספה אפשרות הפנייה דרך Claude Code בשקפים 3 ו-9.
