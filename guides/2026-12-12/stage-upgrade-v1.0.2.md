@@ -1,4 +1,4 @@
-> **Superseded (2026-12-16):** use `../2026-12-16/hermes-upgrade-v1.0.4.md` (target v1.0.4, with the config adjustments).
+> **Superseded (2026-12-16):** use `../2026-12-16/presentations/hermes-upgrade-v1.0.4.md` (target v1.0.4, with the config adjustments).
 
 # Stage: end-to-end upgrade and validation, Hermes v0.22.5 → v1.0.2
 

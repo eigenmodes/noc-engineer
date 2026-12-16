@@ -1,7 +1,7 @@
 # Upgrade Hermes v0.22.5 → v1.0.4 with the Rafiki adjustments (stage first, then production)
 
 **Status:** planned, not executed. Production runs **v0.22.5**. Target: **v1.0.4** (released 2026-12-13, the latest
-stable on 2026-12-16). Replaces `../2026-12-12/stage-upgrade-v1.0.2.md`. The config for the target is
+stable on 2026-12-16). Replaces `../../2026-12-12/stage-upgrade-v1.0.2.md`. The config for the target is
 `config-v1.0.4.yaml` (this folder).
 
 ## 0. Bottom line
@@ -43,7 +43,7 @@ MM=<mattermost url>   MM_TOKEN=<test user token, NOT the bot>   MM_DM=<DM channe
 
 ## 2. What the jump changes (only what touches Rafiki)
 
-Everything up to v0.23.6 is in `../2026-12-05/llm-guides/MIGRATION-v0.22.5-to-v0.23.6.md` §2 and still applies.
+Everything up to v0.23.6 is in `../../2026-12-05/llm-guides/MIGRATION-v0.22.5-to-v0.23.6.md` §2 and still applies.
 The rows below are the ones that matter most, plus what v1.0.0–v1.0.4 add.
 
 | Area | Change | Impact / action |
@@ -71,7 +71,7 @@ The rows below are the ones that matter most, plus what v1.0.0–v1.0.4 add.
 
 ### 3.1 `config.yaml`
 
-`config-v1.0.4.yaml` = `../2026-12-09/config-v0.22.5.yaml` with these changes (marked `[v1.0]` in the file):
+`config-v1.0.4.yaml` = `../../2026-12-09/config-v0.22.5.yaml` with these changes (marked `[v1.0]` in the file):
 
 | Key | v0.22.5 config | v1.0.4 config | Why | What it can break |
 |---|---|---|---|---|
@@ -244,7 +244,7 @@ while IFS= read -r q; do send "$q"; sleep 90; done < questions.txt   # 100 real 
 | T14 | `oc delete pod` while an answer is running | the session is not stuck; if it is, `hermes sessions discard <id> --yes` frees it. Record which happened: it goes in the runbook |
 | T15 | Closed network: `grep -iE "github.com\|pypi\|nousresearch.com" $HOME_DIR/logs/*.log` after 24 h | no outbound attempts (plugins, updates, model catalog) |
 | T16 | Skill index in a Langfuse system prompt | descriptions longer than 60 characters, cut at 200 |
-| T17 | Claude Code access (`guides/2026-12-15/claude-code-access.md` T1–T8) against stage | all pass; the API session and the Mattermost session stay separate |
+| T17 | Claude Code access (`claude-code-access.md` in this folder, T1–T13) against stage | all pass; the API session and the Mattermost session stay separate |
 | T18 | `/new`, `/stop`, `/retry` as a non-admin; `/resume` as admin | work; `/yolo` refused for a non-admin |
 
 ### Phase E: 7-day soak
@@ -332,4 +332,4 @@ In the same commit: `deploy/hermes-image.env`, `deploy/settings-lock.yaml`, `con
 - v1.0.3 `compression.prepare_ahead` on by default: https://dev.to/madebybrain/hermes-agent-103-compaction-without-the-wait-goals-that-resume-3dcd
 - v0.23 sessions (`refresh-prompts`, one gateway owns every session): https://hermes-tutorials.dev/blog/2026-11-06-hermes-agent-v023-hearth-release/
 - Session behaviour (restart recovery, `discard`): https://hermesagent.com/docs/user-guide/sessions
-- Up to v0.23.6, verified in source: `../2026-12-05/llm-guides/MIGRATION-v0.22.5-to-v0.23.6.md`
+- Up to v0.23.6, verified in source: `../../2026-12-05/llm-guides/MIGRATION-v0.22.5-to-v0.23.6.md`

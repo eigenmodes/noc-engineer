@@ -1,3 +1,5 @@
+> **Superseded (2026-12-16):** use `../2026-12-16/presentations/claude-code-access.md`. Rafiki is reached as `claude --model rafiki`, not through `tools/rafiki.sh`.
+
 # Claude Code access to Rafiki (Hermes v0.22.5), alongside Mattermost
 
 **What this does:** turns on Hermes's built-in **API server** (inside the same gateway process that serves

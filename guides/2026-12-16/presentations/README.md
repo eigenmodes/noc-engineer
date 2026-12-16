@@ -9,6 +9,14 @@
 | `customer-premium/` | לקוחות, עיצוב כהה | 13 | `rafiki-customers-premium.pdf` | `rafiki-customers-premium.pptx` | `rafiki-customers-premium.html` |
 | `exec-premium/` | הנהלה, עיצוב כהה | 13 | `rafiki-exec-premium.pdf` | `rafiki-exec-premium.pptx` | `rafiki-exec-premium.html` |
 
+## מדריכים בתיקייה
+
+| קובץ | מה זה |
+|---|---|
+| `claude-code-access.md` | גישה לרפיקי מ-Claude Code (`claude --model rafiki`), כולל שמירת דוחות HTML כקובץ במחשב של המהנדס |
+| `hermes-upgrade-v1.0.4.md` | מדריך שדרוג הרמס מ-v0.22.5 ל-v1.0.4 וההתאמות לרפיקי |
+| `config-v1.0.4.yaml` | ה-config לגרסת היעד |
+
 ## מה כדאי לדעת על כל פורמט
 
 - **PDF ו-HTML של `customer/` ו-`exec/`**: אותם קבצים כמו ב-12-09. ה-HTML הוא המצגת עצמה, עם טקסט אמיתי. חיצים למעבר, P להדפסה.
