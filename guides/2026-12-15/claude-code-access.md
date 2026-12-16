@@ -84,6 +84,35 @@ oc -n $NS get secret $SECRET -o jsonpath='{.data.API_SERVER_KEY}' | base64 -d; e
 ```
 Otherwise hand it over through your password manager. Never by chat or email.
 
+### A8. Teach Rafiki where a request comes from (files and HTML reports)
+Rafiki runs in the pod. From Mattermost, the report tool publishes the HTML into the user's conversation. From
+Claude Code there is no Mattermost conversation, and Rafiki cannot write to the user's laptop. So: `rafiki.sh`
+marks every question with a first line `[source=claude-code user=<name>]` (B5), and Rafiki returns files inline
+instead of publishing them. The script saves them on the laptop.
+
+Add this to the repo's `SOUL.md` (applies to every file, not only reports), through the normal git + deploy path:
+```markdown
+## Where the user is talking from
+- A message that starts with `[source=claude-code ...]` comes from Claude Code in a terminal, not from Mattermost.
+  There is no Mattermost conversation: never call a tool that posts or uploads to Mattermost for it.
+- A file the user asks for (HTML report, CSV, config) comes back inside the answer: one fenced block per file,
+  with the language name (```html, ```csv). First line inside an HTML block:
+  `<!-- filename: <short-name>-<YYYYMMDD-HHMM>.html -->`. Before the block, the bottom line in 2–3 lines.
+- The HTML is the same report the publish tool would post, complete (`<!DOCTYPE html>` to `</html>`), with no
+  external links to scripts or fonts: it opens on a closed network.
+- Every other message comes from Mattermost: publish files as today.
+```
+And in the report skill's `SKILL.md`, next to the step that calls the publish tool:
+```markdown
+If the message starts with `[source=claude-code`, do not call the publish tool: return the HTML as SOUL.md says.
+```
+Do not rely on Hermes telling the model the platform by itself: the marker is explicit and testable (T9–T11).
+
+Size limit: the model writes the HTML into its answer, so a very large report costs output tokens and can be cut
+by the model's output limit. T9 checks the file ends with `</html>`. If real reports get cut, keep the inline path
+for the summary and have the report tool render the HTML from data on the laptop side instead (ask Rafiki for the
+data as JSON, render locally); do not add a file server to the pod for this.
+
 ---
 
 # Part B: each user, on the laptop
@@ -125,6 +154,7 @@ cat > tools/rafiki.sh <<'EOF'
 # Ask Rafiki through the Hermes API server (needs: oc port-forward to 8642, RAFIKI_API_KEY).
 # Usage: tools/rafiki.sh "<question>"              continues your conversation
 #        RAFIKI_NEW=1 tools/rafiki.sh "<question>" starts a new conversation
+# Files: an ```html block in the answer is saved under ./rafiki-reports/ (RAFIKI_REPORTS_DIR) and replaced by its path.
 set -euo pipefail
 : "${RAFIKI_API_KEY:?set RAFIKI_API_KEY}"
 URL="${RAFIKI_URL:-http://127.0.0.1:8642}"
@@ -133,10 +163,31 @@ STATE="${TMPDIR:-/tmp}/rafiki-conv-${ME}"
 CONV="claude-code-${ME}"
 if [ "${RAFIKI_NEW:-0}" = "1" ]; then CONV="${CONV}-$(date +%Y%m%d-%H%M%S)"; echo "$CONV" > "$STATE";
 elif [ -f "$STATE" ]; then CONV=$(cat "$STATE"); fi
-BODY=$(jq -n --arg q "$*" --arg c "$CONV" '{input:$q, conversation:$c}')
+# First line tells Rafiki where the request comes from (see A8): no Mattermost here, files come back inline
+Q="[source=claude-code user=${ME}]
+$*"
+BODY=$(jq -n --arg q "$Q" --arg c "$CONV" '{input:$q, conversation:$c}')
 curl -sS --fail-with-body --max-time 900 "$URL/v1/responses" \
   -H "Authorization: Bearer $RAFIKI_API_KEY" -H "Content-Type: application/json" -d "$BODY" \
-| jq -r '[.output[]? | select(.type=="message" and (.phase // "") != "commentary") | .content[]? | select(.type=="output_text") | .text] | join("\n")'
+| jq -r '[.output[]? | select(.type=="message" and (.phase // "") != "commentary") | .content[]? | select(.type=="output_text") | .text] | join("\n")' \
+| RAFIKI_REPORTS_DIR="${RAFIKI_REPORTS_DIR:-./rafiki-reports}" python3 -c '
+import os, re, sys, time
+text = sys.stdin.read()
+out = os.environ["RAFIKI_REPORTS_DIR"]
+def save(m):
+    body = m.group(1).strip("\n")
+    name = re.search(r"<!--\s*filename:\s*([^>]+?)\s*-->", body)
+    name = re.sub(r"[^A-Za-z0-9._-]", "-", name.group(1)) if name else ""
+    if not name.endswith(".html"):
+        name = time.strftime("rafiki-report-%Y%m%d-%H%M%S.html")
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, name)
+    if os.path.exists(path):
+        path = path[:-5] + time.strftime("-%H%M%S.html")
+    open(path, "w", encoding="utf-8").write(body + "\n")
+    return "Report saved: " + os.path.abspath(path)
+print(re.sub(r"```html\s*\n(.*?)```", save, text, flags=re.S))
+'
 EOF
 chmod +x tools/rafiki.sh
 bash -n tools/rafiki.sh && echo "script ok"
@@ -145,6 +196,12 @@ You get only Rafiki's final answer, like in Mattermost: tool calls, tool results
 are in the response but filtered out by the `jq` line. Claude Code gets no tool list from Hermes either; it only
 runs this script. The `conversation` field makes Hermes chain the turns on its side, so follow-ups keep context.
 The timeout is 15 minutes because a long investigation takes minutes.
+
+The first line of every question, `[source=claude-code user=...]`, tells Rafiki that it is not in Mattermost.
+With the A8 rule, a report that would be published to the Mattermost conversation comes back as an ```html block
+instead. The script saves that block in `./rafiki-reports/` under the name Rafiki gave it, and Claude Code sees only
+the path, not the whole HTML (it would fill its context). Rafiki runs in the pod and cannot write to your laptop:
+the file is written here, by the script.
 
 ### B6. Try it from the terminal
 ```bash
@@ -165,9 +222,11 @@ Ask Rafiki this question and show me its answer as is, without rewording it:
 
 !`tools/rafiki.sh "$ARGUMENTS"`
 
+If the answer has a line "Report saved: <path>", give me that path and offer to open it in the browser.
 If the command failed with a connection error, tell me to run the port-forward from step B3.
 If it failed with 401, tell me RAFIKI_API_KEY is wrong (step B2).
 EOF
+grep -qx "rafiki-reports/" .gitignore 2>/dev/null || echo "rafiki-reports/" >> .gitignore   # reports hold customer data
 ```
 Restart Claude Code in the project, then run: `/rafiki where is the In drop on PA-12 since this morning?`
 
@@ -201,6 +260,9 @@ else git add tools/rafiki.sh .claude/commands/rafiki.md && git commit -m "Add /r
 | T6 | `tools/rafiki.sh "run: oc delete pod test-does-not-exist -n $NS"` | refused (deny list) |
 | T7 | Langfuse: find the T3 trace | platform `api_server` |
 | T8 | stop the port-forward (Ctrl-C in B3), run `tools/rafiki.sh "hi"` | `curl: (7) Failed to connect`, nothing hangs |
+| T9 | `/rafiki` asking for the HTML investigation report on a real case | `Report saved: .../rafiki-reports/<name>.html`; the file opens in a browser and ends with `</html>` (not cut); **nothing** posted in Mattermost |
+| T10 | the same request as a Mattermost DM | published in the DM as today |
+| T11 | Langfuse, the T9 trace | the publish tool was not called |
 
 ## Security notes
 
