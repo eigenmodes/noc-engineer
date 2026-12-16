@@ -29,7 +29,7 @@
 ## Canva
 
 העיצובים ב-Canva עודכנו עם Claude Code, אבל הקבצים מהם לא כאן: לא ניתן היה להוריד אותם מהסביבה הזו. לייצוא: פותחים את העיצוב ובוחרים Share › Download.
-- לקוחות: https://www.canva.com/d/aqPrBrOt5quAD5C (בשקף 4 עדיין המפה הישנה. צריך לגרור לשם את `../../2026-12-09/customer-deck/source/assets/arch-map-he.png`)
+- לקוחות: https://www.canva.com/d/aqPrBrOt5quAD5C (שקף 4 עודכן ב-16/12 למפה החדשה, עם Claude Code ו-Langfuse Health)
 - הנהלה: https://www.canva.com/d/Baf9NImOQxDhWJm
 
 ## גרסאות ישנות (`older/`)
