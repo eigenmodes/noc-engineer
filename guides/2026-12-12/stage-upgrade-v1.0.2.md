@@ -1,3 +1,5 @@
+> **Superseded (2026-12-16):** use `../2026-12-16/hermes-upgrade-v1.0.4.md` (target v1.0.4, with the config adjustments).
+
 # Stage: end-to-end upgrade and validation, Hermes v0.22.5 → v1.0.2
 
 Goal: produce the evidence the production assessment (`hermes-upgrade-assessment.md`) is missing: baseline vs
