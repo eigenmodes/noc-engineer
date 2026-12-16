@@ -16,6 +16,7 @@
 | `claude-code-access.md` | גישה לרפיקי מ-Claude Code (`claude --model rafiki`), כולל שמירת דוחות HTML כקובץ במחשב של המהנדס |
 | `hermes-upgrade-v1.0.4.md` | מדריך שדרוג הרמס מ-v0.22.5 ל-v1.0.4 וההתאמות לרפיקי |
 | `config-v1.0.4.yaml` | ה-config לגרסת היעד |
+| `tool-output-contract.md` | הנחיות ובדיקות: למה רפיקי מפרסר אובייקטים בעצמו ומנחש מפתחות, חוזה פלט לכלים, נוסח ל-SKILL.md ול-SOUL.md, סקריפט בדיקה ובדיקות ב-stage |
 
 ## מה כדאי לדעת על כל פורמט
 
