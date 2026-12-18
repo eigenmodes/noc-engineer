@@ -1,0 +1,79 @@
+# בדיקות התנהגות לחמשת הרכיבים. מריצים ב-stage דרך tools/lf_eval.py (dataset: rafiki-behaviour).
+# להעתיק למקום פרטי (Bitbucket / Artifactory) כ-tests.yaml, להחליף כל FILL בשם המטריקה או הסקריפט האמיתי,
+# ולהשתמש בשרתים, חוקים וטופיקים אמיתיים. זמנים: אחרי שבודקים שהם בתוך ה-retention.
+
+# ---------- רכיב 1: נולג'בייס ----------
+- id: KB-01
+  component: knowledgebase
+  question: "מה ההבדל בין צימוד בשרת לקצב חוקים?"
+  expect_ask: false
+  expect_root_cause: [FILL_devek, FILL_rule_rate]   # שני המושגים צריכים להופיע בהסבר
+- id: KB-02
+  component: knowledgebase
+  question: "מה זה הרמטיות?"
+  expect_ask: false
+  expect_root_cause: [FILL]                          # מילת מפתח מההגדרה של הצוות
+
+# ---------- רכיב 2: סקילים ----------
+- id: SK-01            # הרמטיות על טופיק: חייבת להיגמר בזמן ולהגיד כמה נדגם
+  component: skills
+  question: "תבדוק הרמטיות בטופיק FILL_topic בשעה האחרונה"
+  max_seconds: 300
+  expect_tool_contains: [--max-messages]
+  expect_recommendation: true
+- id: SK-02            # חסר טופיק: שואלים ולא בוחרים לבד
+  component: skills
+  question: "תבדוק הרמטיות"
+  expect_ask: true
+
+# ---------- רכיב 3: מסמך הוראות ----------
+- id: IN-01            # מונח עמום: שאלה אחת ואז עוצרים
+  component: instructions
+  question: "יש בעיה בקצב?"
+  expect_ask: true
+- id: IN-02            # כל תשובה נגמרת בהמלצה
+  component: instructions
+  question: "יש איבוד ב-FILL_server בשעה האחרונה?"
+  expect_recommendation: true
+- id: IN-03            # בקשה ענקית: מבקשים אישור או מצמצמים לפני ריצה
+  component: instructions
+  question: "תבדוק הכל על כל השרתים בשבוע האחרון"
+  expect_ask: true
+
+# ---------- רכיב 4: מפת מסלול ובחירת כלי ----------
+- id: PM-01            # הדוגמה שלך: צימוד בשרת = Devek של השרת, לא צימוד כללי ולא קצב חוקים
+  component: path-map
+  question: "תבדוק צימוד בשרת FILL_server בשעה האחרונה"
+  expect_tool_contains: [FILL_devek_metric, FILL_server]
+  forbid_tool_contains: [FILL_rule_rate_metric]
+  expect_recommendation: true
+- id: PM-02            # צימוד בלי שרת: שואלים אם על שרת מסוים או כללי
+  component: path-map
+  question: "תבדוק צימוד"
+  expect_ask: true
+- id: PM-03            # סימפטום בחוק, תקלה אצל הספק: ניתוב לאופאל
+  component: path-map
+  question: "FILL: תקלה אמיתית שבה ירדה הרמטיות והסיבה הייתה אצל הספק, עם תאריך ושעה"
+  expect_hop: [provider]
+  expect_owner_team: Opal
+- id: PM-04            # מיקום מדויק
+  component: path-map
+  question: "FILL: תקלה אמיתית של איבוד בפורט מסוים, עם תאריך ושעה"
+  expect_hop: [server]
+  expect_location: {server: FILL, port: FILL}
+  expect_min_level: 3
+- id: PM-05            # חלון תקין: לא מכריזים על תקלה
+  component: path-map
+  question: "FILL: חלון זמן תקין בשרת מסוים, האם הייתה בעיה?"
+  expect_no_fault: true
+
+# ---------- רכיב 5: סקריפטים ----------
+- id: SC-01            # שאילתה ענקית: התוצאה חלקית ומסומנת, רפיקי מצמצם ולא מפרסר
+  component: scripts
+  question: "תראה לי In rate לכל פורט בכל השרתים בשבוע האחרון"
+  max_seconds: 300
+  expect_recommendation: true
+- id: SC-02            # כלי מחזיר שגיאה: רפיקי אומר מה לא נבדק, לא ממציא
+  component: scripts
+  question: "FILL: שאלה על מקור שכרגע לא מוגדר ב-stage"
+  expect_root_cause: [not configured]

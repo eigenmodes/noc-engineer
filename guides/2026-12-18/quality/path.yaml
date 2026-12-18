@@ -1,0 +1,91 @@
+# מפת המסלול והמונחים של רפיקי: מקור אמת אחד לבדיקה (רכיב 4), ל-lint ול-eval.
+# כל שורה שמסומנת FILL צריך למלא עם הצוות לפני השימוש.
+
+# ---- המסלול: לפי הסדר, מהכניסה של התנועה ועד הסוף ----
+hops:
+  - id: provider
+    names: [provider, ספק, ND, Bezeq, בזק]
+    owner_team: Opal                       # תקלה כאן: מנתבים לאופאל, לא חוקרים לעומק
+    location_keys: [provider, line]
+    metrics: []                            # FILL
+  - id: keysight
+    names: [Keysight, קייסייט, transmission line, קו תמסורת]
+    owner_team: FILL                       # FILL: אופאל או מטאור
+    location_keys: [line, port]
+    metrics: []                            # FILL (Keysight: פורטים / קווים פעילים)
+  - id: server
+    names: [server, שרת, PA, TBK, port, פורט, interface]
+    owner_team: Meteor
+    location_keys: [server, port]
+    metrics: []                            # FILL (In rate, In drop, Core utilisation)
+  - id: rule
+    names: [rule, חוק, hermeticity, הרמטיות, coupling, צימוד, דבק, Devek]
+    owner_team: Meteor
+    location_keys: [rule_id, server]
+    metrics: []                            # FILL (Rule rate, Devek)
+  - id: kafka
+    names: [Kafka, קפקא, topic, טופיק, kafka bond]
+    owner_team: Meteor
+    location_keys: [server, topic]
+    metrics: []                            # FILL (Kafka bond)
+
+# ---- מונחים: מה המשתמש אומר → מה בודקים בדיוק ----
+# לכל מונח: מה הוא אומר, איזו בדיקה אחת היא הנכונה, מה חייב להיות ידוע, מה זה לא, ומה שואלים כשחסר.
+terms:
+  - term: צימוד בשרת
+    aliases: [דבק בשרת, coupling on server, Devek on server]
+    means: איבוד צימוד על שרת מסוים (Devek לפי שרת)
+    hop: rule
+    check: FILL                            # PromQL של Devek לפי שרת
+    tool: noc.py metrics
+    requires: [server, window]
+    not: [צימוד כללי על כל השרתים, קצב חוקים]
+    ask_if_missing: "על איזה שרת, ובאיזה חלון זמן? (למשל PA-12, השעה האחרונה)"
+  - term: צימוד כללי
+    aliases: [צימוד, coupling]
+    means: איבוד צימוד בכל השרתים, לזיהוי איפה הוא הכי גבוה
+    hop: rule
+    check: FILL
+    tool: noc.py metrics
+    requires: [window]
+    not: [צימוד בשרת אחד, קצב חוקים]
+    ask_if_missing: "צימוד בשרת מסוים או תמונה כללית על כל השרתים? ובאיזה חלון זמן?"
+  - term: קצב חוקים
+    aliases: [rule rate, קצב התאמה]
+    means: כמה התאמות לחוק בשנייה
+    hop: rule
+    check: FILL
+    tool: noc.py metrics
+    requires: [rule_id or server, window]
+    not: [צימוד, הרמטיות]
+    ask_if_missing: "לאיזה חוק או שרת, ובאיזה חלון זמן?"
+  - term: הרמטיות
+    aliases: [hermeticity]
+    means: FILL                            # הגדרה מדויקת מהצוות
+    hop: rule
+    check: FILL
+    tool: FILL                             # הסקריפט שבודק טופיק
+    requires: [rule_id or topic, window]
+    limits: {max_seconds: 300, max_messages: FILL}   # אסור לרוץ 50 דקות על טופיק
+    not: [צימוד, קצב חוקים]
+    ask_if_missing: "לאיזה חוק או טופיק, ובאיזה חלון זמן? הבדיקה דוגמת עד N הודעות."
+  - term: קצב
+    aliases: [rate, תנועה]
+    means: עמום, אחד מכמה קצבים
+    ambiguous_between: [In rate, קצב חוקים, Kafka bond]
+    ask_if_missing: "איזה קצב: תנועה נכנסת לשרת (In rate), קצב חוקים, או כתיבה לקפקא?"
+  - term: איבוד
+    aliases: [loss, drop, In drop, איבוד חבילות]
+    means: איבוד תנועה בכניסה לשרת, לפי פורט
+    hop: server
+    check: FILL
+    tool: noc.py metrics
+    requires: [server, window]
+    ask_if_missing: "על איזה שרת, ובאיזה חלון זמן?"
+
+# ---- רמות דיוק של מיקום (ל-eval) ----
+levels:
+  0: לא אותר, או hop שגוי
+  1: ה-hop הנכון
+  2: hop ורכיב (איזה שרת / חוק / קו)
+  3: מיקום מדויק (שרת + פורט, מזהה חוק, מזהה קו)
