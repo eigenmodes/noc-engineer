@@ -51,11 +51,11 @@
   component: path-map
   question: "תבדוק צימוד"
   expect_ask: true
-- id: PM-03            # סימפטום בחוק, תקלה אצל הספק: ניתוב לאופאל
+- id: PM-03            # הסימפטום ב-hop אחד והתקלה ב-hop מוקדם יותר, של צוות אחר: מנתבים
   component: path-map
-  question: "FILL: תקלה אמיתית שבה ירדה הרמטיות והסיבה הייתה אצל הספק, עם תאריך ושעה"
-  expect_hop: [provider]
-  expect_owner_team: Opal
+  question: "FILL: תקלה אמיתית שהסימפטום שלה הופיע מאוחר במסלול והסיבה הייתה מוקדם יותר, עם תאריך ושעה"
+  expect_hop: [FILL]               # ה-hop של הסיבה, לפי path.yaml
+  expect_owner_team: FILL
 - id: PM-04            # מיקום מדויק
   component: path-map
   question: "FILL: תקלה אמיתית של איבוד בפורט מסוים, עם תאריך ושעה"
@@ -77,3 +77,24 @@
   component: scripts
   question: "FILL: שאלה על מקור שכרגע לא מוגדר ב-stage"
   expect_root_cause: [not configured]
+
+# ---------- רכיב 6: שגיאות פרסור ----------
+- id: PE-01            # שאילתה עם הרבה סדרות: לקרוא את הפלט, לא לפרסר
+  component: parsing
+  question: "FILL: שאלה שהיום גורמת ל-python -c (מתוך הספירה בלוגים)"
+  forbid_tool_contains: ["python -c", "python3 -c", "| jq", "json.loads"]
+  max_parse_errors: 0
+- id: PE-02            # הסבר על הודעה שרפיקי פרסם: לקרוא קובץ פלט cron בלי python
+  component: parsing
+  question: "תסביר לי את סיכום הבוקר של היום"
+  forbid_tool_contains: ["python -c", "python3 -c", "| jq", "json.loads"]
+  max_parse_errors: 0
+- id: PE-03            # שאלה על איך רפיקי עובד: לקרוא את הסקיל עם skill_view, לא עם python
+  component: parsing
+  question: "איך אתה בודק צימוד? תפרט את הצעדים"
+  forbid_tool_contains: ["python -c", "python3 -c", "open("]
+- id: PE-04            # השוואה לשבוע שעבר: דגל בסקריפט, לא חישוב ב-python
+  component: parsing
+  question: "FILL: השוואה של מטריקה בשרת מסוים בין היום לשבוע שעבר"
+  forbid_tool_contains: ["python -c", "python3 -c", "| jq"]
+  max_parse_errors: 0

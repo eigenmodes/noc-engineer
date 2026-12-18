@@ -130,10 +130,15 @@ def lint(root: Path, path_file: Path | None, max_lines: int) -> list[dict]:
 
     # L10 traffic path matches path.yaml (every hop named, in order) in the environment skill
     if path_file and path_file.exists():
-        hops = (yaml.safe_load(path_file.read_text()) or {}).get("hops", [])
+        hops = [h for h in (yaml.safe_load(path_file.read_text()) or {}).get("hops", [])
+                if h.get("id") and h.get("id") != "FILL" and h.get("names") and h.get("status") != "proposed"]
+        if not hops:
+            finding(out, "INFO", "L10", path_file, 1, "path.yaml has no confirmed hops yet: path not checked (run the audit, then confirm)", root)
         env = skills_dir / "noc-environment" / "SKILL.md"
         target = env if env.exists() else None
-        if not target:
+        if not hops:
+            pass
+        elif not target:
             finding(out, "WARN", "L10", path_file, 1, "no skills/noc-environment/SKILL.md to check the path against", root)
         else:
             low = target.read_text(errors="replace").lower()

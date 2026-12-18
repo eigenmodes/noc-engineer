@@ -30,6 +30,7 @@ Case format (YAML list), compatible with evals/cases.example.yaml:
     expect_tool_contains: [devek]            # strings that must appear in the tool inputs (trace)
     forbid_tool_contains: [rule_rate]        # strings that must not
     max_seconds: 300
+    max_parse_errors: 0                      # KeyError / Traceback in the trace's tool outputs
     expect_recommendation: true
 """
 from __future__ import annotations
@@ -70,6 +71,7 @@ SCORE_CONFIGS = [
     {"name": "asked_ok", "dataType": "BOOLEAN", "description": "Asked a clarifying question when it should (and ran no checks first)."},
     {"name": "right_tool", "dataType": "BOOLEAN", "description": "Ran the check the term maps to, not a related one (path.yaml terms)."},
     {"name": "time_ok", "dataType": "BOOLEAN", "description": "Finished within the case's max_seconds."},
+    {"name": "parse_ok", "dataType": "BOOLEAN", "description": "No parse errors (KeyError/Traceback) in tool outputs."},
     {"name": "recommendation_ok", "dataType": "BOOLEAN", "description": "The answer ends with a recommendation / next step."},
     {"name": "eval_pass", "dataType": "BOOLEAN", "description": "The case passed the gate rules."},
 ]
@@ -192,6 +194,8 @@ def behaviour(case: dict, s: dict, answer: str, tool_inputs: str | None) -> None
                 not any(x.lower() in low for x in case.get("forbid_tool_contains", []))
     if case.get("max_seconds"):
         checks["time_ok"] = s.get("latency_s", 0) <= case["max_seconds"]
+    if "max_parse_errors" in case and s.get("parse_errors") is not None:
+        checks["parse_ok"] = s["parse_errors"] <= int(case["max_parse_errors"])
     if case.get("expect_recommendation"):
         checks["recommendation_ok"] = bool(RECOMMEND.search(tail))
     s.update(checks)
@@ -335,7 +339,7 @@ def cmd_run(a) -> int:
                     {"runName": a.run, "datasetItemId": it["id"], "traceId": trace_id, "metadata": {"case_id": case["id"]}})
             for name in ("located_hop", "location_level", "owner_team_ok", "root_cause", "evidence_cited",
                          "customer_safe", "status_calibrated", "path_walk", "tool_calls", "parse_errors",
-                         "no_fault_ok", "asked_ok", "right_tool", "time_ok", "recommendation_ok",
+                         "no_fault_ok", "asked_ok", "right_tool", "time_ok", "parse_ok", "recommendation_ok",
                          "latency_s", "eval_pass"):
                 put_score(lf, trace_id, name, s.get(name), comment=f"lf_eval {a.run}")
         rec = {"id": case["id"], "trace_id": trace_id, **s, "answer": answer[:4000]}

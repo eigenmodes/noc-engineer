@@ -57,7 +57,7 @@ Written on each trace by `lf_eval.py` (deterministic, free):
 |---|---|
 | `located_hop` | the hop matches the case (from the investigation JSON, else from the text) |
 | `location_level` | 0–3 precision (path.yaml `levels`) |
-| `owner_team_ok` | routed to the owning team when the case expects it (e.g. Opal) |
+| `owner_team_ok` | routed to the owning team when the case expects it (another team's hop) |
 | `status_calibrated` | no CONFIRMED / HIGH_CONFIDENCE on a wrong or vague location |
 | `root_cause` | wrong / partial / correct against the known cause |
 | `evidence_cited` | queries and windows quoted |

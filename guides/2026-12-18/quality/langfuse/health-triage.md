@@ -14,7 +14,7 @@ Fingerprint = `class + tool/command + skill + error code`. Count per fingerprint
 
 | Class | Signal in the trace | Most likely cause | Fix where | See |
 |---|---|---|---|---|
-| H1 Parse loop | `KeyError`, `TypeError: ... indices`, `python -c` / `jq` on tool output, same tool 3+ times | tool output not documented / not stable / cut mid-JSON | the tool script + `## Output` in SKILL.md | `../../../2026-12-16/presentations/tool-output-contract.md`, `../5-scripts.md` |
+| H1 Parse loop | `KeyError`, `TypeError: ... indices`, `python -c` / `jq` on tool output, same tool 3+ times | tool output not documented / not stable / cut mid-JSON | the tool script + `## Output` in SKILL.md + SOUL rule | `../6-parsing-errors.md` |
 | H2 Tool error | `error.code` `bad_query`, `timeout`, `not_found` | wrong metric/label names in instructions; slow query; missing knowledge | `noc-environment` (metric per hop), query guidance | `../4-path-map.md` |
 | H3 Not configured | `not_configured` | config or secret missing | `assets/noc.yaml` / Secret | — |
 | H4 Blocked command | approval / deny / hardline message, "BLOCKED" | the model built a command the policy blocks | SOUL rule (no pipes into interpreters) or a script flag | `../3-instructions.md`, upgrade guide T9 |
