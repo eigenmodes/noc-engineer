@@ -102,6 +102,30 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 .s-security .l4 p{font-size:64px;font-weight:800}
 .s-security .sec-txt{position:absolute;right:150px;top:320px;width:640px}
 .s-security .sec-txt p{font-size:34px;line-height:1.45;margin-bottom:34px}
+.s-journey .tl{position:absolute;right:150px;left:150px;top:470px;display:grid;grid-template-columns:repeat(4,1fr);gap:50px}
+.s-journey .tl::before{content:"";position:absolute;right:0;left:0;top:13px;height:3px;background:#111}
+.s-journey .stp{position:relative}
+.s-journey .stp i{display:block;width:30px;height:30px;border-radius:50%;background:#F6F7F9;border:3px solid #111;margin-bottom:40px}
+.s-journey .stp.now i{background:#D7263D;border-color:#D7263D;box-shadow:0 0 0 10px rgba(215,38,61,.15)}
+.s-journey .when{font-size:28px;font-weight:700;color:#4A4F57}
+.s-journey .nm{white-space:nowrap;font-size:60px;font-weight:800;letter-spacing:-.02em;margin-top:18px}
+.s-journey .now .nm{color:#D7263D}
+.s-journey .ds{font-size:30px;line-height:1.4;margin-top:14px;color:#2A2E35}
+.s-journey .names{position:absolute;right:150px;bottom:110px;font-size:26px;color:#4A4F57}
+.s-risks .rk{position:absolute;right:150px;left:150px;top:300px}
+.s-risks .rh,.s-risks .rr{display:grid;grid-template-columns:40px 640px 1fr;align-items:center}
+.s-risks .rh{grid-template-columns:680px 1fr;font-size:24px;font-weight:700;color:#4A4F57;padding-bottom:14px;border-bottom:3px solid #111}
+.s-risks .rr{padding:30px 0;border-bottom:1.5px solid #C9CDD3;font-size:32px}
+.s-risks .rr i{width:20px;height:20px;border-radius:50%}
+.s-risks .rr b{font-weight:800}
+.s-cost .cv{position:absolute;right:150px;left:150px;top:310px;display:grid;grid-template-columns:560px 1fr;gap:110px}
+.s-cost .cap{font-size:24px;font-weight:700;color:#4A4F57;border-bottom:3px solid #111;padding-bottom:12px;margin-bottom:12px}
+.s-cost .ln{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1.5px solid #C9CDD3;font-size:32px;font-weight:600}
+.s-cost .eq{display:flex;align-items:flex-start;gap:30px;margin-top:40px}
+.s-cost .eq>div{flex:1}
+.s-cost .eq b{font-size:80px;font-weight:300;line-height:1;margin-top:4px;color:#D7263D}
+.s-cost .fill.big{font-size:56px;padding:4px 20px}
+.s-cost .eq p:not(.fill){font-size:27px;font-weight:600;margin-top:20px;line-height:1.3}
 .s-quality .loop{position:absolute;left:0;top:0;width:1920px;height:1080px}
 .s-quality .ring{position:absolute;left:420px;top:300px;width:600px;height:600px}
 .s-quality .st{position:absolute;font-size:24px;line-height:1.4;width:320px;text-align:center}
@@ -160,7 +184,15 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
   </div>
 </div></div>
 <div class="copy2"><p class="kicker t">מה המשתמש רואה</p><h2 class="t">שואלים כמו<br>שכותבים לתורן.<br>מקבלים מיקום,<br>ראיות והמלצה.</h2></div>
-<p class="fill corner t">להחליף בצילום מסך אמיתי</p></section><section class="slide s-arch" data-notes="איך זה בנוי: שלוש דרכי פנייה, pod אחד ב-OpenShift, מקורות לקריאה בלבד, וכל צעד נרשם ב-Langfuse.">
+<p class="fill corner t">להחליף בצילום מסך אמיתי</p></section><section class="slide s-journey" data-notes="הדרך עד כאן: כמעט שנה. התחלנו בסוכן Python שקיבל התראה מ-Grafana ופתח משימה, עברנו ל-CrewAI, ובחודש האחרון ל-Hermes. זה לא ניסוי של שבוע.">
+<h2 class="t">הדרך עד כאן</h2>
+<div class="tl">
+  <div class="stp"><i></i><p class="fill t">להשלים: חודש</p><p class="nm t">סוכן Python</p><p class="ds t">התראה מ-Grafana, חקירה, משימה ב-Jira</p></div>
+  <div class="stp"><i></i><p class="fill t">להשלים: חודש</p><p class="nm t">CrewAI</p><p class="ds t">כמה סוכנים, ניתוב התראות</p></div>
+  <div class="stp"><i></i><p class="when t">נובמבר 2026</p><p class="nm t">Hermes</p><p class="ds t">המעבר: פרופיל אחד, סקילים, משימות מתוזמנות</p></div>
+  <div class="stp now"><i></i><p class="when t">דצמבר 2026</p><p class="nm t">Rafiki חי</p><p class="ds t">לקוחות במטרמוסט וב-Jira, ומהנדסים ב-Claude Code</p></div>
+</div>
+<p class="names t">השם התחלף בדרך: meteorBot, Nocati, Rafiki</p></section><section class="slide s-arch" data-notes="איך זה בנוי: שלוש דרכי פנייה, pod אחד ב-OpenShift, מקורות לקריאה בלבד, וכל צעד נרשם ב-Langfuse.">
 <h2 class="t">איך זה בנוי</h2>
 <div class="bp">
   <div class="col"><p class="cap t">פניות</p><p class="nd t">Mattermost</p><p class="nd t">Jira</p><p class="nd t">Claude Code</p><p class="nd dim t">משימות מתוזמנות</p></div>
@@ -181,7 +213,16 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 </div>
 <div class="sec-txt"><p class="t"><b>לא משנה כלום.</b> רפיקי קורא, מסיק וממליץ. אדם מבצע.</p>
 <p class="t"><b>פקודות ניהול</b> לאדמינים בלבד.</p>
-<p class="fill t">להשלים: אישור אבטחת מידע, אם קיים</p></div></section><section class="slide s-quality" data-notes="איך הוא משתפר בלי לשבור: כל ממצא הופך לבדיקה קבועה, וכל דיפלוי עובר שער.">
+<p class="fill t">להשלים: אישור אבטחת מידע, אם קיים</p></div></section><section class="slide s-risks" data-notes="מה יכול להשתבש, ומה כבר עושים עם זה. השקף הזה עונה על ההתנגדויות לפני שהן עולות.">
+<h2 class="t">מה יכול להשתבש</h2>
+<div class="rk">
+  <div class="rh"><p class="t">הסיכון</p><p class="t">מה עושים</p></div>
+  <div class="rr"><i style="background:#D7263D"></i><p class="t"><b>המודל הפנימי עמוס או נופל</b></p><p class="t">מעבר אוטומטי למודל חלופי פנוי</p></div>
+  <div class="rr"><i style="background:#1B6FE0"></i><p class="t"><b>רפיקי טועה בתשובה</b></p><p class="t">פידבק נכנס ל-eval, ושער לפני כל דיפלוי</p></div>
+  <div class="rr"><i style="background:#E9A21B"></i><p class="t"><b>רפיקי נוגע במשהו בסביבה</b></p><p class="t">חשבונות לקריאה בלבד, וחסימה של פקודות הרסניות</p></div>
+  <div class="rr"><i style="background:#111"></i><p class="t"><b>מי שבנה אותו לא זמין</b></p><p class="t">הכול בגיט, גיבוי ל-Artifactory ו-runbook</p></div>
+</div>
+<p class="fill corner t">להשלים: בעלים שני בצוות</p></section><section class="slide s-quality" data-notes="איך הוא משתפר בלי לשבור: כל ממצא הופך לבדיקה קבועה, וכל דיפלוי עובר שער.">
 <h2 class="t">משתפר בלי לשבור</h2>
 <p class="qtxt t">כל ממצא הופך לבדיקה קבועה,<br>וכל דיפלוי עובר שער.</p>
 <div class="loop">
@@ -195,7 +236,19 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
   <p class="st s3 t"><b>בדיקה קבועה</b><br>נכנסת ל-eval</p>
   <p class="st s4 t"><b>שער</b><br>לפני כל דיפלוי</p>
 </div>
-<p class="fill corner t">להשלים: ציון eval נוכחי</p></section><section class="slide s-roadmap" data-notes="תוכנית ל-90 יום. התאריכים והיעד של 90 היום פתוחים.">
+<p class="fill corner t">להשלים: ציון eval נוכחי</p></section><section class="slide s-cost" data-notes="עלות מול ערך, בחודש. משמאל החשבון: תקלות בחודש כפול דקות שנחסכו בכל תקלה. כל המספרים פתוחים ומגיעים מ-Jira, מ-Langfuse ומ-OpenShift.">
+<h2 class="t">עלות מול ערך, בחודש</h2>
+<div class="cv">
+  <div class="cost"><p class="cap t">עלות</p>
+    <div class="ln"><p class="t">pod ב-OpenShift</p><p class="fill t">להשלים</p></div>
+    <div class="ln"><p class="t">צריכת LLM</p><p class="fill t">להשלים</p></div>
+    <div class="ln"><p class="t">שעות צוות לתחזוקה</p><p class="fill t">להשלים</p></div></div>
+  <div class="val"><p class="cap t">ערך</p>
+    <div class="eq"><div><p class="fill big t">להשלים</p><p class="t">תקלות בחודש</p></div><b>×</b>
+      <div><p class="fill big t">להשלים</p><p class="t">דקות שנחסכו בתקלה</p></div><b>=</b>
+      <div><p class="fill big t">להשלים</p><p class="t">שעות חקירה שחזרו לצוות</p></div></div></div>
+</div>
+<p class="fill corner t">להשלים: מקור וטווח תאריכים</p></section><section class="slide s-roadmap" data-notes="תוכנית ל-90 יום. התאריכים והיעד של 90 היום פתוחים.">
 <h2 class="t">90 הימים הבאים</h2>
 <div class="road">
   <div class="rc"><p class="rh t">30 יום</p><p class="t">מדידת בסיס</p><p class="t">פלט קבוע לכלים, בלי ניחושים</p><p class="t">כללי "לשאול לפני שמנחשים"</p></div>

@@ -143,6 +143,16 @@ EXEC_SLIDES = [
 <div class="copy2"><p class="kicker t">מה המשתמש רואה</p><h2 class="t">שואלים כמו<br>שכותבים לתורן.<br>מקבלים מיקום,<br>ראיות והמלצה.</h2></div>
 <p class="fill corner t">להחליף בצילום מסך אמיתי</p>"""),
 
+    ("journey", "הדרך עד כאן: כמעט שנה. התחלנו בסוכן Python שקיבל התראה מ-Grafana ופתח משימה, עברנו ל-CrewAI, ובחודש האחרון ל-Hermes. זה לא ניסוי של שבוע.", """
+<h2 class="t">הדרך עד כאן</h2>
+<div class="tl">
+  <div class="stp"><i></i><p class="fill t">להשלים: חודש</p><p class="nm t">סוכן Python</p><p class="ds t">התראה מ-Grafana, חקירה, משימה ב-Jira</p></div>
+  <div class="stp"><i></i><p class="fill t">להשלים: חודש</p><p class="nm t">CrewAI</p><p class="ds t">כמה סוכנים, ניתוב התראות</p></div>
+  <div class="stp"><i></i><p class="when t">נובמבר 2026</p><p class="nm t">Hermes</p><p class="ds t">המעבר: פרופיל אחד, סקילים, משימות מתוזמנות</p></div>
+  <div class="stp now"><i></i><p class="when t">דצמבר 2026</p><p class="nm t">Rafiki חי</p><p class="ds t">לקוחות במטרמוסט וב-Jira, ומהנדסים ב-Claude Code</p></div>
+</div>
+<p class="names t">השם התחלף בדרך: meteorBot, Nocati, Rafiki</p>"""),
+
     ("arch", "איך זה בנוי: שלוש דרכי פנייה, pod אחד ב-OpenShift, מקורות לקריאה בלבד, וכל צעד נרשם ב-Langfuse.", """
 <h2 class="t">איך זה בנוי</h2>
 <div class="bp">
@@ -168,6 +178,17 @@ EXEC_SLIDES = [
 <p class="t"><b>פקודות ניהול</b> לאדמינים בלבד.</p>
 <p class="fill t">להשלים: אישור אבטחת מידע, אם קיים</p></div>"""),
 
+    ("risks", "מה יכול להשתבש, ומה כבר עושים עם זה. השקף הזה עונה על ההתנגדויות לפני שהן עולות.", """
+<h2 class="t">מה יכול להשתבש</h2>
+<div class="rk">
+  <div class="rh"><p class="t">הסיכון</p><p class="t">מה עושים</p></div>
+  <div class="rr"><i style="background:#D7263D"></i><p class="t"><b>המודל הפנימי עמוס או נופל</b></p><p class="t">מעבר אוטומטי למודל חלופי פנוי</p></div>
+  <div class="rr"><i style="background:#1B6FE0"></i><p class="t"><b>רפיקי טועה בתשובה</b></p><p class="t">פידבק נכנס ל-eval, ושער לפני כל דיפלוי</p></div>
+  <div class="rr"><i style="background:#E9A21B"></i><p class="t"><b>רפיקי נוגע במשהו בסביבה</b></p><p class="t">חשבונות לקריאה בלבד, וחסימה של פקודות הרסניות</p></div>
+  <div class="rr"><i style="background:#111"></i><p class="t"><b>מי שבנה אותו לא זמין</b></p><p class="t">הכול בגיט, גיבוי ל-Artifactory ו-runbook</p></div>
+</div>
+<p class="fill corner t">להשלים: בעלים שני בצוות</p>"""),
+
     ("quality", "איך הוא משתפר בלי לשבור: כל ממצא הופך לבדיקה קבועה, וכל דיפלוי עובר שער.", """
 <h2 class="t">משתפר בלי לשבור</h2>
 <p class="qtxt t">כל ממצא הופך לבדיקה קבועה,<br>וכל דיפלוי עובר שער.</p>
@@ -183,6 +204,20 @@ EXEC_SLIDES = [
   <p class="st s4 t"><b>שער</b><br>לפני כל דיפלוי</p>
 </div>
 <p class="fill corner t">להשלים: ציון eval נוכחי</p>"""),
+
+    ("cost", "עלות מול ערך, בחודש. משמאל החשבון: תקלות בחודש כפול דקות שנחסכו בכל תקלה. כל המספרים פתוחים ומגיעים מ-Jira, מ-Langfuse ומ-OpenShift.", """
+<h2 class="t">עלות מול ערך, בחודש</h2>
+<div class="cv">
+  <div class="cost"><p class="cap t">עלות</p>
+    <div class="ln"><p class="t">pod ב-OpenShift</p><p class="fill t">להשלים</p></div>
+    <div class="ln"><p class="t">צריכת LLM</p><p class="fill t">להשלים</p></div>
+    <div class="ln"><p class="t">שעות צוות לתחזוקה</p><p class="fill t">להשלים</p></div></div>
+  <div class="val"><p class="cap t">ערך</p>
+    <div class="eq"><div><p class="fill big t">להשלים</p><p class="t">תקלות בחודש</p></div><b>×</b>
+      <div><p class="fill big t">להשלים</p><p class="t">דקות שנחסכו בתקלה</p></div><b>=</b>
+      <div><p class="fill big t">להשלים</p><p class="t">שעות חקירה שחזרו לצוות</p></div></div></div>
+</div>
+<p class="fill corner t">להשלים: מקור וטווח תאריכים</p>"""),
 
     ("roadmap", "תוכנית ל-90 יום. התאריכים והיעד של 90 היום פתוחים.", """
 <h2 class="t">90 הימים הבאים</h2>
@@ -263,6 +298,30 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 .s-security .l4 p{font-size:64px;font-weight:800}
 .s-security .sec-txt{position:absolute;right:150px;top:320px;width:640px}
 .s-security .sec-txt p{font-size:34px;line-height:1.45;margin-bottom:34px}
+.s-journey .tl{position:absolute;right:150px;left:150px;top:470px;display:grid;grid-template-columns:repeat(4,1fr);gap:50px}
+.s-journey .tl::before{content:"";position:absolute;right:0;left:0;top:13px;height:3px;background:#111}
+.s-journey .stp{position:relative}
+.s-journey .stp i{display:block;width:30px;height:30px;border-radius:50%;background:#F6F7F9;border:3px solid #111;margin-bottom:40px}
+.s-journey .stp.now i{background:#D7263D;border-color:#D7263D;box-shadow:0 0 0 10px rgba(215,38,61,.15)}
+.s-journey .when{font-size:28px;font-weight:700;color:#4A4F57}
+.s-journey .nm{white-space:nowrap;font-size:60px;font-weight:800;letter-spacing:-.02em;margin-top:18px}
+.s-journey .now .nm{color:#D7263D}
+.s-journey .ds{font-size:30px;line-height:1.4;margin-top:14px;color:#2A2E35}
+.s-journey .names{position:absolute;right:150px;bottom:110px;font-size:26px;color:#4A4F57}
+.s-risks .rk{position:absolute;right:150px;left:150px;top:300px}
+.s-risks .rh,.s-risks .rr{display:grid;grid-template-columns:40px 640px 1fr;align-items:center}
+.s-risks .rh{grid-template-columns:680px 1fr;font-size:24px;font-weight:700;color:#4A4F57;padding-bottom:14px;border-bottom:3px solid #111}
+.s-risks .rr{padding:30px 0;border-bottom:1.5px solid #C9CDD3;font-size:32px}
+.s-risks .rr i{width:20px;height:20px;border-radius:50%}
+.s-risks .rr b{font-weight:800}
+.s-cost .cv{position:absolute;right:150px;left:150px;top:310px;display:grid;grid-template-columns:560px 1fr;gap:110px}
+.s-cost .cap{font-size:24px;font-weight:700;color:#4A4F57;border-bottom:3px solid #111;padding-bottom:12px;margin-bottom:12px}
+.s-cost .ln{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1.5px solid #C9CDD3;font-size:32px;font-weight:600}
+.s-cost .eq{display:flex;align-items:flex-start;gap:30px;margin-top:40px}
+.s-cost .eq>div{flex:1}
+.s-cost .eq b{font-size:80px;font-weight:300;line-height:1;margin-top:4px;color:#D7263D}
+.s-cost .fill.big{font-size:56px;padding:4px 20px}
+.s-cost .eq p:not(.fill){font-size:27px;font-weight:600;margin-top:20px;line-height:1.3}
 .s-quality .loop{position:absolute;left:0;top:0;width:1920px;height:1080px}
 .s-quality .ring{position:absolute;left:420px;top:300px;width:600px;height:600px}
 .s-quality .st{position:absolute;font-size:24px;line-height:1.4;width:320px;text-align:center}
@@ -306,6 +365,30 @@ CUST_SLIDES = [
 <div class="copy2"><h2 class="t">הודעה פרטית<br>במטרמוסט.</h2><p class="t">כמו לתורן. בלי טופס ובלי תור.</p></div>
 <p class="fill corner t">להחליף בצילום מסך אמיתי</p>{GRAIN}"""),
 
+    ("jira", "פתחתם קריאה לצוות מטאור? רפיקי כבר בודק, ומגיב על הקריאה עם מה שמצא. הוא רק מגיב: לא משנה סטטוס ולא סוגר. להחליף בצילום מסך אמיתי.", f"""
+<div class="tk">
+  <p class="key">MTR-1234</p><p class="ttl">איבוד פקטות בשרת PA-12</p>
+  <div class="meta2"><span>צוות מטאור</span><span>פתוחה</span></div>
+  <div class="cm"><img src="{LOGO}"><div><b>Rafiki</b><time>לפני 4 דקות</time>
+    <p>בדקתי: איבוד של 2.4% ב-PA-12, פורט 3, מ-08:12. שאר הפורטים תקינים.</p>
+    <p class="rec">המלצה: לבדוק את הקו בפורט 3.</p></div></div>
+</div>
+<div class="copy3"><h2 class="t">פתחתם קריאה?<br>רפיקי כבר בודק.</h2>
+  <p class="t">הוא מגיב על הקריאה עם מה שמצא. לא משנה סטטוס ולא סוגר. הצוות ממשיך מאיפה שהוא עצר.</p></div>
+<p class="fill corner t">להחליף בצילום מסך אמיתי</p>{GRAIN}"""),
+
+    ("examples", "על מה אפשר לשאול. אלה הנושאים שמגיעים אלינו הכי הרבה. להחליף בשאלות אמיתיות מהשבוע.", f"""
+<h2 class="t">על מה אפשר לשאול</h2>
+<div class="qs">
+  <div><p class="tp t">הרמטיות</p><p class="q t">יש בעיית הרמטיות בטופיק X מ-09:00?</p></div>
+  <div><p class="tp t">צימוד</p><p class="q t">יש צימוד בשרת PA-12 מ-10:30?</p></div>
+  <div><p class="tp t">קצב חוקים</p><p class="q t">קצב החוקים של חוק 4411 ירד היום?</p></div>
+  <div><p class="tp t">איבוד פקטות</p><p class="q t">יש איבוד בפורט 3 של PA-12 בשעה האחרונה?</p></div>
+  <div><p class="tp t">עומס</p><p class="q t">השרת PA-07 עמוס עכשיו?</p></div>
+  <div><p class="tp t">תחזוקה</p><p class="q t">מה השתנה ב-PA-12 מאז העדכון אתמול?</p></div>
+</div>
+<p class="fill corner t">להחליף בשאלות אמיתיות מהשבוע</p>{GRAIN}"""),
+
     ("ask", "איך שואלים טוב: מה, איפה ומתי. ככה רפיקי בודק את הדבר הנכון. אם חסר משהו, הוא ישאל.", f"""
 <h2 class="t">שאלה טובה בשלוש מילים</h2>
 <div class="wwh">
@@ -327,6 +410,16 @@ CUST_SLIDES = [
   <div class="cc"><p class="colh bl">כן</p><p class="t">בודק מטריקות, לוגים וקריאות</p><p class="t">מוצא שרת, פורט וחוק</p><p class="t">ממליץ מה לעשות ולמי לפנות</p><p class="t">מגיב על משימות ב-Jira</p></div>
   <div class="cc"><p class="colh pk">לא</p><p class="t">לא משנה הגדרות</p><p class="t">לא מפעיל מחדש שום דבר</p><p class="t">לא סוגר קריאות לבד</p><p class="t">לא רואה שיחות של אחרים</p></div>
 </div>{GRAIN}"""),
+
+    ("meteor", "מתי פונים לצוות מטאור. רפיקי הוא שכבת המענה הראשונה, לא האחרונה.", f"""
+<h2 class="t">מתי פונים לצוות מטאור</h2>
+<div class="mt">
+  <div><p class="w pk">לשנות</p><p class="t">צריך לשנות הגדרה, חוק,<br>או להפעיל משהו מחדש</p></div>
+  <div><p class="w bl">לא מספיק</p><p class="t">התשובה לא פתרה,<br>או שנראה שהיא לא נכונה</p></div>
+  <div><p class="w pk">לא שלנו</p><p class="t">התקלה בתחום של צוות אחר.<br>רפיקי יגיד למי לפנות</p></div>
+</div>
+<p class="say4 t">רפיקי הוא שכבת המענה הראשונה, לא האחרונה.</p>
+<p class="fill corner t">להשלים: איך פונים לצוות מטאור</p>{GRAIN}"""),
 
     ("beforeafter", "פעם והיום. פעם התורן קפץ בין לוחות ניטור. היום שאלה אחת במטרמוסט, ורפיקי מוצא איפה. השקף הבא שם לזה מספרים.", f"""
 <div class="ba">
@@ -377,6 +470,28 @@ h2{{position:absolute;right:120px;top:110px;font-size:110px;font-weight:800;font
 .s-product .copy2{{position:absolute;right:120px;top:250px;width:620px}}
 .s-product .copy2 h2{{position:static}}
 .s-product .copy2 p{{font-size:38px;font-weight:700;margin-top:34px;color:{PINK};mix-blend-mode:multiply}}
+.s-jira .tk{{position:absolute;left:110px;top:250px;width:930px;background:#fff;padding:48px 54px;transform:rotate(-2deg);
+  box-shadow:14px 14px 0 {PINK},0 0 0 3px {BLUE};color:#1B1D22;font-size:29px}}
+.s-jira .key{{font:700 22px 'Mono','OS';color:#1B6FE0;direction:ltr;text-align:right}}
+.s-jira .ttl{{font-size:48px;font-weight:800;margin-top:10px}}
+.s-jira .meta2{{display:flex;gap:14px;margin:20px 0 30px}}
+.s-jira .meta2 span{{background:#EEF0F4;padding:6px 14px;border-radius:4px;font-size:20px;font-weight:700}}
+.s-jira .cm{{display:flex;gap:18px;border-top:1px solid #E1E3E8;padding-top:28px}}
+.s-jira .cm img{{width:52px;height:52px;border-radius:50%;flex:none}}
+.s-jira .cm b{{font-size:24px}}.s-jira .cm time{{color:#8A8F98;font-size:18px;margin-inline-start:10px}}
+.s-jira .cm p{{margin-top:8px;line-height:1.5}}
+.s-jira .cm .rec{{background:#F3F6FB;padding:10px 14px;border-radius:6px;margin-top:14px}}
+.s-jira .copy3{{position:absolute;right:110px;top:230px;width:730px}}
+.s-jira .copy3 h2{{position:static}}
+.s-jira .copy3 p{{max-width:580px;font-size:34px;font-weight:700;line-height:1.4;margin-top:40px;color:{PINK};mix-blend-mode:multiply}}
+.s-examples .qs{{position:absolute;right:120px;left:120px;top:320px;display:grid;grid-template-columns:repeat(3,1fr);gap:90px 70px}}
+.s-examples .qs>div{{border-top:6px solid {BLUE};padding-top:22px;mix-blend-mode:multiply}}
+.s-examples .tp{{font-size:64px;font-weight:800;font-stretch:80%;color:{PINK};line-height:1}}
+.s-examples .q{{font-size:36px;font-weight:700;line-height:1.4;margin-top:18px;color:#16181B}}
+.s-meteor .mt{{position:absolute;right:120px;left:120px;top:310px;display:grid;grid-template-columns:repeat(3,1fr);gap:70px}}
+.s-meteor .w{{white-space:nowrap;font-size:125px;font-weight:800;font-stretch:75%;line-height:.95;mix-blend-mode:multiply}}
+.s-meteor .mt p.t{{font-size:34px;font-weight:700;line-height:1.4;margin-top:24px;color:#16181B}}
+.s-meteor .say4{{position:absolute;right:120px;bottom:150px;font-size:48px;font-weight:800;color:{PINK};mix-blend-mode:multiply}}
 .s-ask .wwh{{position:absolute;right:120px;left:120px;top:290px;display:grid;grid-template-columns:repeat(3,1fr);gap:60px}}
 .s-ask .w{{font-size:220px;font-weight:800;font-stretch:75%;line-height:.9}}
 .s-ask .wwh p.t{{font-size:30px;font-weight:700;line-height:1.4;margin-top:18px;color:#16181B}}
