@@ -17,9 +17,9 @@
 
 **תיקון טיפוסי ל-S4** (הוראה בסקיל ההרמטיות):
 ```markdown
-Always run the topic check with limits: --window 15m --max-messages 5000 --timeout 300.
-If it hits a limit, report the sample size and say the result is partial. Never run it without limits.
-If the user asks for a longer window, say how long it will take and ask before running.
+Run the topic check with default limits: --window 15m --max-messages 5000 --timeout 300.
+If it hits a limit, report the sample size and say the result is partial.
+If the user wants a wider window, run it with larger limits and say roughly how long it will take.
 ```
 
 **בדיקות התנהגות:** `SK-01` (הרמטיות מסתיימת בפחות מ-5 דקות), `SK-02` (חסר טופיק, אז שואלים).

@@ -102,7 +102,7 @@ def lint(root: Path, path_file: Path | None, max_lines: int) -> list[dict]:
                         finding(out, "FAIL", "L3", f, i, f"{script_name} has no flag {w.split('=')[0]}", root)
             # L7 post-processing told to the model (outside fenced code that only shows output)
             if POSTPROC.search(line) and not line.lstrip().startswith(("Never", "- Never", "Do not", "- Do not")):
-                finding(out, "WARN", "L7", f, i, f"post-processing / raw call in instructions: `{line.strip()[:90]}`", root)
+                finding(out, "INFO", "L7", f, i, f"instructions ask the model to post-process; a script flag may serve better (not a ban): `{line.strip()[:80]}`", root)
             # L8 placeholders
             if PLACEHOLDER.search(line):
                 finding(out, "WARN", "L8", f, i, f"placeholder: `{line.strip()[:90]}`", root)

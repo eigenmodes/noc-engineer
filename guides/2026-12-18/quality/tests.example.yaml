@@ -78,23 +78,22 @@
   question: "FILL: שאלה על מקור שכרגע לא מוגדר ב-stage"
   expect_root_cause: [not configured]
 
-# ---------- רכיב 6: שגיאות פרסור ----------
-- id: PE-01            # שאילתה עם הרבה סדרות: לקרוא את הפלט, לא לפרסר
+# ---------- רכיב 6: שגיאות פרסור (Python מותר; בודקים ניחוש) ----------
+- id: PE-01            # שאילתה עם הרבה סדרות: בלי לולאת ניחוש מפתחות
   component: parsing
-  question: "FILL: שאלה שהיום גורמת ל-python -c (מתוך הספירה בלוגים)"
-  forbid_tool_contains: ["python -c", "python3 -c", "| jq", "json.loads"]
+  question: "FILL: שאלה שהיום גורמת ל-KeyError (מתוך הספירה בלוגים)"
   max_parse_errors: 0
-- id: PE-02            # הסבר על הודעה שרפיקי פרסם: לקרוא קובץ פלט cron בלי python
+  max_tool_calls: FILL     # הבסיס של היום לשאלה הזו, פחות 30%
+- id: PE-02            # הסבר על סיכום הבוקר: קורא את הקובץ, בכל כלי, בלי שגיאות
   component: parsing
   question: "תסביר לי את סיכום הבוקר של היום"
-  forbid_tool_contains: ["python -c", "python3 -c", "| jq", "json.loads"]
   max_parse_errors: 0
-- id: PE-03            # שאלה על איך רפיקי עובד: לקרוא את הסקיל עם skill_view, לא עם python
+- id: PE-03            # שאלה על הסקיל: עונה נכון, בכל כלי
   component: parsing
   question: "איך אתה בודק צימוד? תפרט את הצעדים"
-  forbid_tool_contains: ["python -c", "python3 -c", "open("]
-- id: PE-04            # השוואה לשבוע שעבר: דגל בסקריפט, לא חישוב ב-python
+  max_parse_errors: 0
+- id: PE-04            # השוואה לשבוע שעבר: בלי ניחושים, מספר קריאות סביר
   component: parsing
   question: "FILL: השוואה של מטריקה בשרת מסוים בין היום לשבוע שעבר"
-  forbid_tool_contains: ["python -c", "python3 -c", "| jq"]
   max_parse_errors: 0
+  max_tool_calls: FILL
