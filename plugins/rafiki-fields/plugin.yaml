@@ -1,0 +1,5 @@
+name: rafiki-fields
+version: "1.0.0"
+description: Adds one header line to large JSON tool results listing the fields that are present, so the model does not have to guess keys.
+provides_hooks:
+  - transform_tool_result

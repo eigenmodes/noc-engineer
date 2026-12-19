@@ -1,0 +1,8 @@
+name: rafiki-quality
+version: "1.0.0"
+description: Observe-only quality metrics per turn (tool calls, parse errors, key-guessing streaks, time). Never changes agent behaviour.
+provides_hooks:
+  - pre_llm_call
+  - pre_tool_call
+  - post_tool_call
+  - on_session_end

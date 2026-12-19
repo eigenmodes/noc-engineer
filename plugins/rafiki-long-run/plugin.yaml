@@ -1,0 +1,8 @@
+name: rafiki-long-run
+version: "1.0.0"
+description: Alerts the team when a tool call or a turn runs longer than a threshold. Never stops or blocks anything.
+provides_hooks:
+  - pre_llm_call
+  - pre_tool_call
+  - post_tool_call
+  - on_session_end

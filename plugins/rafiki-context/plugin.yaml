@@ -1,0 +1,5 @@
+name: rafiki-context
+version: "1.0.0"
+description: Adds one short context line to each turn (where the user is talking from, local time).
+provides_hooks:
+  - pre_llm_call

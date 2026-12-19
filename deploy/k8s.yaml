@@ -25,6 +25,7 @@ spec:
             - {name: TZ, value: Asia/Jerusalem}             # cron schedules are local time
             - {name: HERMES_LANGFUSE_CAPTURE, value: sanitized} # customer data: secrets redacted, fields truncated
             - {name: HERMES_LANGFUSE_ENV, value: production}
+            - {name: RAFIKI_PLUGINS, value: ""}               # e.g. "rafiki-quality rafiki-long-run"; see plugins/README.md
           envFrom: [{secretRef: {name: hermes-noc-env}}]
           resources:
             requests: {cpu: 250m, memory: 1Gi}

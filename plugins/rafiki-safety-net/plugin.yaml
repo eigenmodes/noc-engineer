@@ -1,0 +1,5 @@
+name: rafiki-safety-net
+version: "1.0.0"
+description: Second safety layer behind read-only RBAC. Blocks only clearly destructive commands (delete, scale, drop) and tells the model to recommend them instead.
+provides_hooks:
+  - pre_tool_call
