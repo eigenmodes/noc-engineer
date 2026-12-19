@@ -23,6 +23,7 @@
 | `path.yaml` | תבנית למסלול ולמונחים. האודיט ממלא הצעה מתוך הפרויקט (`proposed`), והצוות מאשר (`confirmed`) |
 | `audit-prompt.md` | הפרומפט לאודיט |
 | `wording-alternatives.md` | נושאי ההנחיות שהאודיט מחפש (G1–G6), והצעות ניסוח חלופיות להשוואה |
+| `../../../plugins/` | הפלאגינים של רפיקי. `rafiki-quality` מודד בכל תור את מה שהערכה הזו בודקת: שגיאות פרסור, לולאות ניחוש, מספר קריאות לכלים וזמן |
 | `tests.example.yaml` | בדיקות התנהגות לכל רכיב |
 | `langfuse/eval.md`, `langfuse/health-triage.md` | הרצת ה-eval ב-Langfuse, וטריאז' שבועי ל-Langfuse Health |
 | `tools/` | `lint_instructions.py` (בדיקה סטטית), `lf_eval.py` (הרצת eval) |

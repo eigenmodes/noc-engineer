@@ -23,6 +23,8 @@ def b64(name, mime="image/png"):
 
 
 LOGO = b64("rafiki-logo.png")
+BA_BEFORE = b64("ba-before.jpg", "image/jpeg")  # from guides/2026-12-08/visuals/before-after (v2, cropped)
+BA_AFTER = b64("ba-after.jpg", "image/jpeg")
 FONTS = f"""
 @font-face{{font-family:'OS';src:url({b64('fonts/opensans.woff','font/woff')}) format('woff');font-weight:300 800;font-stretch:75% 100%}}
 @font-face{{font-family:'Mono';src:url({b64('fonts/mono.woff','font/woff')}) format('woff')}}
@@ -109,6 +111,13 @@ EXEC_SLIDES = [
   <p class="lead t">כל קו הוא שאלה שמישהו שאל.<br>גם בשלוש בלילה.</p>
   <ul class="legend">{''.join(f'<li><i style="background:{c}"></i><span class="t">{n}</span></li>' for n, c, _ in CHANNEL)}</ul>
   <p class="fill t">להשלים: יממה אמיתית מ-Langfuse (מספר שאלות, מתוכן בלילה)</p>
+</div>"""),
+
+    ("beforeafter", "לפני ואחרי, בתמונה אחת. פעם התורן קפץ בין לוחות ניטור ולוגים. היום שואלים את רפיקי במטרמוסט ומקבלים איפה התקלה, עם ראיות.", f"""
+<h2 class="t">לפני ואחרי</h2>
+<div class="ba">
+  <figure class="pn before"><p class="lab t"><b>פעם</b> התורן קופץ בין לוחות ניטור ולוגים</p><img src="{BA_BEFORE}" alt=""></figure>
+  <figure class="pn after"><p class="lab t"><b>היום</b> שאלה אחת, תשובה עם מיקום</p><img src="{BA_AFTER}" alt=""></figure>
 </div>"""),
 
     ("bottom", "שורה תחתונה במספרים. כל שדה מסומן מגיע מ-Langfuse ומ-Jira לאותו טווח תאריכים.", """
@@ -204,6 +213,14 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 .s-cover .legend{list-style:none;display:flex;gap:34px;margin-top:60px;font-size:26px;font-weight:600}
 .s-cover .legend i{display:inline-block;width:18px;height:18px;border-radius:50%;margin-inline-end:10px;vertical-align:-2px}
 .s-cover .fill{margin-top:70px}
+.s-beforeafter figure{margin:0}
+.s-beforeafter .ba{position:absolute;right:150px;left:150px;top:290px;display:grid;grid-template-columns:1fr 1fr;gap:60px}
+.s-beforeafter .lab{font-size:30px;font-weight:600;margin-bottom:22px;line-height:1.3}
+.s-beforeafter .lab b{font-weight:800;margin-inline-end:12px}
+.s-beforeafter .before .lab b{color:#8A8F98}.s-beforeafter .after .lab b{color:#D7263D}
+.s-beforeafter img{display:block;width:100%;aspect-ratio:1600/1290;object-fit:cover;border-radius:14px;
+  box-shadow:0 2px 4px rgba(0,0,0,.08),0 18px 40px rgba(0,0,0,.14)}
+.s-beforeafter .after img{outline:4px solid #D7263D;outline-offset:6px}
 .s-bottom .facts{position:absolute;right:150px;left:150px;top:330px;display:grid;grid-template-columns:repeat(3,1fr);gap:70px}
 .s-bottom .fact{border-top:3px solid #111;padding-top:34px}
 .s-bottom .fill.big{font-size:84px;padding:4px 26px;letter-spacing:-.02em}
@@ -311,6 +328,12 @@ CUST_SLIDES = [
   <div class="cc"><p class="colh pk">לא</p><p class="t">לא משנה הגדרות</p><p class="t">לא מפעיל מחדש שום דבר</p><p class="t">לא סוגר קריאות לבד</p><p class="t">לא רואה שיחות של אחרים</p></div>
 </div>{GRAIN}"""),
 
+    ("beforeafter", "פעם והיום. פעם התורן קפץ בין לוחות ניטור. היום שאלה אחת במטרמוסט, ורפיקי מוצא איפה. השקף הבא שם לזה מספרים.", f"""
+<div class="ba">
+  <figure class="pn before"><p class="w bl">פעם</p><img src="{BA_BEFORE}" alt=""><p class="cap t">התורן קופץ בין לוחות הניטור</p></figure>
+  <figure class="pn after"><p class="w pk">היום</p><img src="{BA_AFTER}" alt=""><p class="cap t">שאלה אחת במטרמוסט, תשובה עם מיקום</p></figure>
+</div>{GRAIN}"""),
+
     ("numbers", "אותה תקלה: שעה ו-39 דקות בלי רפיקי, 12 דקות איתו. להחליף בתקלה אמיתית.", f"""
 <div class="big"><span class="n1">1:39</span><span class="n2">0:12</span></div>
 <div class="leg"><p><i class="sw b"></i><span class="t">בלי רפיקי: שעה ו-39 דקות מהתראה למיקום</span></p><p><i class="sw p"></i><span class="t">עם רפיקי: 12 דקות, אותה תקלה</span></p><p class="fill t">להשלים: תקלה אמיתית (מספרים לדוגמה)</p></div>{GRAIN}"""),
@@ -370,6 +393,13 @@ h2{{position:absolute;right:120px;top:110px;font-size:110px;font-weight:800;font
 .s-does .cols{{position:absolute;right:120px;left:120px;top:110px;display:grid;grid-template-columns:1fr 1fr;gap:90px}}
 .s-does .colh{{font-size:260px;font-weight:800;font-stretch:75%;line-height:.85;margin-bottom:40px}}
 .s-does .cc p.t{{font-size:42px;font-weight:700;line-height:1.3;margin-bottom:22px;color:#16181B}}
+.s-beforeafter figure{{margin:0}}
+.s-beforeafter .ba{{position:absolute;right:130px;left:130px;top:70px;display:grid;grid-template-columns:1fr 1fr;gap:110px}}
+.s-beforeafter .w{{font-size:150px;font-weight:800;font-stretch:75%;line-height:.95;margin-bottom:26px}}
+.s-beforeafter img{{display:block;width:100%;aspect-ratio:1600/1290;object-fit:cover}}
+.s-beforeafter .before img{{transform:rotate(1.5deg);box-shadow:-14px 14px 0 {BLUE},0 0 0 3px {BLUE}}}
+.s-beforeafter .after img{{transform:rotate(-1.5deg);box-shadow:14px 14px 0 {PINK},0 0 0 3px {BLUE}}}
+.s-beforeafter .cap{{font-size:34px;font-weight:700;margin-top:40px;color:#16181B}}
 .s-numbers .big span{{position:absolute;font-weight:800;font-stretch:75%;letter-spacing:-.04em;line-height:.8;direction:ltr}}
 .s-numbers .n1{{left:60px;top:170px;font-size:690px;color:{BLUE}}}
 .s-numbers .n2{{left:780px;bottom:40px;font-size:470px;color:{PINK}}}
