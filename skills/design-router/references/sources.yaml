@@ -1,0 +1,90 @@
+version: 1
+note: >
+  Curated source index. GitHub repositories are upstream projects, not all are standalone Hermes skills.
+  Check each upstream README and LICENSE before vendoring or executing installation instructions.
+sources:
+  - id: huashu-design
+    category: design_skill
+    repo: https://github.com/alchaincyf/huashu-design
+    use_for: [art_direction, website, landing_page, presentation]
+    role: primary_or_supporting
+  - id: taste-skill
+    category: design_skill
+    repo: https://github.com/Leonxlnx/taste-skill
+    use_for: [website, app, dashboard, design_review]
+    role: primary_or_review
+  - id: ui-ux-pro-max
+    category: design_skill
+    repo: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+    use_for: [web_app, mobile_app, dashboard, design_system]
+    role: primary
+  - id: impeccable
+    category: design_skill
+    repo: https://github.com/pbakaus/impeccable
+    use_for: [frontend, design_review, refinement]
+    role: supporting
+  - id: anthropic-frontend-design
+    category: design_skill
+    repo: https://github.com/anthropics/skills/tree/main/skills/frontend-design
+    use_for: [frontend, website, web_app]
+    role: supporting
+  - id: vercel-agent-skills
+    category: agent_skill_collection
+    repo: https://github.com/vercel-labs/agent-skills
+    use_for: [frontend, web_app, implementation]
+    role: supporting
+  - id: emil-kowalski-skills
+    category: agent_skill_collection
+    repo: https://github.com/emilkowalski/skills
+    use_for: [interaction_design, animation, frontend]
+    role: optional
+  - id: ppt-master
+    category: presentation_skill
+    repo: https://github.com/hugohe3/ppt-master
+    use_for: [powerpoint, pptx, executive_presentation]
+    role: primary_for_editable_pptx
+  - id: frontend-slides
+    category: presentation_skill
+    repo: https://github.com/zarazhangrui/frontend-slides
+    use_for: [html_slides, web_presentation]
+    role: primary_for_html_slides
+  - id: guizang-ppt-skill
+    category: presentation_skill
+    repo: https://github.com/op7418/guizang-ppt-skill
+    use_for: [powerpoint, editorial_presentation]
+    role: alternative
+  - id: visual-explainer
+    category: visualization_skill
+    repo: https://github.com/nicobailon/visual-explainer
+    use_for: [architecture, infographic, technical_explanation]
+    role: primary_for_diagrams
+  - id: shadcn-ui
+    category: component_library
+    repo: https://github.com/shadcn-ui/ui
+    use_for: [react_app, dashboard, component_system]
+    role: implementation_dependency
+  - id: recharts
+    category: visualization_library
+    repo: https://github.com/recharts/recharts
+    use_for: [react_charts, dashboard]
+    role: implementation_dependency
+  - id: apache-echarts
+    category: visualization_library
+    repo: https://github.com/apache/echarts
+    use_for: [dense_charts, operational_dashboard, interactive_visualization]
+    role: implementation_dependency
+  - id: react-flow
+    category: visualization_library
+    repo: https://github.com/xyflow/xyflow
+    use_for: [topology, node_edge_diagram, workflow_editor]
+    role: implementation_dependency
+  - id: mermaid
+    category: diagram_language
+    repo: https://github.com/mermaid-js/mermaid
+    use_for: [architecture, flowchart, sequence_diagram]
+    role: implementation_dependency
+  - id: d3
+    category: visualization_library
+    repo: https://github.com/d3/d3
+    use_for: [custom_data_visualization]
+    role: advanced_implementation_dependency
