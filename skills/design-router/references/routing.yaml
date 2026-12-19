@@ -1,0 +1,70 @@
+version: 1
+default_policy:
+  max_primary_skills: 1
+  max_supporting_skills: 2
+  load_all_sources: false
+  require_three_directions_for_new_visual_experience: true
+  require_user_approval_before_new_direction_implementation: true
+
+routes:
+  website_landing_page:
+    match: [website, landing_page, marketing_site, product_site]
+    primary: [huashu-design, taste-skill]
+    supporting: [anthropic-frontend-design, vercel-agent-skills]
+    optional_libraries: []
+    output_checks: [message_clarity_3_seconds, responsive, accessibility, performance, licensed_media]
+
+  web_app_product_ui:
+    match: [web_app, saas, product_ui, admin_app]
+    primary: [ui-ux-pro-max]
+    supporting: [impeccable, anthropic-frontend-design]
+    optional_libraries: [shadcn-ui]
+    output_checks: [task_flow, hierarchy, states, keyboard_access, responsive, accessibility]
+
+  mobile_app:
+    match: [mobile_app, mobile_ux, mobile_interface]
+    primary: [ui-ux-pro-max, taste-skill]
+    supporting: [impeccable]
+    optional_libraries: []
+    output_checks: [touch_targets, navigation, platform_conventions, offline_and_error_states]
+
+  dashboard_noc:
+    match: [dashboard, noc_dashboard, observability, monitoring_ui, operations_console]
+    primary: [ui-ux-pro-max]
+    supporting: [impeccable, taste-skill]
+    optional_libraries: [shadcn-ui, recharts, apache-echarts, react-flow]
+    chart_selection:
+      react_simple_charts: recharts
+      dense_operational_visualization: apache-echarts
+      topology_and_node_edge: react-flow
+    output_checks: [scanability, severity_semantics, freshness, filters, drill_down, empty_error_states, responsive]
+
+  executive_presentation:
+    match: [executive_presentation, board_deck, powerpoint, pptx]
+    primary: [ppt-master]
+    supporting: [huashu-design, visual-explainer]
+    alternatives: [guizang-ppt-skill]
+    output_checks: [executive_story, one_message_per_slide, evidence_backed_numbers, decision_or_ask, editable_output]
+
+  html_presentation:
+    match: [html_slides, web_presentation, animated_deck]
+    primary: [frontend-slides]
+    supporting: [huashu-design, visual-explainer]
+    output_checks: [readability, navigation, responsive, reduced_motion]
+
+  technical_diagram:
+    match: [architecture_diagram, data_flow, sequence_diagram, infographic]
+    primary: [visual-explainer]
+    supporting: [mermaid]
+    optional_libraries: [react-flow, d3, apache-echarts]
+    output_checks: [correct_relationships, legibility, source_controlled, no_invented_components]
+
+  design_review:
+    match: [design_review, visual_qa, redesign, ui_critique]
+    primary: [taste-skill]
+    supporting: [impeccable, vercel-agent-skills]
+    output_checks: [prioritized_findings, user_impact, actionable_fixes, tested_viewports]
+
+ambiguity_policy:
+  ask_one_question_if: [output_format_changes_tool_choice, platform_is_unknown_and_material, brand_assets_are_required_but_missing]
+  otherwise: infer_from_request_and_state_assumption
