@@ -102,12 +102,21 @@ def dots(n, cls):
     return "".join(f'<i class="{cls}"></i>' for _ in range(n))
 
 
+def strip(hours, cls, tall=()):
+    """24h strip, RTL: 00 on the right, 24 on the left."""
+    return "".join(f'<i class="{cls}{" tall" if h in tall else ""}" style="right:{h / 24 * 100:.2f}%"></i>' for h in hours)
+
+
+CHAT_H = [0.6, 2.7, 7.6, 8.2, 8.9, 9.4, 10.1, 10.7, 11.5, 12.4, 13.2, 14.0, 14.6, 15.3, 16.1, 16.8, 17.5, 19.2, 21.4, 23.1]
+JIRA_H = [9.5, 11.2, 13.8, 15.1, 16.4]
+
 EXEC_SLIDES = [
     ("cover", "פתיחה: רפיקי הוא התורן שלא הולך הביתה. כל קו בשעון הוא שאלה אמיתית מהיממה האחרונה. להחליף את נתוני הדוגמה ביממה אמיתית מ-Langfuse.", f"""
 <div class="clock">{clock_svg()}</div>
 <div class="copy">
   <img class="mark" src="{LOGO}" alt="">
   <h1 class="t">Rafiki</h1>
+  <p class="sub t">סוכן NOC על Hermes Agent, לקריאה בלבד</p>
   <p class="lead t">כל קו הוא שאלה שמישהו שאל.<br>גם בשלוש בלילה.</p>
   <ul class="legend">{''.join(f'<li><i style="background:{c}"></i><span class="t">{n}</span></li>' for n, c, _ in CHANNEL)}</ul>
   <p class="fill t">להשלים: יממה אמיתית מ-Langfuse (מספר שאלות, מתוכן בלילה)</p>
@@ -140,18 +149,36 @@ EXEC_SLIDES = [
 
     ("product", "מה המשתמש רואה: הודעה פרטית במטרמוסט, ותשובה עם מיקום, ראיות והמלצה. להחליף בצילום מסך אמיתי אחרי הסתרה.", f"""
 <div class="stage">{product_window('tilt')}</div>
-<div class="copy2"><p class="kicker t">מה המשתמש רואה</p><h2 class="t">שואלים כמו<br>שכותבים לתורן.<br>מקבלים מיקום,<br>ראיות והמלצה.</h2></div>
+<div class="copy2"><p class="kicker t">מה המשתמש רואה</p><h2 class="t">שואלים כמו<br>שכותבים לתורן.<br>מקבלים מיקום,<br>ראיות והמלצה.</h2>
+  <p class="cc t">מהנדסים פונים אליו גם מהטרמינל:</p><p class="cmd t">claude --model rafiki</p></div>
 <p class="fill corner t">להחליף בצילום מסך אמיתי</p>"""),
 
-    ("journey", "הדרך עד כאן: כמעט שנה. התחלנו בסוכן Python שקיבל התראה מ-Grafana ופתח משימה, עברנו ל-CrewAI, ובחודש האחרון ל-Hermes. זה לא ניסוי של שבוע.", """
-<h2 class="t">הדרך עד כאן</h2>
-<div class="tl">
-  <div class="stp"><i></i><p class="fill t">להשלים: חודש</p><p class="nm t">סוכן Python</p><p class="ds t">התראה מ-Grafana, חקירה, משימה ב-Jira</p></div>
-  <div class="stp"><i></i><p class="fill t">להשלים: חודש</p><p class="nm t">CrewAI</p><p class="ds t">כמה סוכנים, ניתוב התראות</p></div>
-  <div class="stp"><i></i><p class="when t">נובמבר 2026</p><p class="nm t">Hermes</p><p class="ds t">המעבר: פרופיל אחד, סקילים, משימות מתוזמנות</p></div>
-  <div class="stp now"><i></i><p class="when t">דצמבר 2026</p><p class="nm t">Rafiki חי</p><p class="ds t">לקוחות במטרמוסט וב-Jira, ומהנדסים ב-Claude Code</p></div>
+    ("roles", "ארבעה תפקידים באותו סוכן: שירות לקוחות בצ'אט, זיהוי אנומליות כל שעה מול שבוע שעבר, דוח בוקר ב-09:00, וחקירת משימות Jira עם הוספת הממצאים למשימה. הפסים מראים מתי כל תפקיד עובד ביממה. זה דפוס להמחשה, לא נתונים.", f"""
+<h2 class="t">ארבעה תפקידים, סוכן אחד</h2>
+<div class="rl">
+  <div class="rw"><div class="lb"><p class="nm t">שירות לקוחות</p><p class="ds t">הודעה פרטית במטרמוסט, בכל שעה</p></div><div class="sp">{strip(CHAT_H, 'c')}</div></div>
+  <div class="rw"><div class="lb"><p class="nm t">זיהוי אנומליות</p><p class="ds t">כל שעה, מול אותה שעה בשבוע שעבר. לפני שההתראה קופצת</p></div><div class="sp">{strip(range(24), 'a')}</div></div>
+  <div class="rw"><div class="lb"><p class="nm t">דוח בוקר</p><p class="ds t">כל יום ב-09:00, לתורן: מה קרה בלילה ומה פתוח</p></div><div class="sp">{strip([9], 'r', tall=(9,))}<b class="at" style="right:37.5%">09:00</b></div></div>
+  <div class="rw"><div class="lb"><p class="nm t">חקירת משימות Jira</p><p class="ds t">קריאה נפתחת לצוות מטאור, הוא חוקר ומוסיף ממצאים</p></div><div class="sp">{strip(JIRA_H, 'j')}</div></div>
+  <div class="ax"><span style="right:0">00</span><span style="right:25%">06</span><span style="right:50%">12</span><span style="right:75%">18</span><span style="right:100%">24</span></div>
 </div>
-<p class="names t">השם התחלף בדרך: meteorBot, Nocati, Rafiki</p>"""),
+<p class="demo">הפסים: דפוס להמחשה, לא נתונים</p>"""),
+
+    ("journey", "לפני כשנה התחלנו ללמוד את עולם סוכני ה-AI. הסוכן הראשון, על CrewAI, הגיב להתראות של Grafana ופתח משימה ב-Jira עם הממצאים. בחודש האחרון עברנו ל-Hermes, פלטפורמה שלומדת. ההבדל המהותי: הסוכן הקודם התחיל רק כשהתראה קפצה ורץ לפי תסריט קבוע. רפיקי מתחיל לפני ההתראה, חוקר לפי הסקילים של הצוות ומשתפר עם הזמן.", """
+<h2 class="t">הדרך עד כאן</h2>
+<p class="names t">השם התחלף בדרך: meteorBot, Nocati, Rafiki</p>
+<div class="tl">
+  <div class="stp"><i></i><p class="when t">לפני כשנה</p><p class="nm t">לומדים</p><p class="ds t">מתחילים ללמוד סוכנים</p></div>
+  <div class="stp"><i></i><p class="fill t">להשלים: חודש</p><p class="nm t">CrewAI</p><p class="ds t">הסוכן הראשון: התראה מ-Grafana, חקירה, משימה ב-Jira</p></div>
+  <div class="stp"><i></i><p class="when t">נובמבר 2026</p><p class="nm t">Hermes</p><p class="ds t">פלטפורמה שלומדת: סקילים ומשימות מתוזמנות</p></div>
+  <div class="stp now"><i></i><p class="when t">דצמבר 2026</p><p class="nm t">Rafiki חי</p><p class="ds t">לקוחות במטרמוסט וב-Jira, מהנדסים ב-Claude Code</p></div>
+</div>
+<div class="vs">
+  <div class="vh"><p></p><p class="t">הסוכן הקודם</p><p class="t">Rafiki</p></div>
+  <div class="vr"><p class="t">מתי מתחיל</p><p class="t">כשהתראה קופצת</p><p class="t">לפני ההתראה</p></div>
+  <div class="vr"><p class="t">איך חוקר</p><p class="t">לפי תסריט קבוע</p><p class="t">לפי הסקילים של הצוות</p></div>
+  <div class="vr"><p class="t">לאורך זמן</p><p class="t">נשאר אותו דבר</p><p class="t">משתפר מכל תקלה</p></div>
+</div>"""),
 
     ("arch", "איך זה בנוי: שלוש דרכי פנייה, pod אחד ב-OpenShift, מקורות לקריאה בלבד, וכל צעד נרשם ב-Langfuse.", """
 <h2 class="t">איך זה בנוי</h2>
@@ -160,11 +187,25 @@ EXEC_SLIDES = [
   <div class="col mid"><p class="cap t">Hermes Gateway, pod ב-OpenShift</p>
     <div class="pod"><p class="pod-h t">Rafiki</p><div class="pod-g"><p class="t">SOUL.md</p><p class="t">skills</p><p class="t">knowledgebase</p><p class="t">memory</p></div><p class="pod-f t">LLM פנימי, ומודל חלופי כשעמוס</p></div>
     <p class="nd side t">Langfuse: כל צעד נרשם</p></div>
-  <div class="col"><p class="cap t">מקורות, קריאה בלבד</p><p class="nd t">Prometheus</p><p class="nd t">Grafana</p><p class="nd t">ECK</p><p class="nd t">Kafka</p><p class="nd t">Jira, Confluence</p></div>
+  <div class="col src"><p class="cap t">תשעה מקורות, קריאה בלבד</p><p class="nd t">Prometheus</p><p class="nd t">Grafana</p><p class="nd t">ECK</p><p class="nd t">Kafka</p><p class="nd t">Keysight</p><p class="nd t">NetClass</p><p class="nd t">King</p><p class="nd t">Jira</p><p class="nd t">Confluence</p></div>
 </div>
 <svg class="wires" viewBox="0 0 1920 1080" preserveAspectRatio="none">
- <path d="M1490 397 H1300"/><path d="M1490 477 H1300"/><path d="M1490 557 H1300"/><path d="M1490 637 H1300" class="dim"/>
- <path d="M620 397 H430"/><path d="M620 477 H430"/><path d="M620 557 H430"/><path d="M620 637 H430"/><path d="M620 717 H430"/></svg>"""),
+ <path d="M1490 403 H1300"/><path d="M1490 487 H1300"/><path d="M1490 571 H1300"/><path d="M1490 655 H1300" class="dim"/>
+ <path d="M430 386 H470"/><path d="M430 446 H470"/><path d="M430 506 H470"/><path d="M430 566 H470"/><path d="M430 626 H470"/><path d="M430 686 H470"/><path d="M430 746 H470"/><path d="M430 806 H470"/><path d="M430 866 H470"/><path d="M470 386 V866"/><path d="M470 553 H620"/></svg>"""),
+
+    ("learning", "זה היתרון המרכזי של Hermes. הוא פותר תקלה עם הכלים, שומר את מה שעבד כסקיל, משתפר בכל שימוש ומעדכן את הסקיל, ולאורך זמן צובר הקשר על המערכות והצוות. ביום הראשון הוא עובד לפי הסקילים שכתבנו, ועם הזמן מוסיף משלו. כל שינוי שלו מגיע כ-Pull Request, ואנחנו מחליטים מה נכנס.", """
+<h2 class="t">לומד מכל תקלה</h2>
+<div class="lp">
+  <div class="lc"><i style="width:120px;height:120px;background:#D7263D"></i><p class="nm t">פותר</p><p class="ds t">תקלה, עם הכלים שלו</p></div>
+  <div class="lc"><i style="width:150px;height:150px;background:#1B6FE0"></i><p class="nm t">שומר</p><p class="ds t">את מה שעבד, כסקיל</p></div>
+  <div class="lc"><i style="width:180px;height:180px;background:#E9A21B"></i><p class="nm t">משתפר</p><p class="ds t">מעדכן את הסקיל בכל שימוש</p></div>
+  <div class="lc"><i style="width:210px;height:210px;background:#111"></i><p class="nm t">צובר</p><p class="ds t">הקשר על המערכות והצוות</p></div>
+</div>
+<div class="dd">
+  <div><p class="k t">ביום הראשון</p><p class="t">עובד לפי הסקילים שכתבנו</p></div>
+  <div><p class="k t">עם הזמן</p><p class="t">מוסיף סקילים משלו. כל שינוי מגיע כ-Pull Request לאישור שלנו</p></div>
+</div>
+<p class="fill corner t">להשלים: כמה סקילים היום</p>"""),
 
     ("security", "אבטחה בשקף אחד: שכבות הגנה זו בתוך זו. רפיקי לא משנה כלום בסביבה.", """
 <h2 class="t">בטוח מתוך התכנון</h2>
@@ -174,8 +215,11 @@ EXEC_SLIDES = [
       <div class="ly l3"><p class="t">קריאה בלבד במקורות. ב-Jira: תגובות בלבד</p>
         <div class="ly l4"><p class="t">Rafiki</p></div></div></div></div>
 </div>
-<div class="sec-txt"><p class="t"><b>לא משנה כלום.</b> רפיקי קורא, מסיק וממליץ. אדם מבצע.</p>
-<p class="t"><b>פקודות ניהול</b> לאדמינים בלבד.</p>
+<div class="sec-txt"><p class="k t">שמונה בקרות שכבר פועלות</p><ul>
+<li><span class="t">קריאה בלבד בכל המקורות</span></li><li><span class="t">פקודות כתיבה ומחיקה חסומות</span></li><li><span class="t">רק כלים ייעודיים</span></li>
+<li><span class="t">רפיקי ממליץ, אדם מבצע</span></li><li><span class="t">רק משתמשים מורשים. פקודות ניהול לאדמינים</span></li>
+<li><span class="t">כל שיחה מתועדת, עם הסתרת מידע רגיש</span></li><li><span class="t">סודות מחוץ לקוד</span></li><li><span class="t">גיבוי: הגדרות בגיט, מסד הנתונים ל-Artifactory</span></li></ul>
+<p class="nx t">בהמשך: NetworkPolicy, רק למערכות שהוא צריך</p>
 <p class="fill t">להשלים: אישור אבטחת מידע, אם קיים</p></div>"""),
 
     ("risks", "מה יכול להשתבש, ומה כבר עושים עם זה. השקף הזה עונה על ההתנגדויות לפני שהן עולות.", """
@@ -242,9 +286,10 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 .fill{background:#FFE14D;color:#111;font-weight:700;padding:6px 16px;display:inline-block;font-size:24px;border-radius:2px}
 .fill.corner{position:absolute;left:150px;bottom:64px}
 .s-cover .clock{position:absolute;left:-90px;top:40px;width:1000px;height:1000px}
-.s-cover .copy{position:absolute;right:150px;top:190px;width:720px}
+.s-cover .copy{position:absolute;right:150px;top:150px;width:760px}
 .s-cover .mark{width:120px;height:120px;border-radius:50%;object-fit:cover;display:block;margin-bottom:46px}
-.s-cover .lead{font-size:46px;font-weight:600;line-height:1.3;margin-top:44px}
+.s-cover .sub{font-size:30px;font-weight:700;color:#D7263D;margin-top:30px}
+.s-cover .lead{font-size:46px;font-weight:600;line-height:1.3;margin-top:36px}
 .s-cover .legend{list-style:none;display:flex;gap:34px;margin-top:60px;font-size:26px;font-weight:600}
 .s-cover .legend i{display:inline-block;width:18px;height:18px;border-radius:50%;margin-inline-end:10px;vertical-align:-2px}
 .s-cover .fill{margin-top:70px}
@@ -275,6 +320,8 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 .s-product .copy2{position:absolute;right:150px;top:200px;width:640px}
 .s-product .kicker{font-size:28px;font-weight:700;color:#D7263D;margin-bottom:28px}
 .s-product h2{position:static;font-size:64px;font-weight:700;line-height:1.22;letter-spacing:-.015em;font-stretch:100%}
+.s-product .cc{font-size:28px;font-weight:600;margin-top:44px;color:#4A4F57}
+.s-product .cmd{font:400 30px 'Mono','OS';direction:ltr;text-align:right;margin-top:10px;color:#111}
 .s-arch .bp{position:absolute;right:140px;left:140px;top:300px;display:grid;grid-template-columns:290px 1fr 290px;gap:190px}
 .s-arch .col{display:flex;flex-direction:column;gap:22px}
 .s-arch .cap{font-size:22px;color:#4A4F57;font-weight:600;margin-bottom:8px;border-bottom:2px solid #111;padding-bottom:10px}
@@ -286,8 +333,20 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 .s-arch .pod-g p{border:1.5px solid #C9CDD3;padding:12px 14px;font:400 23px 'Mono','OS';direction:ltr;text-align:right}
 .s-arch .pod-f{margin-top:26px;font-size:24px;color:#4A4F57}
 .s-arch .nd.side{margin-top:28px;border-style:dashed;color:#1B6FE0;border-color:#1B6FE0;background:transparent}
+.s-arch .col.src{gap:12px}
+.s-arch .col.src .nd{height:48px;padding:0 16px;display:flex;align-items:center;font-size:23px}
 .s-arch .wires{position:absolute;inset:0;width:100%;height:100%}
 .s-arch .wires path{stroke:#111;stroke-width:1.5;fill:none}.s-arch .wires .dim{stroke-dasharray:6 6;opacity:.5}
+.s-learning .lp{position:absolute;right:150px;left:150px;top:290px;height:330px;display:grid;grid-template-columns:repeat(4,1fr);gap:40px;align-items:end}
+.s-learning .lp::before{content:"";position:absolute;right:60px;left:60px;top:215px;height:2px;background:#111}
+.s-learning .lc{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
+.s-learning .lc i{display:block;border-radius:50%;margin-bottom:auto;position:absolute;bottom:115px}
+.s-learning .nm{font-size:44px;font-weight:800}
+.s-learning .ds{font-size:26px;color:#4A4F57;margin-top:6px}
+.s-learning .dd{position:absolute;right:150px;left:150px;top:720px;display:grid;grid-template-columns:1fr 1.6fr;gap:70px}
+.s-learning .dd>div{border-top:3px solid #111;padding-top:22px;font-size:32px;font-weight:600;line-height:1.35}
+.s-learning .dd>div:last-child{border-color:#D7263D}
+.s-learning .k{font-size:24px;font-weight:700;color:#4A4F57;margin-bottom:10px}
 .s-security .layers{position:absolute;left:150px;top:280px;width:860px;height:640px}
 .s-security .ly{position:absolute;inset:0;border-radius:24px;padding:26px 34px}
 .s-security .ly p{font-size:26px;font-weight:700}
@@ -296,18 +355,42 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 .s-security .l3{inset:90px 50px 50px 50px;background:#1B6FE0;color:#fff}
 .s-security .l4{inset:90px 70px 60px 70px;background:#D7263D;color:#fff;display:flex;align-items:center;justify-content:center}
 .s-security .l4 p{font-size:64px;font-weight:800}
-.s-security .sec-txt{position:absolute;right:150px;top:320px;width:640px}
-.s-security .sec-txt p{font-size:34px;line-height:1.45;margin-bottom:34px}
-.s-journey .tl{position:absolute;right:150px;left:150px;top:470px;display:grid;grid-template-columns:repeat(4,1fr);gap:50px}
+.s-security .sec-txt{position:absolute;right:150px;top:270px;width:680px}
+.s-security .sec-txt .k{font-size:24px;font-weight:700;color:#4A4F57;border-bottom:3px solid #111;padding-bottom:12px;margin-bottom:14px}
+.s-security .sec-txt ul{list-style:none}
+.s-security .sec-txt li{font-size:28px;font-weight:600;line-height:1.3;padding:11px 0;border-bottom:1.5px solid #C9CDD3}
+.s-security .sec-txt li::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#D7263D;margin-inline-end:16px;vertical-align:3px}
+.s-security .sec-txt .nx{font-size:26px;font-weight:700;color:#1B6FE0;margin:22px 0 22px}
+.s-roles .rl{position:absolute;right:150px;left:150px;top:300px}
+.s-roles .rw{display:grid;grid-template-columns:600px 1fr;gap:70px;align-items:center;padding:24px 0;border-bottom:1.5px solid #C9CDD3}
+.s-roles .nm{font-size:40px;font-weight:800;letter-spacing:-.01em}
+.s-roles .ds{font-size:25px;line-height:1.35;color:#4A4F57;margin-top:6px}
+.s-roles .sp{position:relative;height:70px;border-bottom:2px solid #111}
+.s-roles .sp i{position:absolute;bottom:0;width:6px;height:44px;margin-right:-3px;border-radius:3px 3px 0 0}
+.s-roles .sp i.c{background:#D7263D}.s-roles .sp i.a{background:#111;height:30px}.s-roles .sp i.r{background:#E9A21B;width:14px;margin-right:-7px}
+.s-roles .sp i.tall{height:70px}.s-roles .sp i.j{background:#1B6FE0}
+.s-roles .at{position:absolute;bottom:76px;transform:translateX(50%);font-size:22px;font-weight:800;color:#E9A21B;direction:ltr}
+.s-roles .ax{position:relative;margin-right:670px;height:40px;font-size:20px;color:#6A6F77;direction:ltr}
+.s-roles .ax span{position:absolute;top:12px;transform:translateX(50%)}
+.s-roles .demo{position:absolute;left:150px;bottom:64px;font-size:20px;color:#6A6F77}
+.s-journey .tl{position:absolute;right:150px;left:150px;top:310px;display:grid;grid-template-columns:repeat(4,1fr);gap:50px}
 .s-journey .tl::before{content:"";position:absolute;right:0;left:0;top:13px;height:3px;background:#111}
 .s-journey .stp{position:relative}
-.s-journey .stp i{display:block;width:30px;height:30px;border-radius:50%;background:#F6F7F9;border:3px solid #111;margin-bottom:40px}
+.s-journey .stp i{display:block;width:30px;height:30px;border-radius:50%;background:#F6F7F9;border:3px solid #111;margin-bottom:30px}
 .s-journey .stp.now i{background:#D7263D;border-color:#D7263D;box-shadow:0 0 0 10px rgba(215,38,61,.15)}
 .s-journey .when{font-size:28px;font-weight:700;color:#4A4F57}
-.s-journey .nm{white-space:nowrap;font-size:60px;font-weight:800;letter-spacing:-.02em;margin-top:18px}
+.s-journey .nm{white-space:nowrap;font-size:52px;font-weight:800;letter-spacing:-.02em;margin-top:18px}
 .s-journey .now .nm{color:#D7263D}
-.s-journey .ds{font-size:30px;line-height:1.4;margin-top:14px;color:#2A2E35}
-.s-journey .names{position:absolute;right:150px;bottom:110px;font-size:26px;color:#4A4F57}
+.s-journey .ds{font-size:27px;line-height:1.4;margin-top:14px;color:#2A2E35}
+.s-journey .names{position:absolute;right:150px;top:222px;font-size:26px;color:#4A4F57}
+.s-journey .vs{position:absolute;right:150px;left:150px;top:720px}
+.s-journey .vh,.s-journey .vr{display:grid;grid-template-columns:300px 1fr 1fr;gap:40px;align-items:center}
+.s-journey .vh{font-size:24px;font-weight:700;color:#4A4F57;padding-bottom:12px;border-bottom:3px solid #111}
+.s-journey .vh p:last-child{color:#D7263D}
+.s-journey .vr{padding:16px 0;border-bottom:1.5px solid #C9CDD3;font-size:30px;font-weight:600}
+.s-journey .vr p:first-child{font-size:24px;color:#4A4F57;font-weight:700}
+.s-journey .vr p:nth-child(2){color:#6A6F77}
+.s-journey .vr p:last-child{font-weight:800}
 .s-risks .rk{position:absolute;right:150px;left:150px;top:300px}
 .s-risks .rh,.s-risks .rr{display:grid;grid-template-columns:40px 640px 1fr;align-items:center}
 .s-risks .rh{grid-template-columns:680px 1fr;font-size:24px;font-weight:700;color:#4A4F57;padding-bottom:14px;border-bottom:3px solid #111}
@@ -405,11 +488,19 @@ CUST_SLIDES = [
 <p class="say2 t">ומצביע על המקום הראשון שבו משהו סוטה.</p>
 <p class="fill corner t">להשלים: שמות התחנות במסלול</p>{GRAIN}"""),
 
-    ("does", "מה כן ומה לא. רפיקי קורא וממליץ, אדם מבצע.", f"""
+    ("does", "מה כן ומה לא. רפיקי קורא וממליץ, אדם מבצע. לכל ממצא יש ראיה, וכשאין נתונים הוא אומר שהוא לא יודע.", f"""
 <div class="cols">
-  <div class="cc"><p class="colh bl">כן</p><p class="t">בודק מטריקות, לוגים וקריאות</p><p class="t">מוצא שרת, פורט וחוק</p><p class="t">ממליץ מה לעשות ולמי לפנות</p><p class="t">מגיב על משימות ב-Jira</p></div>
-  <div class="cc"><p class="colh pk">לא</p><p class="t">לא משנה הגדרות</p><p class="t">לא מפעיל מחדש שום דבר</p><p class="t">לא סוגר קריאות לבד</p><p class="t">לא רואה שיחות של אחרים</p></div>
+  <div class="cc"><p class="colh bl">כן</p><p class="t">בודק מטריקות, לוגים וקריאות</p><p class="t">מוצא שרת, פורט וחוק</p><p class="t">מביא ראיה לכל ממצא</p><p class="t">ממליץ מה לעשות ולמי לפנות</p><p class="t">מגיב על משימות ב-Jira</p></div>
+  <div class="cc"><p class="colh pk">לא</p><p class="t">לא משנה הגדרות</p><p class="t">לא מפעיל מחדש שום דבר</p><p class="t">לא סוגר קריאות לבד</p><p class="t">לא רואה שיחות של אחרים</p><p class="t">לא ממציא: בלי נתונים, אומר "לא יודע"</p></div>
 </div>{GRAIN}"""),
+
+    ("background", "גם כשלא שואלים: כל שעה רפיקי בודק את המטריקות מול אותה שעה בשבוע שעבר ומתריע לצוות לפני שההתראה קופצת. וכל בוקר ב-09:00 התורן מקבל דוח: מה קרה בלילה ומה עדיין פתוח.", f"""
+<h2 class="t">גם כשלא שואלים</h2>
+<div class="bg2">
+  <div><p class="w bl">כל שעה</p><p class="t">בודק את המטריקות מול אותה שעה בשבוע שעבר, ומתריע לצוות לפני שההתראה קופצת</p></div>
+  <div><p class="w pk">09:00</p><p class="t">דוח בוקר לתורן: מה קרה בלילה, ומה עדיין פתוח</p></div>
+</div>
+<p class="say5 t">לפעמים התקלה כבר מזוהה, עוד לפני שפניתם.</p>{GRAIN}"""),
 
     ("meteor", "מתי פונים לצוות מטאור. רפיקי הוא שכבת המענה הראשונה, לא האחרונה.", f"""
 <h2 class="t">מתי פונים לצוות מטאור</h2>
@@ -431,11 +522,19 @@ CUST_SLIDES = [
 <div class="big"><span class="n1">1:39</span><span class="n2">0:12</span></div>
 <div class="leg"><p><i class="sw b"></i><span class="t">בלי רפיקי: שעה ו-39 דקות מהתראה למיקום</span></p><p><i class="sw p"></i><span class="t">עם רפיקי: 12 דקות, אותה תקלה</span></p><p class="fill t">להשלים: תקלה אמיתית (מספרים לדוגמה)</p></div>{GRAIN}"""),
 
-    ("feedback", "פידבק משפר אותו. כל תשובה לא טובה נכנסת לבדיקות הקבועות.", f"""
+    ("feedback", "פידבק משפר אותו. כל תשובה לא טובה נכנסת לבדיקות הקבועות, ומה שעבד נשמר כסקיל. ככה הוא לומד מכל תקלה.", f"""
 <div class="qm"><span class="bl">?</span><span class="pk">!</span></div>
 <h2 class="t">תשובה לא טובה?<br>תגידו לו.</h2>
-<p class="say3 t">כל תשובה שסומנה כלא טובה נכנסת לבדיקות הקבועות, ולא חוזרת.</p>
+<p class="say3 t">כל תשובה שסומנה כלא טובה נכנסת לבדיקות הקבועות, ולא חוזרת. ומה שעבד נשמר אצלו כידע לפעם הבאה.</p>
 <p class="fill corner t">להשלים: איך נותנים פידבק אצלכם</p>{GRAIN}"""),
+
+    ("next", "מה הלאה: בודקים אותו אחרי כל שינוי עם סט שאלות קבוע, יכולות חדשות נבדקות קודם בסביבת ניסוי נפרדת, וכל תקלה שנפתרת הופכת לידע שלו.", f"""
+<h2 class="t">מה הלאה</h2>
+<div class="nx3">
+  <div><p class="w pk">נבדק</p><p class="t">אחרי כל שינוי, עם סט שאלות קבוע</p></div>
+  <div><p class="w bl">מנוסה</p><p class="t">יכולות חדשות נבדקות קודם בסביבת ניסוי נפרדת</p></div>
+  <div><p class="w pk">לומד</p><p class="t">כל תקלה שנפתרת הופכת לידע שלו</p></div>
+</div>{GRAIN}"""),
 
     ("close", "סיום: איך מתחילים עכשיו.", f"""
 <div class="mandrill sm"><img class="ink" src="{b64('riso-blue.png')}"><img class="ink" src="{b64('riso-pink.png')}"></div>
@@ -488,6 +587,11 @@ h2{{position:absolute;right:120px;top:110px;font-size:110px;font-weight:800;font
 .s-examples .qs>div{{border-top:6px solid {BLUE};padding-top:22px;mix-blend-mode:multiply}}
 .s-examples .tp{{font-size:64px;font-weight:800;font-stretch:80%;color:{PINK};line-height:1}}
 .s-examples .q{{font-size:36px;font-weight:700;line-height:1.4;margin-top:18px;color:#16181B}}
+.s-background .bg2{{position:absolute;right:120px;left:120px;top:300px;display:grid;grid-template-columns:1fr 1fr;gap:130px}}
+.s-background .w{{white-space:nowrap;font-size:230px;font-weight:800;font-stretch:75%;line-height:.9;mix-blend-mode:multiply;direction:rtl}}
+.s-background .bg2>div:last-child .w{{direction:ltr;text-align:right}}
+.s-background .bg2 p.t{{font-size:36px;font-weight:700;line-height:1.4;margin-top:30px;color:#16181B}}
+.s-background .say5{{position:absolute;right:120px;bottom:120px;font-size:46px;font-weight:800;color:{PINK};mix-blend-mode:multiply}}
 .s-meteor .mt{{position:absolute;right:120px;left:120px;top:310px;display:grid;grid-template-columns:repeat(3,1fr);gap:70px}}
 .s-meteor .w{{white-space:nowrap;font-size:125px;font-weight:800;font-stretch:75%;line-height:.95;mix-blend-mode:multiply}}
 .s-meteor .mt p.t{{font-size:34px;font-weight:700;line-height:1.4;margin-top:24px;color:#16181B}}
@@ -507,7 +611,7 @@ h2{{position:absolute;right:120px;top:110px;font-size:110px;font-weight:800;font
 .s-path .say2{{position:absolute;right:120px;top:720px;font-size:48px;font-weight:800;color:{PINK};mix-blend-mode:multiply}}
 .s-does .cols{{position:absolute;right:120px;left:120px;top:110px;display:grid;grid-template-columns:1fr 1fr;gap:90px}}
 .s-does .colh{{font-size:260px;font-weight:800;font-stretch:75%;line-height:.85;margin-bottom:40px}}
-.s-does .cc p.t{{font-size:42px;font-weight:700;line-height:1.3;margin-bottom:22px;color:#16181B}}
+.s-does .cc p.t{{font-size:40px;font-weight:700;line-height:1.3;margin-bottom:18px;color:#16181B}}
 .s-beforeafter figure{{margin:0}}
 .s-beforeafter .ba{{position:absolute;right:130px;left:130px;top:70px;display:grid;grid-template-columns:1fr 1fr;gap:110px}}
 .s-beforeafter .w{{font-size:150px;font-weight:800;font-stretch:75%;line-height:.95;margin-bottom:26px}}
@@ -526,6 +630,10 @@ h2{{position:absolute;right:120px;top:110px;font-size:110px;font-weight:800;font
 .s-feedback .qm{{position:absolute;left:120px;top:20px;direction:ltr;font-weight:800;font-stretch:75%;line-height:1}}
 .s-feedback .qm span{{font-size:900px;mix-blend-mode:multiply;display:inline-block}}.s-feedback .qm .pk{{margin-left:-120px}}
 .s-feedback .say3{{position:absolute;right:120px;top:620px;font-size:44px;font-weight:700;line-height:1.35;width:900px}}
+.s-next .nx3{{position:absolute;right:120px;left:120px;top:300px}}
+.s-next .nx3>div{{display:grid;grid-template-columns:420px 1fr;align-items:center;gap:50px;padding:14px 0;border-bottom:4px solid {BLUE};mix-blend-mode:multiply}}
+.s-next .w{{font-size:150px;font-weight:800;font-stretch:75%;line-height:1;mix-blend-mode:multiply}}
+.s-next .nx3 p.t{{font-size:44px;font-weight:700;line-height:1.3;color:#16181B}}
 .s-close .mandrill.sm{{left:80px;top:140px;width:800px;height:800px}}
 .s-close h2{{top:300px;font-size:150px}}
 .s-close .go{{position:absolute;right:120px;top:500px;font-size:54px;font-weight:800;color:{PINK};mix-blend-mode:multiply}}
