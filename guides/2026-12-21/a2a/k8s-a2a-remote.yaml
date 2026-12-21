@@ -1,0 +1,40 @@
+# Step 2 only: let ONE other agent in the cluster reach Rafiki's A2A port (9900).
+# Fill in the REPLACE-* values. Requires A2A_HOST=0.0.0.0, A2A_PEER_TOKENS and A2A_TRUSTED_PEERS in the Secret.
+# Remove with: oc -n $NS delete -f k8s-a2a-remote.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: rafiki-a2a
+  namespace: REPLACE-rafiki-namespace
+spec:
+  selector:
+    app: REPLACE-rafiki-pod-label          # same label the Hermes Deployment's pods carry
+  ports:
+    - name: a2a
+      port: 9900
+      targetPort: 9900
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rafiki-a2a-ingress
+  namespace: REPLACE-rafiki-namespace
+spec:
+  podSelector:
+    matchLabels:
+      app: REPLACE-rafiki-pod-label
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: REPLACE-peer-namespace
+          podSelector:
+            matchLabels:
+              app: REPLACE-peer-pod-label
+      ports:
+        - port: 9900
+          protocol: TCP
+# Note: if the namespace already has a default-deny or other ingress policies, this one only ADDS port 9900
+# from the peer. It does not affect Mattermost or the API server (8642, localhost only).

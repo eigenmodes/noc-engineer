@@ -55,6 +55,7 @@ If `guides/hermes-agent/` is empty: `git submodule update --init --depth 1`.
 | **Security review / customer isolation** | `review/SECURITY.md` | threat table with status; `config.yaml approvals` deny list |
 | **Grafana dashboard** | `review/GRAFANA.md` | import `deploy/grafana/hermes-noc-dashboard.json`; metric names checked against Hermes source |
 | **Explain the bot to users** | `review/USER-GUIDE.md` (Hebrew) | how to ask, what it sends, how to read status |
+| **Agent-to-agent (A2A): other agents call Rafiki, or Rafiki calls them** | `2026-12-21/a2a/README.md` (Hebrew) | bundled plugin `plugins/platforms/a2a` in v0.22.5, off by default; step 1 in stage over port-forward (`A2A_PORT` + per-peer token), `test_a2a.sh`; steps 2–3 only with a real peer |
 | **Check if the system is OK** | `E2E-CHECKS.md`, `HEALTH-CHECKLIST.md` | in the pod: `python3 /opt/noc-engineer/e2e_check.py`; then the manual scenarios; report every FAIL with its fix, fix nothing without approval |
 | **Bot does not understand its own cron message** | `HERMES-UPDATE-PROMPT.md` | the reliable path is the `## Your own messages` section in `skills/customer-question/SKILL.md` (reads `cron/output`); the mirror (`cron.mirror_delivery`, `group_sessions_per_user: false`) is best effort on Mattermost v0.22.5 |
 | **Customer Jira tickets (investigate, comment, close)** | `review/JIRA-POLLER.md` | outcome classes, jira-transition gated in code, shadow → comment → close rollout |
