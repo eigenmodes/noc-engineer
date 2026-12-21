@@ -87,9 +87,16 @@ say today.
 4. Check there is no contradiction between the sources: the same term must mean the same thing in every place.
 5. Rate how clear each term is to you, the model, from 1 (unclear) to 5 (fully clear), with one line why.
 
-**Output:** the full list of terms, one row per term: term, sources, what each source says, contradiction yes/no,
-clarity 1–5 with the reason, and **one question to the owner per term** to sharpen its meaning. Change nothing until
-the owner answers.
+**Output** (Hebrew), in this order:
+1. **Summary:** how many terms, how many are clear (4–5), how many have a contradiction between sources, how many
+   are used but not defined, how many are unclear (1–3).
+2. **Questions to the owner, only where needed:** terms with a contradiction, terms that are not defined, and terms
+   rated 1–3. One short question per term, with the sources and the two meanings when there is a contradiction.
+   Clear terms with no contradiction get no question.
+3. **Full list** (for reference): term, sources, what each source says, contradiction yes/no, clarity 1–5 with the
+   reason.
+
+Change nothing until the owner answers.
 
 ## 5. Confirm before running
 
