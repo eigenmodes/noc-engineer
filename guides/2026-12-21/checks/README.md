@@ -86,6 +86,9 @@ say today.
 3. Every term must have a source: where it appears (file:line, or the trace id for terms users wrote).
 4. Check there is no contradiction between the sources: the same term must mean the same thing in every place.
 5. Rate how clear each term is to you, the model, from 1 (unclear) to 5 (fully clear), with one line why.
+6. Find what is missing: terms users wrote in the traces that no source defines, words the instructions use without
+   explaining, and places in the traces where Rafiki had to guess, ask, or run extra checks because a definition was
+   missing (for example: which check a term maps to, the format of a location, the time window to use).
 
 **Output** (Hebrew), in this order:
 1. **Summary:** how many terms, how many are clear (4–5), how many have a contradiction between sources, how many
@@ -93,7 +96,11 @@ say today.
 2. **Questions to the owner, only where needed:** terms with a contradiction, terms that are not defined, and terms
    rated 1–3. One short question per term, with the sources and the two meanings when there is a contradiction.
    Clear terms with no contradiction get no question.
-3. **Full list** (for reference): term, sources, what each source says, contradiction yes/no, clarity 1–5 with the
+3. **Missing terms and recommendations:** what Rafiki is missing to give faster and better service. Per item: the
+   missing term or definition, where the gap showed up (trace id or file:line), what it cost (a guess, an extra
+   question, extra tool calls, a wrong check), and the recommended definition to add and where. These are
+   recommendations for the owner to approve.
+4. **Full list** (for reference): term, sources, what each source says, contradiction yes/no, clarity 1–5 with the
    reason.
 
 Change nothing until the owner answers.
