@@ -54,7 +54,9 @@
 cd source
 python3 build.py            # שתי המצגות, כל הפורמטים
 python3 build.py exec       # מצגת אחת בלבד
+python3 build.py exec --html-only   # רק HTML, בלי Chromium (PDF ו-PPTX נשארים כמו שהיו)
 ```
+מדריך מלא לעדכון: `../2026-12-22/presentations/README.md`.
 צריך Python 3, Playwright עם Chromium, python-pptx ו-Pillow. התוכן כולו ב-`slides.py`, והבנייה ב-`build.py`.
 
 ## מגבלות

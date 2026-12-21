@@ -3,6 +3,7 @@
 
   python3 build.py            -> ../exec/  and ../customer/ : .html (offline, presenter-ready), .pdf, .pptx
   python3 build.py exec       -> one deck only
+  python3 build.py exec --html-only   -> HTML only (no Playwright/Chromium needed); PDF and PPTX stay as they were
 
 HTML: one file, fonts and images embedded, arrows / PageUp / PageDown / space, F for full screen.
 PDF:  Chromium print of the same HTML, one 1920x1080 page per slide.
@@ -168,15 +169,18 @@ def build_pptx(deck, shots, boxes, out):
     prs.save(str(out))
 
 
-def build(key):
-    from playwright.sync_api import sync_playwright
+def build(key, html_only=False):
     deck = DECKS[key]
     out = ROOT / key
-    work = HERE / "work" / key
     out.mkdir(exist_ok=True)
-    work.mkdir(parents=True, exist_ok=True)
     html = out / f"{deck['file']}.html"
     html.write_text(page(deck), encoding="utf-8")
+    if html_only:
+        print(f"{key}: {len(deck['slides'])} slides -> {html} (HTML only; PDF and PPTX not rebuilt)")
+        return
+    from playwright.sync_api import sync_playwright
+    work = HERE / "work" / key
+    work.mkdir(parents=True, exist_ok=True)
     shots, bgs, boxes = [], [], []
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -206,5 +210,9 @@ def build(key):
 
 
 if __name__ == "__main__":
-    for k in (sys.argv[1:] or list(DECKS)):
-        build(k)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    bad = [a for a in args if a not in DECKS]
+    if bad:
+        sys.exit(f"unknown deck {bad}; use one of: {', '.join(DECKS)}")
+    for k in (args or list(DECKS)):
+        build(k, html_only="--html-only" in sys.argv)
