@@ -1,0 +1,112 @@
+# קונפיג יעד לרפיקי (Hermes v0.22.5): בוט צוות NOC משותף, Mattermost + API, פרודקשן לקריאה בלבד.
+# בדיקה 8 משווה את config.yaml של הפרויקט לקובץ הזה. כל הבדל = שאלה לבעלים, לא שינוי.
+# כל מפתח כאן נבדק שקיים בקוד של v0.22.5 (hermes_cli/config_defaults.py, או נקרא ב-gateway/agent).
+# <...> = ערך של הסביבה שלך. [החלטה] = ערך שהבעלים צריך לאשר.
+# לא העתק של cli-config.yaml.example: רק מה שחשוב למבנה הזה, עם סיבה אחת לכל שורה.
+
+# ---------------------------------------------------------------- מודל
+model:
+  provider: custom
+  default: <model id>                      # בדיוק כמו ב-GET /v1/models של ה-endpoint
+  base_url: "<https://endpoint/v1>"
+fallback_providers:                        # מודל שני ל-429/5xx, כדי שהבוט לא ייפול כשהמודל הראשי עמוס
+  - provider: custom
+    model: <second model id>
+    base_url: "<https://second-endpoint/v1>"
+    key_env: <SECOND_API_KEY>              # שם משתנה סביבה, אף פעם לא המפתח עצמו
+timezone: Asia/Jerusalem                   # שעות בדוחות ובקרון לפי שעון ישראל
+model_catalog:
+  enabled: false                           # רשת סגורה: לא לפנות לקטלוג מודלים באינטרנט
+updates:
+  check: false                             # רשת סגורה: שדרוג רק דרך אימג' נעול
+
+# ---------------------------------------------------------------- Mattermost ושיחות
+group_sessions_per_user: false             # שיחה אחת משותפת לכל ערוץ: כולם רואים את אותו הקשר
+mattermost:
+  require_mention: true                    # עונה רק כשמתייגים אותו
+  allow_admin_from: ["<admin user id>"]    # [החלטה] רק הם מאשרים ומריצים /skills /memory בפרטי
+  group_allow_admin_from: ["<admin user id>"]  # [החלטה] אותו דבר בערוצים
+  user_allowed_commands: [new, stop, retry]
+  group_user_allowed_commands: [new, stop, retry]
+gateway:
+  allow_all_users: false                   # רק משתמשים ב-MATTERMOST_ALLOWED_USERS
+
+# ---------------------------------------------------------------- תצוגה
+streaming:
+  enabled: true                            # הטקסט מופיע תוך כדי כתיבה
+display:
+  busy_input_mode: queue                   # הודעה שנייה נכנסת לתור ולא קוטעת תשובה שרצה
+  memory_notifications: "off"
+  platforms:
+    mattermost:
+      tool_preview_length: 0               # בלי נתיבי סקריפטים בערוץ
+      live_status: verb                    # שורת סטטוס קצרה במקום בועות כלים
+
+# ---------------------------------------------------------------- גבולות ריצה
+agent:
+  max_turns: <~3x הצעדים של התור הארוך שהצליח>          # מ-Langfuse, 30 יום. נמוך מדי חותך עבודה אמיתית
+  run_budget_seconds: <~3x משך התור הארוך שהצליח>       # מ-Langfuse. בלי זה אין תקרת זמן
+  budget_warning_ratio: 0.8                # הודעת "סכם עכשיו" אחת לפני שנגמר
+  clarify_timeout: 120
+  disabled_toolsets: [code_execution, web, browser, cronjob, delegation, image_gen, tts, computer_use, kanban, connections]
+                                           # רק מה שאין לו שימוש ב-NOC. file ו-terminal נשארים: הסקילים צריכים אותם
+tool_loop_guardrails:
+  non_interactive_hard_stop_enabled: true  # עוצר לולאת כשלים בערוץ ובקרון
+  hard_stop_enabled: true
+
+# ---------------------------------------------------------------- בטיחות: פרודקשן לקריאה בלבד
+approvals:
+  mode: "off"                              # [החלטה] בלי חלונות אישור למשתמשים. deny ו-hardline נאכפים בכל מקרה
+  cron_mode: deny                          # בקרון אין מי שיאשר: פקודה מסוכנת נחסמת
+  single_query_mode: deny
+  unattended_mode: deny
+  deny:                                    # נחסם תמיד: כל פקודה שמשנה (kubectl/oc/helm/argocd/psql/ssh, curl שכותב)
+    - 'kubectl delete*'                    # דוגמה. הרשימה המלאה נשארת ב-config.yaml של הפרויקט
+    - 'oc delete*'
+command_allowlist: []                      # לא ריק = מישהו הריץ /approve always
+security:
+  redact_secrets: true                     # מסתיר מחרוזות שנראות כמו מפתחות בפלט
+  protected_instruction_files: true        # כתיבה ל-SOUL.md דורשת אישור
+  allow_private_urls: false
+  allow_lazy_installs: false               # לא מתקין חבילות תוך כדי ריצה
+
+# ---------------------------------------------------------------- למידה: זיכרון וסקילים
+memory:
+  memory_enabled: true                     # [החלטה] הסוכן רושם הערות ב-MEMORY.md
+  user_profile_enabled: false              # [החלטה] בלי USER.md: בוט משותף, קובץ אחד לכל המשתמשים
+  write_approval: true                     # [החלטה] כל כתיבה לזיכרון מחכה ל-/memory approve
+auxiliary:
+  background_review:
+    enabled: false                         # [החלטה] בלי תהליך רקע שכותב זיכרון וסקילים אחרי כל תור
+skills:
+  ledger: true                             # hash לפני ואחרי לכל שינוי סקיל
+  write_approval: false                    # true יצר טיוטות ב-pending ושבר את הצ'אט. הסקילים ממילא מגיעים מגיט בכל דיפלוי
+  guard_agent_created: true                # סריקת אבטחה לסקיל שהסוכן כותב
+curator:
+  enabled: false                           # בלי ארכוב ומיזוג סקילים ברקע: המקור הוא גיט
+
+# ---------------------------------------------------------------- קרון
+cron:
+  mirror_delivery: true                    # הודעת קרון נכנסת לשיחת הערוץ
+  max_parallel_jobs: 1                     # קרון לא מתחרה באנשים על המודל
+  script_timeout_seconds: 600
+
+# ---------------------------------------------------------------- שיחות ישנות וניטור
+sessions:
+  auto_prune: true                         # state.db לא גדל בלי סוף. גיבוי לפני ההרצה הראשונה
+  retention_days: 90                       # [החלטה] כמה זמן קישורים מתגובות Jira צריכים לעבוד
+monitoring:
+  gateway_health_export:
+    enabled: true                          # מטריקות up/heartbeat להתראות
+  export:
+    otlp:
+      enabled: true
+      endpoint: "<http://otel-collector:4318/v1/traces>"
+      headers_env: {}
+
+# ---------------------------------------------------------------- לא בקונפיג, אבל חלק מהיעד
+# 1. סקילים מובנים של Hermes (עשרות: apple, media, social-media...) נכנסים לרשימת הסקילים ומתחרים בשלנו.
+#    `hermes skills opt-out` כותב את הסימן $HERMES_HOME/.no-bundled-skills (על ה-PVC), ואז Hermes זורע רק
+#    את hermes-agent. [החלטה] נבדק בקוד: tools/skills_sync.py, ESSENTIAL_SKILLS.
+# 2. סודות ומשתני סביבה רק ב-Secret: OPENAI_API_KEY, MATTERMOST_URL, MATTERMOST_TOKEN,
+#    MATTERMOST_ALLOWED_USERS, MATTERMOST_HOME_CHANNEL. אף אחד מהם לא ב-config.yaml.

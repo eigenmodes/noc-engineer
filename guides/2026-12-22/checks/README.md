@@ -155,11 +155,12 @@ repo (the local repo at work, not this one). Follow that guide as written.
 **Check:** read the repo (run nothing) and compare it with what Hermes v0.22.5 expects. Compare only with
 `guides/HERMES-STRUCTURE.md` and `guides/HERMES-REFERENCE-v0.22.5.md`, never from memory. Three questions:
 
-**8.1 Is the config right?** Read `config.yaml` key by key. For each key: does it exist in v0.22.5, what do the
-docs recommend for a shared team bot in production, and what do we have. Cover at least: model and fallback,
-approvals, memory and background learning (`memory.*`, `auxiliary.background_review`), skill writing, sessions per
-user, admin-only commands, toolsets per platform, turn and time limits, monitoring. Also list recommended keys we
-do not have.
+**8.1 Is the config right?** Compare `config.yaml` key by key with
+`guides/2026-12-22/checks/reference-config-v0.22.5.yaml`: the target config for this structure (shared NOC team
+bot, Mattermost + API, read-only production). Every key there was checked against the v0.22.5 code and has one
+reason. Do not compare with Hermes' full example config: most of it does not apply here. Report: keys that
+differ, keys missing, keys we have that are not in the target (each: is it needed?), and every `[החלטה]` item
+still open. Also check the two items at the end of the file (bundled skills, secrets only in the Secret).
 
 **8.2 Is the project tree what Hermes expects?** Compare the tree with `HERMES-STRUCTURE.md` §1 and §4: every file
 in its place, each skill a folder with `SKILL.md` and its `scripts/`, `references/`, `assets/` inside it, and
