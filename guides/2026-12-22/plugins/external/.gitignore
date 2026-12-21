@@ -1,0 +1,3 @@
+# Plugins from the internal work repo are copied here by the build (CI) only. Never commit them: this repo is public.
+*
+!.gitignore

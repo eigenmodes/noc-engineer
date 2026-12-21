@@ -1,4 +1,4 @@
-"""Plugins under plugins/: loaded with a fake ctx, hooks called the way Hermes calls them (keyword args)."""
+"""Plugins under guides/2026-12-22/plugins/rafiki/: loaded with a fake ctx, hooks called the way Hermes calls them (keyword args)."""
 import importlib.util
 import json
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1] / "plugins"
+ROOT = Path(__file__).resolve().parents[1] / "guides" / "2026-12-22" / "plugins" / "rafiki"
 
 
 class Ctx:

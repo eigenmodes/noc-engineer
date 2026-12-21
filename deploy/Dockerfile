@@ -13,7 +13,10 @@ COPY SOUL.md config.yaml distribution.yaml /opt/noc-engineer/
 COPY skills /opt/noc-engineer/skills
 COPY scripts /opt/noc-engineer/scripts
 COPY cron /opt/noc-engineer/cron
-COPY plugins /opt/noc-engineer/plugins
+COPY guides/2026-12-22/plugins/rafiki /opt/noc-engineer/plugins
+# Plugins from the internal work repo: the build (CI) copies them into external/ first; empty = none.
+# Guide: guides/2026-12-22/plugins/README.md
+COPY guides/2026-12-22/plugins/external /opt/noc-engineer/plugins
 COPY deploy/start.sh deploy/cron_settings.py deploy/e2e_check.py deploy/upgrade_settings.py deploy/settings-lock.yaml deploy/check_memory.py deploy/check_skills.py /opt/noc-engineer/
 COPY evals/run_evals.py evals/cases.example.yaml /opt/noc-engineer/evals/
 ENTRYPOINT ["/bin/sh", "/opt/noc-engineer/start.sh"]

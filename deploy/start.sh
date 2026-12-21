@@ -24,18 +24,26 @@ if [ -n "${HERMES_LANGFUSE_PUBLIC_KEY:-}" ]; then
   fi
 fi
 
-# Our own plugins (plugins/rafiki-*): only the ones listed in RAFIKI_PLUGINS are copied and enabled.
-# Empty (default) = none. Removing a name and restarting disables it and deletes its copy. See plugins/README.md.
+# Plugins from the image (ours: guides/2026-12-22/plugins/rafiki; internal repo: copied into external/ by the build).
+# Only the names listed in RAFIKI_PLUGINS are copied and enabled. Empty (default) = none.
+# Removing a name and restarting disables it and deletes its copy: start.sh keeps the names it copied in
+# plugins/.from-image, so only those (and rafiki-* from older pods) are ever removed; Langfuse and plugins
+# installed by hand are never touched. Guide: guides/2026-12-22/plugins/README.md
 mkdir -p "$HERMES_HOME/plugins"
-for d in "$HERMES_HOME"/plugins/rafiki-*; do
-  [ -d "$d" ] || continue
-  n="$(basename "$d")"
-  case " ${RAFIKI_PLUGINS:-} " in *" $n "*) ;; *) hermes plugins disable "$n" >/dev/null 2>&1 || true; rm -rf "$d";; esac
+MARK="$HERMES_HOME/plugins/.from-image"
+touch "$MARK"
+for n in $(cat "$MARK") $(cd "$HERMES_HOME/plugins" && ls -d rafiki-* 2>/dev/null); do
+  case "$n" in ""|*/*|.*) continue;; esac
+  [ -d "$HERMES_HOME/plugins/$n" ] || continue
+  case " ${RAFIKI_PLUGINS:-} " in *" $n "*) ;; *) hermes plugins disable "$n" >/dev/null 2>&1 || true; rm -rf "${HERMES_HOME:?}/plugins/$n";; esac
 done
+: > "$MARK"
 for n in ${RAFIKI_PLUGINS:-}; do
+  case "$n" in */*|.*) echo "WARN: RAFIKI_PLUGINS: bad name $n"; continue;; esac
   if [ -d "$SRC/plugins/$n" ]; then
     rm -rf "${HERMES_HOME:?}/plugins/$n"
     cp -r "$SRC/plugins/$n" "$HERMES_HOME/plugins/$n"
+    echo "$n" >> "$MARK"
     hermes plugins enable "$n" >/dev/null 2>&1 || echo "WARN: plugin $n not enabled"
   else
     echo "WARN: RAFIKI_PLUGINS lists $n, which is not in the image"
