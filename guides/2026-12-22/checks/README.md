@@ -20,16 +20,56 @@ Langfuse. For an LLM (Claude Code) with access to the environment, or for the ow
 - Traces: Langfuse (UI, or the public API `/api/public/traces` and `/api/public/observations`).
 - Pod: `oc -n <ns> logs deploy/<deployment>`, `oc -n <ns> exec deploy/<deployment> -- ...` (read-only).
 - Trace tool (checks 3, 6, 7): `guides/2026-12-22/checks/lf_traces.py`. Needs `LANGFUSE_URL`, `LANGFUSE_PUBLIC_KEY`,
-  `LANGFUSE_SECRET_KEY`. Outputs go to `out/` (git-ignored). Times are UTC; pass the offset, e.g. `+02:00`.
+  `LANGFUSE_SECRET_KEY`. Outputs go to `$OUT` (below). Times are UTC; pass the offset, e.g. `+02:00`.
   ```bash
-  python3 guides/2026-12-22/checks/lf_traces.py export --out out/today.jsonl      # default window: today, 00:00 Israel time until now
-  python3 guides/2026-12-22/checks/lf_traces.py report out/today.jsonl --out out/today.md \
+  python3 guides/2026-12-22/checks/lf_traces.py export --out $OUT/traces.jsonl      # default window: today, 00:00 Israel time until now
+  python3 guides/2026-12-22/checks/lf_traces.py report $OUT/traces.jsonl --out $OUT/traces-report.md \
       [--terms guides/2026-12-18/quality/path.yaml] [--report-mark "<Meteor report title>"]
   ```
   The report (Hebrew): what happened to each general question (asked the user / answered without tools / ran N
   calls), errors **without LLM errors** (LiteLLM, Kimi, overload: ignored), who looped most and why with a fix
   direction, answer times, terms → tools that ran, and, with `--report-mark`, system questions that did or did not
   get the Meteor report. The classification is a first pass; read the traces before concluding.
+
+## Findings files: every check saves its own
+
+Before starting, one folder per run (inside `checks/out/`, which git ignores: traces and user questions never
+reach git):
+
+```bash
+OUT=guides/2026-12-22/checks/out/$(date +%F); mkdir -p $OUT
+```
+
+Each check writes its findings to its own file **as soon as it finishes**, even when it stops in the middle (then
+status `blocked` and why). The next run on the same day overwrites only the checks it runs.
+
+| Check | File |
+|---|---|
+| 1 A2A | `check-1-a2a.md` |
+| 2 Meteor report | `check-2-meteor-report.md` |
+| 3 General questions | `check-3-general-questions.md` |
+| 4 Terms | `check-4-terms.md` |
+| 5 Confirm before running | `check-5-confirm.md` |
+| 6 Today's traces | `check-6-traces.md` (+ `traces.jsonl`, `traces-report.md`) |
+| 7 Improvement report | `check-7-improvements.md` |
+| 8 Project vs Hermes | `check-8-project.md` |
+| 9 Skills format | `check-9-skills.md` |
+
+Every file, in Hebrew, with the same five parts:
+
+```markdown
+# בדיקה <N>: <שם> · <תאריך ושעה>
+**סטטוס:** תקין / יש ממצאים / נחסם (למה)
+## מה נבדק
+<הפקודות, הקבצים והטווח שנבדקו>
+## ממצאים
+<הטבלה שהבדיקה מגדירה ב-Output>
+## שאלות לבעלים
+<שאלה אחת בכל שורה, או "אין">
+```
+
+Evidence (trace ids, file and line, command output) goes in the findings table, never secrets or tokens.
+
 
 ---
 
@@ -129,8 +169,8 @@ Change nothing until the owner answers.
 **Check** (today only):
 1. Export today and build the report:
    ```bash
-   python3 guides/2026-12-22/checks/lf_traces.py export --out out/today.jsonl
-   python3 guides/2026-12-22/checks/lf_traces.py report out/today.jsonl --out out/today.md
+   python3 guides/2026-12-22/checks/lf_traces.py export --out $OUT/traces.jsonl
+   python3 guides/2026-12-22/checks/lf_traces.py report $OUT/traces.jsonl --out $OUT/traces-report.md
    ```
 2. **General questions:** for each one, what happened (asked the user / answered without tools / ran N calls).
    Compare with the instructions in the code: for a general question, do they tell Rafiki to sharpen the request and
@@ -206,5 +246,6 @@ Do not rewrite a skill before the owner approves it, one skill at a time.
 
 ## Final report to the owner
 
-One file in Hebrew: for each of the 9 checks, what was found, what is proposed, and the open questions for the
-owner, one per line.
+`$OUT/final-report.md`, in Hebrew, built only from the nine `check-*.md` files (do not re-check): one line per
+check with its status, then what was found and what is proposed, then all the open questions for the owner, one
+per line, each pointing to its check file. A check with no file is listed as "לא רץ".
