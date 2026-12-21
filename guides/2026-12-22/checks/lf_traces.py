@@ -2,7 +2,7 @@
 """Pull Rafiki traces from Langfuse for a time window and turn them into a report. Read-only. Stdlib + PyYAML.
 
   export LANGFUSE_URL=https://langfuse.internal LANGFUSE_PUBLIC_KEY=pk-lf-... LANGFUSE_SECRET_KEY=sk-lf-...
-  python3 lf_traces.py export --out traces.jsonl                 # default: today, 00:00 Israel time until now
+  python3 lf_traces.py export                                    # default: today, 00:00 Israel time until now -> out/<today>/traces.jsonl
   python3 lf_traces.py export --since 2026-12-21T08:00+02:00 [--until ...] --out traces.jsonl [--max 2000]
   python3 lf_traces.py report traces.jsonl --out report.md [--terms ../../2026-12-18/quality/path.yaml] [--loop 6]
                              [--report-mark "<Meteor report title>"]
@@ -32,6 +32,7 @@ import os
 import re
 import statistics
 import sys
+from pathlib import Path
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -70,6 +71,8 @@ class Langfuse:
                 return json.loads(r.read() or b"{}")
         except urllib.error.HTTPError as e:
             raise RuntimeError(f"GET {path}: HTTP {e.code} {e.read()[:200]!r}") from None
+        except urllib.error.URLError as e:
+            raise RuntimeError(f"GET {path}: cannot reach {self.url} ({e.reason})") from None
 
     def pages(self, path: str, query: dict, limit: int):
         page, got = 1, 0
@@ -393,6 +396,9 @@ def cmd_report(a) -> int:
     return 0
 
 
+DEFAULT_OUT = Path(__file__).resolve().parent / "out" / dt.date.today().isoformat()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -401,17 +407,21 @@ def main(argv=None) -> int:
     e.add_argument("--until", default="", help="default: now")
     e.add_argument("--tz", default="Asia/Jerusalem")
     e.add_argument("--ignore-llm", default=LLM_IGNORE_DEFAULT, help="regex of LLM/provider errors not counted as errors")
-    e.add_argument("--out", default="traces.jsonl")
+    e.add_argument("--out", default=str(DEFAULT_OUT / "traces.jsonl"), help="default: checks/out/<today>/ (git-ignored)")
     e.add_argument("--max", type=int, default=2000)
     e.add_argument("--loop", type=int, default=6)
     r = sub.add_parser("report")
     r.add_argument("file")
-    r.add_argument("--out", default="report.md")
+    r.add_argument("--out", default=str(DEFAULT_OUT / "traces-report.md"), help="default: checks/out/<today>/ (git-ignored)")
     r.add_argument("--terms", default=None, help="path.yaml with a terms: list")
     r.add_argument("--loop", type=int, default=6)
     r.add_argument("--report-mark", default="", help="a fixed line or title of the Meteor report, e.g. its heading")
     a = ap.parse_args(argv)
-    return cmd_export(a) if a.cmd == "export" else cmd_report(a)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    try:
+        return cmd_export(a) if a.cmd == "export" else cmd_report(a)
+    except RuntimeError as err:
+        sys.exit(f"error: {err}")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ PPTX: each slide = the rendered design as background + every `.t` element as an 
       (Hebrew right-to-left), speaker notes from data-notes. Open fields (.fill) are editable text on their
       highlight. Large condensed display type is part of the background where it is not marked `.t`.
 """
+import html as htmllib
 import json
 import sys
 from pathlib import Path
@@ -56,8 +57,13 @@ addEventListener('resize',fit);fit();show(i);
 </script>"""
 
 
+def attr(text):
+    """Escape for a double-quoted HTML attribute (apostrophes stay as they are)."""
+    return htmllib.escape(text, quote=False).replace('"', "&quot;")
+
+
 def page(deck):
-    slides = "".join(f'<section class="slide s-{sid}" data-notes="{notes}">{body}</section>'
+    slides = "".join(f'<section class="slide s-{sid}" data-notes="{attr(notes)}">{body}</section>'
                      for sid, notes, body in deck["slides"])
     js = JS.replace("KEY", json.dumps("pos:" + deck["file"]))
     return f"""<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
@@ -211,8 +217,8 @@ def build(key, html_only=False):
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    bad = [a for a in args if a not in DECKS]
+    bad = [a for a in args if a not in DECKS] + [a for a in sys.argv[1:] if a.startswith("--") and a != "--html-only"]
     if bad:
-        sys.exit(f"unknown deck {bad}; use one of: {', '.join(DECKS)}")
+        sys.exit(f"unknown argument {bad}; decks: {', '.join(DECKS)}; option: --html-only")
     for k in (args or list(DECKS)):
         build(k, html_only="--html-only" in sys.argv)
