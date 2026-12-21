@@ -1,6 +1,6 @@
-# Rafiki checks (21/12)
+# Rafiki checks (22/12)
 
-Seven checks, as the owner listed them. Generic: find everything from the project files, the pod and
+Seven checks, as the owner listed them, plus check 8: the project structure and the config (are we working with Hermes the right way). Generic: find everything from the project files, the pod and
 Langfuse. For an LLM (Claude Code) with access to the environment, or for the owner. **Report to the owner in Hebrew.**
 
 ## Rules
@@ -19,11 +19,11 @@ Langfuse. For an LLM (Claude Code) with access to the environment, or for the ow
 - Investigation path and terms: `guides/2026-12-18/quality/path.yaml`, plus whatever the knowledge base says.
 - Traces: Langfuse (UI, or the public API `/api/public/traces` and `/api/public/observations`).
 - Pod: `oc -n <ns> logs deploy/<deployment>`, `oc -n <ns> exec deploy/<deployment> -- ...` (read-only).
-- Trace tool (checks 3, 6, 7): `guides/2026-12-21/checks/lf_traces.py`. Needs `LANGFUSE_URL`, `LANGFUSE_PUBLIC_KEY`,
+- Trace tool (checks 3, 6, 7): `guides/2026-12-22/checks/lf_traces.py`. Needs `LANGFUSE_URL`, `LANGFUSE_PUBLIC_KEY`,
   `LANGFUSE_SECRET_KEY`. Outputs go to `out/` (git-ignored). Times are UTC; pass the offset, e.g. `+02:00`.
   ```bash
-  python3 guides/2026-12-21/checks/lf_traces.py export --out out/today.jsonl      # default window: today, 00:00 Israel time until now
-  python3 guides/2026-12-21/checks/lf_traces.py report out/today.jsonl --out out/today.md \
+  python3 guides/2026-12-22/checks/lf_traces.py export --out out/today.jsonl      # default window: today, 00:00 Israel time until now
+  python3 guides/2026-12-22/checks/lf_traces.py report out/today.jsonl --out out/today.md \
       [--terms guides/2026-12-18/quality/path.yaml] [--report-mark "<Meteor report title>"]
   ```
   The report (Hebrew): what happened to each general question (asked the user / answered without tools / ran N
@@ -129,8 +129,8 @@ Change nothing until the owner answers.
 **Check** (today only):
 1. Export today and build the report:
    ```bash
-   python3 guides/2026-12-21/checks/lf_traces.py export --out out/today.jsonl
-   python3 guides/2026-12-21/checks/lf_traces.py report out/today.jsonl --out out/today.md
+   python3 guides/2026-12-22/checks/lf_traces.py export --out out/today.jsonl
+   python3 guides/2026-12-22/checks/lf_traces.py report out/today.jsonl --out out/today.md
    ```
 2. **General questions:** for each one, what happened (asked the user / answered without tools / ran N calls).
    Compare with the instructions in the code: for a general question, do they tell Rafiki to sharpen the request and
@@ -150,9 +150,40 @@ repo (the local repo at work, not this one). Follow that guide as written.
 
 **Output:** the report, in Hebrew.
 
+## 8. Project structure and config review: are we using Hermes correctly
+
+**Check:** the project and the running agent are built the way Hermes expects, for the version that runs in
+production, and the config matches what was decided. Read-only; tools already in the repo do most of it.
+Inside the pod the repo files are under `/opt/noc-engineer/`.
+
+| # | What | How | Good means |
+|---|---|---|---|
+| 8.1 | Layout | Go through `guides/HERMES-STRUCTURE.md` §4 "Done means" against the repo | every item true |
+| 8.2 | Running version | `oc -n <ns> get deploy/<deployment> -o jsonpath='{..image}'` vs `deploy/hermes-image.env` | same pinned tag, never `latest` |
+| 8.3 | Config: decided values | in the pod: `python3 /opt/noc-engineer/upgrade_settings.py audit` | no FAIL (settings lock, required env, risky values, no secrets in `config.yaml`) |
+| 8.4 | Config: valid keys | in the pod: `hermes config check` | no unknown or deprecated key (Hermes ignores a misspelled key silently) |
+| 8.5 | Config: running = repo | `diff` of `$HERMES_HOME/config.yaml` in the pod with `config.yaml` in the repo | only the lines `start.sh` adds on purpose |
+| 8.6 | Skills origin | in the pod: `python3 /opt/noc-engineer/check_skills.py` | every skill `git` or `bundled`; list any `MODIFIED`, `agent`, `unknown` |
+| 8.7 | Skill files | each `SKILL.md`: front matter `name` = folder name, a `description` that says when to use it, one intent per skill; then `python3 guides/2026-12-18/quality/tools/lint_instructions.py` | no overlap between skills, lint clean |
+| 8.8 | Memory | in the pod: `python3 /opt/noc-engineer/check_memory.py` | settings as decided; no user data in `USER.md`; pending writes reviewed |
+| 8.9 | Cron | `hermes cron list` in the pod vs `cron/*.json` in the repo; last runs in Langfuse or the logs | same jobs, same schedules, last runs succeeded, no duplicates |
+| 8.10 | Persistence | read `deploy/start.sh` and the Deployment volumes | what is overwritten on every start (SOUL, config, skills) comes from git; what must survive (memories, sessions, state) is on the PVC; ConfigMap size has room |
+| 8.11 | Plugins | in the pod: `hermes plugins list` | the expected ones enabled (Langfuse), nothing unexpected |
+| 8.12 | End to end | in the pod: `python3 /opt/noc-engineer/e2e_check.py` | no FAIL |
+
+For 8.3–8.5 also list, in one table, the values that matter and their current value: model and fallback, approvals,
+memory (`user_profile_enabled`, `write_approval`), `auxiliary.background_review`, skills writing, sessions per user,
+admin-only commands, toolsets per platform, turn and time limits. Mark each: as decided / differs / no decision yet.
+Anything that differs or has no decision is a question to the owner, not a change.
+
+If the coherence check (`guides/2026-12-21/coherence/`) or the quality kit (`guides/2026-12-18/quality/`) has not
+run since the last changes, say so in the report; do not repeat them here.
+
+**Output:** per item: good / problem, what was found, and the recommended fix (for the owner to approve).
+
 ---
 
 ## Final report to the owner
 
-One file in Hebrew: for each of the 7 checks, what was found, what is proposed, and the open questions for the
+One file in Hebrew: for each of the 8 checks, what was found, what is proposed, and the open questions for the
 owner, one per line.

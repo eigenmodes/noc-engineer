@@ -1,4 +1,4 @@
-"""guides/2026-12-21/checks/lf_traces.py against a fake Langfuse (stdlib HTTP server)."""
+"""guides/2026-12-22/checks/lf_traces.py against a fake Langfuse (stdlib HTTP server)."""
 import importlib.util
 import json
 import threading
@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("lf_traces", ROOT / "guides/2026-12-21/checks/lf_traces.py")
+spec = importlib.util.spec_from_file_location("lf_traces", ROOT / "guides/2026-12-22/checks/lf_traces.py")
 lf_traces = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lf_traces)
 
