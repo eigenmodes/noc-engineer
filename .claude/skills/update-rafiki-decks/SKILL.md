@@ -49,7 +49,9 @@ python3 build.py                         # both decks, all formats
 3. **Edit `source/slides.py` only.** Never edit the built `.html`: the next build overwrites it, and PDF and PPTX
    would no longer match. Keep the markup conventions:
    - `class="t"`: text that is an editable text box in PowerPoint. New text gets `t` too.
-   - `class="fill t"`: an open field. When it gets a real value, remove `fill` and keep `t`.
+   - `class="fill t"`: an open field. When it gets a real value, keep `fill` and `t` and add `done`
+     (`class="fill t done"`): same size and place, no yellow. Removing `fill` breaks the layout (big numbers
+     shrink, corner fields lose their place).
    - The second item of the tuple is the speaker notes. Update them when the slide's message changes.
    - Sample data for the charts: `HOURLY` (cover clock), `CHAT_H`, `JIRA_H` (roles slide).
    - New slide: copy a similar tuple, give it a new unique id, add its styles as `.s-<id>` in the deck's CSS.
@@ -79,6 +81,6 @@ python3 build.py                         # both decks, all formats
 ## Verification
 
 - `python3 build.py <deck> --html-only` prints the expected slide count.
-- Every changed slide checked in the browser; no "להשלים" left on a field the owner filled.
+- Every changed slide checked in the browser; no "להשלים" left on a field the owner filled, and every filled field has `done`.
 - With a full build: the PPTX opens and the changed text is editable.
 - Report to the owner: which deck, which slides, what changed, which formats were rebuilt.

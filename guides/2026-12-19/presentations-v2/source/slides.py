@@ -7,6 +7,7 @@ Combined design (owner's choice, 2026-12-19):
 Markup conventions used by the exporter (build.py):
   .t            editable text in PowerPoint (one text box per element, runs keep bold/colour)
   .fill         an open field the owner fills in later (highlighted); always also .t
+  .fill.done    a field that was filled: same size and place, no highlight (keep `fill`, add `done`)
   data-notes    speaker notes for the slide
 Everything else is drawn into the slide's background image in PowerPoint.
 """
@@ -285,6 +286,7 @@ h1{font-size:180px;font-weight:800;letter-spacing:-.04em;line-height:.9;font-str
 h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter-spacing:-.03em;font-stretch:90%;line-height:1}
 .fill{background:#FFE14D;color:#111;font-weight:700;padding:6px 16px;display:inline-block;font-size:24px;border-radius:2px}
 .fill.corner{position:absolute;left:150px;bottom:64px}
+.fill.done{background:none}
 .s-cover .clock{position:absolute;left:-90px;top:40px;width:1000px;height:1000px}
 .s-cover .copy{position:absolute;right:150px;top:150px;width:760px}
 .s-cover .mark{width:120px;height:120px;border-radius:50%;object-fit:cover;display:block;margin-bottom:46px}
@@ -551,6 +553,7 @@ h1,.huge span,.w,.big span,.colh{{mix-blend-mode:multiply}}
 h2{{position:absolute;right:120px;top:110px;font-size:110px;font-weight:800;font-stretch:80%;letter-spacing:-.02em;line-height:1;color:{BLUE};mix-blend-mode:multiply}}
 .fill{{background:#FFE800;color:#16181B;font-weight:700;padding:6px 16px;display:inline-block;font-size:24px;mix-blend-mode:multiply}}
 .fill.corner{{position:absolute;left:110px;bottom:60px}}
+.fill.done{{background:none}}
 .mandrill{{position:absolute;left:40px;top:-40px;width:1160px;height:1160px}}
 .mandrill .ink{{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply}}
 .s-cover h1{{position:absolute;right:110px;top:150px;font-size:330px;font-weight:800;font-stretch:75%;letter-spacing:-.02em;line-height:.9}}
