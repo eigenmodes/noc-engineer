@@ -1,6 +1,6 @@
 # Rafiki checks (22/12)
 
-Seven checks, as the owner listed them, plus check 8: the project structure and the config (are we working with Hermes the right way). Generic: find everything from the project files, the pod and
+Seven checks, as the owner listed them, plus check 8 (the project against Hermes good practice) and check 9 (our skills in the Hermes skill format). Generic: find everything from the project files, the pod and
 Langfuse. For an LLM (Claude Code) with access to the environment, or for the owner. **Report to the owner in Hebrew.**
 
 ## Rules
@@ -180,9 +180,29 @@ into the bot), and no two places say different things about the same subject.
 **Output:** three short tables (config, tree, information). Each row: what we have, what Hermes expects, the
 source (file and section), and the recommended fix. Report only gaps; every fix waits for owner approval.
 
+## 9. Our skills are written in the format Hermes recommends
+
+**Check:** every `skills/*/SKILL.md` against the Hermes skill-authoring standard. The source is
+`.claude/skills/hermes-agent-skill-authoring/SKILL.md` (copied from v0.22.5). Read only; changes need owner approval.
+Parts of that standard are only for skills shipped inside the Hermes repo (bundled vs optional, author credit,
+docs generator, PR): skip them.
+
+| # | What | Hermes expects |
+|---|---|---|
+| 9.1 | Frontmatter | starts at the first byte with `---`; `name` (lowercase, hyphens, = folder name), `description`, `version`, `platforms`; `metadata.hermes.tags` and `related_skills` (only skills that exist) |
+| 9.2 | `description` | one sentence, ends with a period, says what it does and when, no marketing words; Hermes' own limit is 60 characters (the description is in the prompt every turn). Longer is a question to the owner, not a failure |
+| 9.3 | Body order | intro of 2–3 lines, `## When to Use` (with "Don't use for"), `## Prerequisites`, `## How to Run`, `## Quick Reference`, `## Procedure`, `## Pitfalls`, `## Verification`. Minimum: When to Use, the procedure, Pitfalls, Verification |
+| 9.4 | Procedure | numbered steps, each ending with a checkable result; no lines that change nothing ("be careful") |
+| 9.5 | Size | about 100 lines for a simple skill, 200 for a complex one; long material in `references/`, logic in `scripts/`, pointed to from `SKILL.md` |
+| 9.6 | Commands | through Hermes tools (`terminal(command="...")`, `read_file`, `search_files`), not bare shell prose; no machine-local paths |
+| 9.7 | Overlap | no router skill that only points to other skills; no two skills for the same intent; no two places saying different things |
+
+**Output:** one table: skill × 9.1–9.7, good or the gap, and for each gap the suggested wording (old → new).
+Do not rewrite a skill before the owner approves it, one skill at a time.
+
 ---
 
 ## Final report to the owner
 
-One file in Hebrew: for each of the 8 checks, what was found, what is proposed, and the open questions for the
+One file in Hebrew: for each of the 9 checks, what was found, what is proposed, and the open questions for the
 owner, one per line.
