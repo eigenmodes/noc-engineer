@@ -19,6 +19,16 @@ Langfuse. For an LLM (Claude Code) with access to the environment, or for the ow
 - Investigation path and terms: `guides/2026-12-18/quality/path.yaml`, plus whatever the knowledge base says.
 - Traces: Langfuse (UI, or the public API `/api/public/traces` and `/api/public/observations`).
 - Pod: `oc -n <ns> logs deploy/<deployment>`, `oc -n <ns> exec deploy/<deployment> -- ...` (read-only).
+- Trace tool (checks 3, 6, 7): `guides/2026-12-21/checks/lf_traces.py`. Needs `LANGFUSE_URL`, `LANGFUSE_PUBLIC_KEY`,
+  `LANGFUSE_SECRET_KEY`. Outputs go to `out/` (git-ignored). Times are UTC; pass the offset, e.g. `+02:00`.
+  ```bash
+  python3 guides/2026-12-21/checks/lf_traces.py export --since <start> [--until <end>] --out out/traces.jsonl
+  python3 guides/2026-12-21/checks/lf_traces.py report out/traces.jsonl --out out/report.md \
+      [--terms guides/2026-12-18/quality/path.yaml] [--report-mark "<Meteor report title>"]
+  ```
+  The report (Hebrew) gives errors by kind, answer times, general questions that ran wide, terms → tools that ran,
+  and, with `--report-mark`, system questions that did or did not get the Meteor report. The classification is a
+  first pass; read the traces before concluding.
 
 ---
 
