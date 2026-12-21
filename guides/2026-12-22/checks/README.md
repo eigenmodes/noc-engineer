@@ -150,21 +150,35 @@ repo (the local repo at work, not this one). Follow that guide as written.
 
 **Output:** the report, in Hebrew.
 
-## 8. Structure and config: are we using Hermes correctly
+## 8. Project review against Hermes good practice
 
-**Check:** what runs in production is what is in git, and it is built the way Hermes v0.22.5 expects.
-Read-only. Everything runs inside the pod (repo files are under `/opt/noc-engineer/`).
+**Check:** read the repo (run nothing) and compare it with what Hermes v0.22.5 expects. Compare only with
+`guides/HERMES-STRUCTURE.md` and `guides/HERMES-REFERENCE-v0.22.5.md`, never from memory. Three questions:
 
-| # | Run | Good means |
+**8.1 Is the config right?** Read `config.yaml` key by key. For each key: does it exist in v0.22.5, what do the
+docs recommend for a shared team bot in production, and what do we have. Cover at least: model and fallback,
+approvals, memory and background learning (`memory.*`, `auxiliary.background_review`), skill writing, sessions per
+user, admin-only commands, toolsets per platform, turn and time limits, monitoring. Also list recommended keys we
+do not have.
+
+**8.2 Is the project tree what Hermes expects?** Compare the tree with `HERMES-STRUCTURE.md` §1 and §4: every file
+in its place, each skill a folder with `SKILL.md` and its `scripts/`, `references/`, `assets/` inside it, and
+nothing runtime in git (`.env`, `memories/`, `sessions/`, `state.db`, logs).
+
+**8.3 Is each piece of information where Hermes expects it?**
+
+| Information | Belongs in | Not in |
 |---|---|---|
-| 8.1 | `python3 upgrade_settings.py audit` and `hermes config check` | no FAIL; no unknown or deprecated key (Hermes ignores a misspelled key silently) |
-| 8.2 | running image tag vs `deploy/hermes-image.env`; `diff` of `$HERMES_HOME/config.yaml` with the repo's | same tag; config identical |
-| 8.3 | `python3 check_skills.py` | every skill `git` or `bundled`; none `MODIFIED`, `agent`, `unknown` |
-| 8.4 | `python3 check_memory.py` | memory settings as the owner decided; nothing written that nobody approved |
-| 8.5 | `python3 e2e_check.py` | no FAIL |
+| Identity, tone, how to handle uncertainty | `SOUL.md` (one screen) | paths, commands, workflows |
+| Procedures (how to investigate, open a ticket) | a skill: `description` says when, one intent per skill | `SOUL.md` |
+| Knowledge (environment, terms, investigation path) | a knowledge skill: a short `SKILL.md` with an index, details in `references/`, loaded on demand | one huge file, `SOUL.md`, memory |
+| What the agent learns by itself | memory (`MEMORY.md`) | anything the team decided: that goes in git |
 
-**Output:** per item: good / problem, and the recommended fix. Anything that differs from a decision, or has no
-decision yet, is a question to the owner, not a change.
+Also check: no coding-agent `CLAUDE.md` or `AGENTS.md` in the agent's working directory (Hermes would load it
+into the bot), and no two places say different things about the same subject.
+
+**Output:** three short tables (config, tree, information). Each row: what we have, what Hermes expects, the
+source (file and section), and the recommended fix. Report only gaps; every fix waits for owner approval.
 
 ---
 
