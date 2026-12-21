@@ -1,73 +1,80 @@
-# פלאגינים לרפיקי: איך מוסיפים ואיך כותבים (22/12)
+# Plugins for Rafiki: adding and writing them (22/12)
 
-נבדק מול הקוד של Hermes v0.22.5 (`hermes_cli/subcommands/plugins.py`, `hermes_cli/plugins.py`, `hermes_cli/plugins_manifest.py`).
+Checked against the Hermes v0.22.5 code (`hermes_cli/subcommands/plugins.py`, `hermes_cli/plugins.py`,
+`hermes_cli/plugins_manifest.py`).
 
-| תיקייה | מה יש בה |
+| Folder | What is in it |
 |---|---|
-| `rafiki/` | חמשת הפלאגינים שלנו וה-README שלהם (מה כל אחד עושה, משתנים, סדר הפעלה) |
-| `external/` | ריקה בגיט. ה-build מעתיק לכאן פלאגינים מהריפו הפנימי בעבודה |
+| `rafiki/` | Our five plugins and their README (what each does, variables, order of enabling) |
+| `external/` | Empty in git. The build copies plugins from the internal work repo here |
 
-## איך פלאגין מגיע לפוד
+## How a plugin reaches the pod
 
-1. **build:** `rafiki/` ו-`external/` נכנסים לאימג' ל-`/opt/noc-engineer/plugins` (`deploy/Dockerfile`).
-2. **הפעלה:** `start.sh` מעתיק ל-`$HERMES_HOME/plugins` ומפעיל **רק** את השמות שב-`RAFIKI_PLUGINS` (`deploy/k8s.yaml`).
-3. **כיבוי:** מוחקים את השם מהרשימה ומאתחלים. `start.sh` מכבה ומוחק רק מה שהוא עצמו העתיק (רשימה ב-`plugins/.from-image`). Langfuse ופלאגינים שהותקנו ידנית לא נוגעים בהם.
+1. **Build:** `rafiki/` and `external/` go into the image at `/opt/noc-engineer/plugins` (`deploy/Dockerfile`).
+2. **Enable:** `start.sh` copies to `$HERMES_HOME/plugins` and enables **only** the names in `RAFIKI_PLUGINS`
+   (`deploy/k8s.yaml`).
+3. **Disable:** remove the name from the list and restart. `start.sh` disables and deletes only what it copied
+   itself (listed in `plugins/.from-image`). Langfuse and plugins installed by hand are never touched.
 
 ---
 
-## 1. פלאגין מהריפו הפנימי בעבודה
+## 1. A plugin from the internal work repo
 
-**חוק:** קוד מהריפו הפנימי לא נכנס לגיט הזה, כי הריפו הזה ציבורי. `external/.gitignore` מתעלם מכל מה שמועתק לשם.
+**Rule:** code from the internal repo never goes into this git repo, because this repo is public.
+`external/.gitignore` ignores everything copied there.
 
-### הדרך המומלצת: בבילד
+### Recommended: at build time
 
-שלב ב-CI, לפני `docker build`:
+A CI step, before `docker build`:
 
 ```bash
 PLUGINS_REPO=https://git.internal/<group>/hermes-plugins.git
-PLUGINS_SHA=<commit מלא, 40 תווים>        # גרסה נעולה. משנים רק בכוונה
+PLUGINS_SHA=<full commit, 40 characters>        # pinned version; change only on purpose
 git clone --filter=blob:none --no-checkout "$PLUGINS_REPO" /tmp/hp
 git -C /tmp/hp checkout "$PLUGINS_SHA"
 cp -r /tmp/hp/<plugin-a> guides/2026-12-22/plugins/external/
 docker build -f deploy/Dockerfile --build-arg HERMES_IMAGE=... -t ... .
 ```
 
-ואז ב-`deploy/k8s.yaml`:
+Then in `deploy/k8s.yaml`:
 
 ```yaml
 - {name: RAFIKI_PLUGINS, value: "rafiki-quality <plugin-a>"}
 ```
 
-**למה בבילד:**
-- הפוד לא צריך גישה לגיט ולא טוקן.
-- כל גרסה נעולה לתג של אימג'.
-- רולבק הוא תג קודם.
+**Why at build time:**
+- The pod needs no git access and no token.
+- Every version is pinned to an image tag.
+- Rollback is the previous tag.
 
-**שלושה דברים לבדוק:**
-- **שם:** שם התיקייה זהה ל-`name` ב-`plugin.yaml`, ולא מתנגש עם `rafiki-*` או `langfuse`.
-- **תלויות:** אם ב-`plugin.yaml` יש `python_dependencies`, Hermes לא מתקין אותן לבד. מוסיפים אותן לשורת ה-pip ב-`deploy/Dockerfile`, כמו Langfuse.
-- **קוד:** קוראים את הקוד לפני שמפעילים. פלאגין רץ בתוך הסוכן עם כל ההרשאות שלו.
+**Three things to check:**
+- **Name:** the folder name equals `name` in `plugin.yaml`, and does not clash with `rafiki-*` or `langfuse`.
+- **Dependencies:** if `plugin.yaml` has `python_dependencies`, Hermes does not install them. Add them to the pip
+  line in `deploy/Dockerfile`, like Langfuse.
+- **Code:** read the code before enabling it. A plugin runs inside the agent with all its permissions.
 
-### חלופה: התקנה ישירה, לניסיון ב-stage
+### Alternative: direct install, to try it in stage
 
 ```bash
 hermes plugins install "https://git.internal/<group>/hermes-plugins.git#<plugin-a>" \
-  --ref <commit מלא> --yes-deps --enable
+  --ref <full commit> --yes-deps --enable
 ```
 
-- `#<plugin-a>` מציין תת-תיקייה בתוך הריפו. אפשר גם בפורמט `git@...` או `ssh://`.
-- **טוקן:** לא כותבים טוקן בתוך ה-URL. משתמשים במפתח SSH או ב-credential helper מ-Secret.
-- **ניהול:** `start.sh` לא מנהל פלאגין שהותקן כך. הוא נשאר עד `hermes plugins remove <name>`. עדכון: `hermes plugins update <name>`.
+- `#<plugin-a>` is a subfolder inside the repo. `git@...` and `ssh://` also work.
+- **Token:** never put a token in the URL. Use an SSH key or a credential helper from a Secret.
+- **Management:** `start.sh` does not manage a plugin installed this way. It stays until
+  `hermes plugins remove <name>`. Update: `hermes plugins update <name>`.
 
-### פלאגין רשמי מהקטלוג (כמו Langfuse)
+### Official catalog plugin (like Langfuse)
 
-`hermes plugins install <name>` צריך אינטרנט. ברשת סגורה מתקינים ממראה פנימית של `hermes-official-plugins`: `<mirror>.git#<name>`. ככה עובד `LANGFUSE_PLUGIN_SOURCE` ב-`start.sh`.
+`hermes plugins install <name>` needs internet. On a closed network, install from an internal mirror of
+`hermes-official-plugins`: `<mirror>.git#<name>`. That is how `LANGFUSE_PLUGIN_SOURCE` in `start.sh` works.
 
 ---
 
-## 2. איך כותבים פלאגין
+## 2. Writing a plugin
 
-תיקייה אחת עם שני קבצים:
+One folder with two files:
 
 ```
 <name>/
@@ -78,12 +85,12 @@ hermes plugins install "https://git.internal/<group>/hermes-plugins.git#<plugin-
 **`plugin.yaml`**
 
 ```yaml
-name: team-example            # זהה לשם התיקייה
+name: team-example            # same as the folder name
 version: "1.0.0"
-description: משפט אחד: מה הוא עושה ולמה
+description: One sentence, what it does and why
 provides_hooks:
   - post_tool_call
-# requires_env: [SOME_KEY]    # רק אם חייב
+# requires_env: [SOME_KEY]    # only if it must have it
 ```
 
 **`__init__.py`**
@@ -93,55 +100,55 @@ import logging
 import os
 
 log = logging.getLogger("team-example")
-LIMIT = int(os.environ.get("TEAM_EXAMPLE_LIMIT", "10"))   # הגדרות מ-env, עם ברירת מחדל
+LIMIT = int(os.environ.get("TEAM_EXAMPLE_LIMIT", "10"))   # settings from env, with a default
 
 
 def register(ctx):
-    def after_tool(tool_name=None, result=None, **kw):   # Hermes קורא עם keyword args
+    def after_tool(tool_name=None, result=None, **kw):   # Hermes calls with keyword args
         try:
-            ...                                           # העבודה עצמה
+            ...                                           # the work itself
         except Exception:
-            log.exception("team-example failed")         # לעולם לא שוברים תור
+            log.exception("team-example failed")         # never break a turn
         return None
 
     ctx.register_hook("post_tool_call", after_tool)
 ```
 
-**מה פלאגין יכול לרשום:**
-- **hook:** `ctx.register_hook`.
-- **כלי:** `ctx.register_tool`.
-- **פקודת `/`:** `ctx.register_command`.
-- **סקיל:** `ctx.register_skill`.
+**What a plugin can register:**
+- **Hook:** `ctx.register_hook`.
+- **Tool:** `ctx.register_tool`.
+- **`/` command:** `ctx.register_command`.
+- **Skill:** `ctx.register_skill`.
 
-**ה-hooks שאנחנו משתמשים בהם** (כולם קיימים ב-v0.22.5; הרשימה המלאה ב-`VALID_HOOKS`):
+**The hooks we use** (all exist in v0.22.5; the full list is `VALID_HOOKS`):
 
-| hook | מתי | לְמה |
+| Hook | When | For |
 |---|---|---|
-| `pre_tool_call` | לפני כלי | חסימה, רק מסיבת בטיחות: מחזירים `{"action": "block", "message": ...}` |
-| `post_tool_call` | אחרי כלי | מדידה ולוג |
-| `transform_tool_result` | לפני שהמודל רואה את הפלט | להוסיף או לקצר משהו בפלט |
-| `pre_llm_call` | לפני קריאה למודל | שורת הקשר: מחזירים `{"context": "..."}` |
-| `on_session_end` | סוף שיחה | סיכום |
+| `pre_tool_call` | Before a tool | Blocking, only for a safety reason: return `{"action": "block", "message": ...}` |
+| `post_tool_call` | After a tool | Measuring and logging |
+| `transform_tool_result` | Before the model sees the result | Adding or trimming something in the result |
+| `pre_llm_call` | Before a model call | A context line: return `{"context": "..."}` |
+| `on_session_end` | End of a conversation | Summary |
 
-**הכללים שלנו:**
-1. **מכוונים, לא כובלים.** חוסמים רק כשיש סיבת בטיחות.
-2. **לא שוברים תור.** הכול בתוך `try`/`except`, ומחזירים `None`.
-3. **הגדרות מ-env עם ברירת מחדל.** סודות רק מ-Secret.
-4. **נתונים נכתבים ל-`$HERMES_HOME/<name>/`.** אף פעם לא נתוני לקוח בגיט.
-5. **מהיר.** hook רץ בכל קריאה, אז בלי קריאות רשת בלי timeout.
-6. **פלאגין אחד, מטרה אחת.**
-7. **בדיקה.** מוסיפים בדיקה עם `ctx` מזויף, כמו ב-`tests/test_plugins.py`.
+**Our rules:**
+1. **Guide, do not cage.** Block only when there is a safety reason.
+2. **Never break a turn.** Everything inside `try`/`except`, and return `None`.
+3. **Settings from env with defaults.** Secrets only from a Secret.
+4. **Data goes to `$HERMES_HOME/<name>/`.** Never customer data in git.
+5. **Fast.** A hook runs on every call, so no network calls without a timeout.
+6. **One plugin, one purpose.**
+7. **Test.** Add a test with a fake `ctx`, as in `tests/test_plugins.py`.
 
-**איפה שמים פלאגין חדש:**
-- **כללי, בלי שמות שרתים או סודות:** `rafiki/<name>/` כאן.
-- **ספציפי לעבודה:** בריפו הפנימי. הוא נכנס דרך `external/`.
+**Where a new plugin goes:**
+- **General, no hostnames or secrets:** `rafiki/<name>/` here.
+- **Specific to work:** the internal repo. It comes in through `external/`.
 
 ---
 
-## 3. לפני שמפעילים בפרודקשן
+## 3. Before enabling in production
 
 1. `python3 -m pytest tests/test_plugins.py`.
-2. `hermes plugins validate <path>` באימג' של Hermes, לא בפוד של פרודקשן.
-3. stage קודם. אחר כך פרודקשן, פלאגין אחד בכל פעם.
-4. ב-`agent.log` אין אזהרות על הפלאגין.
-5. **רולבק:** מוחקים את השם מ-`RAFIKI_PLUGINS` ומאתחלים.
+2. `hermes plugins validate <path>` in a Hermes image, not in the production pod.
+3. Stage first. Then production, one plugin at a time.
+4. No warnings about the plugin in `agent.log`.
+5. **Rollback:** remove the name from `RAFIKI_PLUGINS` and restart.

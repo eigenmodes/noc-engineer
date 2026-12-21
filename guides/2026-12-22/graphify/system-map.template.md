@@ -1,26 +1,27 @@
-# מפת המערכת
+# System map
 
-נבנה עם graphify ב-<תאריך> מתוך <תיקיית הנולג'בייס>. אושר על ידי <שם> ב-<תאריך>.
-**איך משתמשים:** כשתקלה נראית כמו בעיית הרמטיות או צימוד, מוצאים את הרכיב, עוברים לרכיבים שמזינים אותו, ובודקים כל אחד בכלי שלו, לפי הסדר.
+Built with graphify on <date> from <knowledge base folder>. Approved by <name> on <date>.
+**How to use:** when a fault looks like a rule hermeticity or coupling problem, find the component, move to the
+components that feed it, and check each one with its tool, in order.
 
-## רכיבים
+## Components
 
-| רכיב | מה הוא | נבדק עם |
+| Component | What it is | Checked with |
 |---|---|---|
-| <שם> | <משפט אחד> | `noc-tools`: `noc.py metrics '<...>'` / אין כלי |
+| <name> | <one sentence> | `noc-tools`: `noc.py metrics '<...>'` / no tool |
 
-## קשרים
+## Relations
 
-| מ- | אל | איך (מזין, תלוי, מעשיר...) | מקור |
+| From | To | How (feeds, depends on, enriches...) | Source |
 |---|---|---|---|
-| <רכיב> | <רכיב> | <קשר> | מתועד: `<קובץ>:<שורה>` / הוסק, לאשר |
+| <component> | <component> | <relation> | documented: `<file>:<line>` / inferred, to approve |
 
-## מסלול חקירה לפי סימפטום
+## Investigation path by symptom
 
-| סימפטום | לבדוק לפי הסדר |
+| Symptom | Check in this order |
 |---|---|
-| <למשל: בעיית צימוד בשרת> | <רכיב 1> ← <רכיב 2> ← <רכיב 3> |
+| <for example: coupling problem on a server> | <component 1> → <component 2> → <component 3> |
 
-## פתוח
+## Open
 
-- <סתירה בין מסמכים, רכיב בלי תיאור, קשר שהוסק ולא אושר>
+- <contradiction between documents, component with no description, inferred relation not approved>

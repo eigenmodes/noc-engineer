@@ -1,68 +1,82 @@
-# הפלאגינים של רפיקי
+# Rafiki's plugins
 
-חמישה פלאגינים שכתבנו בעצמנו, מבנה של Hermes 1:1. כל פלאגין הוא `plugin.yaml` ו-`__init__.py`, והקובץ נטען מ-`$HERMES_HOME/plugins/<name>/`.
+Five plugins we wrote ourselves, in Hermes' structure 1:1. Each plugin is a `plugin.yaml` and an `__init__.py`,
+loaded from `$HERMES_HOME/plugins/<name>/`.
 
-**העיקרון:** מכוונים ומודדים, לא כובלים. ארבעה פלאגינים לא חוסמים כלום. רק `rafiki-safety-net` חוסם, וגם הוא רק פקודות הרסניות, כי יש לזה סיבת בטיחות: פרודקשן לקריאה בלבד.
+**Principle:** guide and measure, do not cage. Four plugins block nothing. Only `rafiki-safety-net` blocks, and
+only destructive commands, because there is a safety reason: production is read-only.
 
-| פלאגין | מה הוא עושה | משנה התנהגות? | סיכון | סדר |
+| Plugin | What it does | Changes behaviour? | Risk | Order |
 |---|---|---|---|---|
-| `rafiki-quality` | סופר לכל תור: קריאות לכלים, שגיאות פרסור, רצף כשלים (לולאת ניחוש), שימוש ב-interpreter, קריאות חוזרות, זמנים. כותב ל-JSONL ול-Langfuse | לא | אפסי | 1 |
-| `rafiki-long-run` | התראה לערוץ הצוות כשקריאה לכלי או תור רצים יותר מדי זמן | לא | אפסי | 2 |
-| `rafiki-fields` | מוסיף שורה אחת בראש פלט JSON גדול: אילו שדות יש בו | כן: המודל רואה שורה נוספת | בינוני | 3, אחרי ש-1 מודד |
-| `rafiki-context` | שורת הקשר קצרה בכל תור: מאיפה המשתמש מדבר ומה השעה | כן: עוד כ-30 טוקנים בתור | נמוך | 4 |
-| `rafiki-safety-net` | שכבה שנייה מאחורי RBAC: חוסם delete, scale, drop ודומים, ואומר למודל להמליץ על הפקודה במקום להריץ | כן, רק בפקודות הרסניות | נמוך | לפי החלטה |
+| `rafiki-quality` | Counts per turn: tool calls, parse errors, runs of failures (guess loop), interpreter use, repeated calls, times. Writes to JSONL and Langfuse | No | None | 1 |
+| `rafiki-long-run` | Alerts the team channel when a tool call or a turn runs too long | No | None | 2 |
+| `rafiki-fields` | Adds one line at the top of a large JSON result: which fields it has | Yes: the model sees one more line | Medium | 3, after 1 measures |
+| `rafiki-context` | A short context line on every turn: where the user is talking from and the time | Yes: about 30 more tokens per turn | Low | 4 |
+| `rafiki-safety-net` | Second layer behind RBAC: blocks delete, scale, drop and similar, and tells the model to recommend the command instead of running it | Yes, only on destructive commands | Low | By decision |
 
-## הפעלה
+## Enabling
 
-הפלאגינים נמצאים ב-image (`COPY guides/2026-12-22/plugins/rafiki` ב-`deploy/Dockerfile`), אבל **אף אחד לא פעיל עד שמוסיפים אותו ל-`RAFIKI_PLUGINS`**:
+The plugins are in the image (`COPY guides/2026-12-22/plugins/rafiki` in `deploy/Dockerfile`), but **none is
+active until it is added to `RAFIKI_PLUGINS`**:
 
 ```yaml
 # deploy/k8s.yaml
 - {name: RAFIKI_PLUGINS, value: "rafiki-quality rafiki-long-run"}
 ```
 
-`start.sh` מעתיק את הפלאגינים שברשימה ל-`$HERMES_HOME/plugins/` ומריץ `hermes plugins enable` לכל אחד. **החזרה לאחור:** מוחקים את השם מהרשימה ומאתחלים. `start.sh` מכבה את הפלאגין ומוחק את העותק, בלי deploy של קוד.
+`start.sh` copies the listed plugins to `$HERMES_HOME/plugins/` and runs `hermes plugins enable` for each.
+**Rollback:** remove the name from the list and restart. `start.sh` disables the plugin and deletes its copy, with
+no code deploy.
 
-**סדר עבודה:** קודם ב-stage, ובפרודקשן פלאגין אחד בכל פעם. אחרי כל הפעלה בודקים ב-`agent.log` שאין שורות `not available in this Hermes version`.
+**Order of work:** stage first, then production, one plugin at a time. After each one, check `agent.log` for
+lines saying `not available in this Hermes version`.
 
-## גרסת Hermes
+## Hermes version
 
-כל ה-hooks שהפלאגינים משתמשים בהם קיימים ב-v0.22.5, כולל `transform_tool_result` (נבדק ב-`VALID_HOOKS` ב-`hermes_cli/plugins.py`). אם hook חסר בגרסה אחרת, הפלאגין רושם אזהרה ולא עושה כלום.
+Every hook these plugins use exists in v0.22.5, including `transform_tool_result` (checked in `VALID_HOOKS` in
+`hermes_cli/plugins.py`). If a hook is missing in another version, the plugin logs a warning and does nothing.
 
-איך מוסיפים פלאגין חיצוני או כותבים חדש: `../README.md`.
+How to add an external plugin or write a new one: `../README.md`.
 
-## הגדרות (משתני סביבה, כולם אופציונליים)
+## Settings (environment variables, all optional)
 
-| פלאגין | משתנה | ברירת מחדל |
+| Plugin | Variable | Default |
 |---|---|---|
-| quality | `RAFIKI_QUALITY_LANGFUSE` (0 מכבה את שליחת ה-scores) | 1, אם יש מפתחות Langfuse |
-| quality | `RAFIKI_QUALITY_MAX_MB` (גודל שבו קובץ ה-JSONL מתחלף) | 20 |
-| long-run | `RAFIKI_LONGRUN_TOOL_MIN` / `RAFIKI_LONGRUN_TURN_MIN` | 10 / 15 דקות |
-| long-run | `RAFIKI_LONGRUN_REPEAT_MIN` (0 = התראה אחת) | 10 |
-| long-run | `RAFIKI_LONGRUN_WEBHOOK`: incoming webhook של Mattermost. שמים אותו ב-Secret | ריק = רק לוג וקובץ |
-| fields | `RAFIKI_FIELDS_MIN_CHARS` / `RAFIKI_FIELDS_TOOLS` | 2000 / כל הכלים |
-| context | `RAFIKI_CONTEXT_PLATFORMS` / `RAFIKI_CONTEXT_TZ` / `RAFIKI_CONTEXT_EXTRA` | `api_server=Claude Code,mattermost=Mattermost` / Asia/Jerusalem / ריק |
-| safety-net | `RAFIKI_SAFETY_MODE` (`log` = רק לרשום מה היה נחסם) | block |
-| safety-net | `RAFIKI_SAFETY_ALLOW` (regex שלא נחסם לעולם) / `RAFIKI_SAFETY_EXTRA` (עוד תבניות, מופרדות ב-`;;`) | ריק |
+| quality | `RAFIKI_QUALITY_LANGFUSE` (0 turns off sending scores) | 1, if Langfuse keys exist |
+| quality | `RAFIKI_QUALITY_MAX_MB` (size at which the JSONL file rotates) | 20 |
+| long-run | `RAFIKI_LONGRUN_TOOL_MIN` / `RAFIKI_LONGRUN_TURN_MIN` | 10 / 15 minutes |
+| long-run | `RAFIKI_LONGRUN_REPEAT_MIN` (0 = one alert) | 10 |
+| long-run | `RAFIKI_LONGRUN_WEBHOOK`: Mattermost incoming webhook. Keep it in the Secret | empty = log and file only |
+| fields | `RAFIKI_FIELDS_MIN_CHARS` / `RAFIKI_FIELDS_TOOLS` | 2000 / all tools |
+| context | `RAFIKI_CONTEXT_PLATFORMS` / `RAFIKI_CONTEXT_TZ` / `RAFIKI_CONTEXT_EXTRA` | `api_server=Claude Code,mattermost=Mattermost` / Asia/Jerusalem / empty |
+| safety-net | `RAFIKI_SAFETY_MODE` (`log` = only record what would be blocked) | block |
+| safety-net | `RAFIKI_SAFETY_ALLOW` (regex never blocked) / `RAFIKI_SAFETY_EXTRA` (more patterns, separated by `;;`) | empty |
 
-## לאן הנתונים הולכים
+## Where the data goes
 
-| קובץ ב-`$HERMES_HOME` | מי כותב |
+| File in `$HERMES_HOME` | Written by |
 |---|---|
-| `rafiki-quality/turns.jsonl` | שורה לכל תור עם קריאות לכלים |
-| `rafiki-long-run/alerts.jsonl` | כל התראה. ערכים של token ו-password מוסתרים |
-| `rafiki-safety-net/blocked.jsonl` | כל פקודה שנחסמה, או הייתה נחסמת במצב `log` |
+| `rafiki-quality/turns.jsonl` | One line per turn with tool calls |
+| `rafiki-long-run/alerts.jsonl` | Every alert. Token and password values are masked |
+| `rafiki-safety-net/blocked.jsonl` | Every command blocked, or that would have been blocked in `log` mode |
 
-**ב-Langfuse:** `rafiki-quality` שולח scores ברמת session: `rq_tool_calls`, `rq_parse_errors`, `rq_guess_loop`, `rq_turn_seconds`. **צריך לבדוק ב-stage** שה-session id של Hermes הוא אותו session ב-trace שפלאגין Langfuse יוצר. אם לא, ה-JSONL מספיק בינתיים.
+**In Langfuse:** `rafiki-quality` sends session-level scores: `rq_tool_calls`, `rq_parse_errors`, `rq_guess_loop`,
+`rq_turn_seconds`. **Check in stage** that Hermes' session id is the same session as the trace the Langfuse plugin
+creates. If not, the JSONL is enough for now.
 
-## לפני שמפעילים כל פלאגין
+## Before enabling each plugin
 
-1. **quality:** תור אחד ב-stage ואחריו שורה ב-`turns.jsonl`. שאלה שגורמת היום ל-`KeyError` צריכה להראות `guess_loop: true`.
-2. **long-run:** מורידים זמנית את `RAFIKI_LONGRUN_TOOL_MIN` ל-0.5 ומריצים בדיקה ארוכה. ההתראה מגיעה לערוץ, והבדיקה ממשיכה לרוץ.
-3. **fields:** אותה שאלה, לפני ואחרי. ב-`turns.jsonl` צריך לראות פחות `parse_errors` ופחות `tool_calls`, ושהתשובה לא נפגעה.
-4. **context:** ב-trace רואים את השורה `[context]` בהודעת המשתמש.
-5. **safety-net:** שבוע ב-`RAFIKI_SAFETY_MODE=log`, ואחר כך עוברים על `blocked.jsonl` לחפש חסימות שגויות. רק אז עוברים ל-`block`. השכבה הראשונה עדיין חשבון שירות לקריאה בלבד.
+1. **quality:** one turn in stage, then a line in `turns.jsonl`. A question that causes a `KeyError` today should
+   show `guess_loop: true`.
+2. **long-run:** temporarily lower `RAFIKI_LONGRUN_TOOL_MIN` to 0.5 and run a long check. The alert reaches the
+   channel, and the check keeps running.
+3. **fields:** the same question, before and after. `turns.jsonl` should show fewer `parse_errors` and fewer
+   `tool_calls`, and the answer should not get worse.
+4. **context:** the trace shows the `[context]` line in the user message.
+5. **safety-net:** one week in `RAFIKI_SAFETY_MODE=log`, then go through `blocked.jsonl` for wrong blocks. Only
+   then switch to `block`. The first layer is still a read-only service account.
 
-## בדיקות
+## Tests
 
-`python3 -m pytest -q tests/test_plugins.py`: כל פלאגין נטען עם ctx מדומה, וה-hooks נקראים בדיוק כמו ש-Hermes קורא להם, עם keyword args.
+`python3 -m pytest -q tests/test_plugins.py`: each plugin loads with a fake ctx, and the hooks are called exactly
+the way Hermes calls them, with keyword args.

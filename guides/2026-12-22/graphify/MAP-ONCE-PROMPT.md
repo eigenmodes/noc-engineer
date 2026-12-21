@@ -24,9 +24,9 @@ line in step 4. Report in Hebrew.
    format of `guides/2026-12-22/graphify/system-map.template.md`:
    - Only components a NOC engineer investigates (servers, applications, clusters, data stores, the rule and
      configuration system). Leave out code internals (functions, classes).
-   - Every relation has its source: `EXTRACTED` → "מתועד" with file and line; `INFERRED` → "הוסק, לאשר".
-   - For each component, which Rafiki skill or `noc.py` command checks it. If none: "אין כלי" (that is a finding).
-   - Contradictions between documents and components with no description go to "פתוח".
+   - Every relation has its source: `EXTRACTED` → "documented" with file and line; `INFERRED` → "inferred, to approve".
+   - For each component, which Rafiki skill or `noc.py` command checks it. If none: "no tool" (that is a finding).
+   - Contradictions between documents and components with no description go to "Open".
    - At most about 200 lines. No hostnames, IPs, tokens or customer names beyond what the knowledge base already holds.
 7. **Return** `system-map.draft.md` as a file and stop. Do not put it into `skills/` and do not commit anything:
    I approve first. Tell me in 5 lines: how many components, how many relations (documented / inferred), what has

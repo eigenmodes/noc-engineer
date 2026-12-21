@@ -199,7 +199,7 @@ repo (the local repo at work, not this one). Follow that guide as written.
 `guides/2026-12-22/checks/reference-config-v0.22.5.yaml`: the target config for this structure (shared NOC team
 bot, Mattermost + API, read-only production). Every key there was checked against the v0.22.5 code and has one
 reason. Do not compare with Hermes' full example config: most of it does not apply here. Report: keys that
-differ, keys missing, keys we have that are not in the target (each: is it needed?), and every `[החלטה]` item
+differ, keys missing, keys we have that are not in the target (each: is it needed?), and every `[DECISION]` item
 still open. Also check the two items at the end of the file (bundled skills, secrets only in the Secret).
 
 **8.2 Is the project tree what Hermes expects?** Compare the tree with `HERMES-STRUCTURE.md` §1 and §4: every file

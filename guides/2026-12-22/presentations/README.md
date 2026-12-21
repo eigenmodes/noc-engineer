@@ -1,47 +1,57 @@
-# איך מעדכנים את המצגות (מנהלים ולקוחות)
+# Updating the decks (exec and customer)
 
-המצגות נמצאות ב-`guides/2026-12-19/presentations-v2/`. אותו תהליך עובד לשתיהן.
+The decks are in `guides/2026-12-19/presentations-v2/`. The same process works for both.
 
-| מצגת | התוכן שלה | הקובץ שנבנה |
+| Deck | Its content | Built file |
 |---|---|---|
-| מנהלים | `EXEC_SLIDES` ב-`source/slides.py` | `exec/rafiki-exec.html` |
-| לקוחות | `CUST_SLIDES` ב-`source/slides.py` | `customer/rafiki-customers.html` |
+| Exec | `EXEC_SLIDES` in `source/slides.py` | `exec/rafiki-exec.html` |
+| Customer | `CUST_SLIDES` in `source/slides.py` | `customer/rafiki-customers.html` |
 
-**הכלל:** לא עורכים את ה-HTML עצמו, אלא רק את `source/slides.py`, ואז בונים מחדש. אם תערוך את ה-HTML, הבנייה הבאה תדרוס את השינוי, וה-PDF וה-PPTX כבר לא יתאימו לו.
+**Rule:** never edit the HTML itself, only `source/slides.py`, then rebuild. An edit in the HTML is overwritten by
+the next build, and the PDF and PPTX would no longer match it.
 
-## הדרך הקלה: לבקש מ-Claude Code
+## The easy way: ask Claude Code
 
-בריפו יש סקיל בשם `update-rafiki-decks`, והוא יודע לעשות את כל התהליך. אומרים לו מה לשנות, למשל:
+The repo has a skill, `update-rafiki-decks`, that does the whole process. Tell it what to change, for example:
 
-> במצגת המנהלים, שקף 3: 140 שאלות ביום, 62% נסגרו בלי הצוות
+> In the exec deck, slide 3: 140 questions a day, 62% closed without the team
 
-הוא מוצא את השקף, משנה ב-`slides.py`, בונה מחדש ובודק שהטקסט לא גולש מהמסגרת. בסוף הוא אומר לך מה שונה.
+It finds the slide, changes `slides.py`, rebuilds and checks that no text overflows its box. At the end it tells
+you what changed.
 
-## לבד, ב-4 צעדים
+## By hand, in 4 steps
 
-1. **מוצאים את השקף.** פותחים את `source/slides.py` ומחפשים את הטקסט שרוצים לשנות. כל שקף הוא שורה אחת ברשימה, במבנה `("מזהה", "הערות דובר", """תוכן""")`.
-2. **משנים את הטקסט.** בלי לגעת בתגיות:
-   - **`class="t"`:** טקסט שאפשר לערוך גם ב-PowerPoint. גם טקסט חדש מקבל `t`.
-   - **`class="fill t"`:** שדה צהוב שעוד לא מולא. כשממלאים אותו, מוסיפים `done`: `class="fill t done"`. השדה נשאר באותו גודל ובאותו מקום, רק בלי הצהוב. לא מוחקים את `fill`, אחרת מספר גדול מתכווץ ושדה בפינה זז.
-   - **הערות הדובר:** המחרוזת השנייה בשורה.
-3. **בונים:**
+1. **Find the slide.** Open `source/slides.py` and search for the text to change. Each slide is one entry in the
+   list: `("id", "speaker notes", """content""")`.
+2. **Change the text,** without touching the markup:
+   - **`class="t"`:** text that is also editable in PowerPoint. New text gets `t` too.
+   - **`class="fill t"`:** a yellow field not filled yet. When you fill it, add `done`: `class="fill t done"`. The
+     field keeps its size and place, only without the yellow. Do not remove `fill`, or a big number shrinks and a
+     corner field moves.
+   - **Speaker notes:** the second string in the entry.
+3. **Build:**
    ```bash
    cd guides/2026-12-19/presentations-v2/source
-   python3 build.py exec --html-only        # מנהלים, רק HTML
-   python3 build.py customer --html-only    # לקוחות, רק HTML
-   python3 build.py                         # שתיהן, HTML + PDF + PPTX
+   python3 build.py exec --html-only        # exec, HTML only
+   python3 build.py customer --html-only    # customer, HTML only
+   python3 build.py                         # both, HTML + PDF + PPTX
    ```
-   - **`--html-only`:** צריך רק Python, בלי Chromium, אז זה עובד גם ברשת הסגורה. ה-PDF וה-PPTX נשארים כמו שהיו.
-   - **בנייה מלאה:** צריך Playwright עם Chromium, `python-pptx` ו-Pillow.
-4. **בודקים:** פותחים את ה-HTML ועוברים על השקפים ששונו, עם החצים ו-F למסך מלא. אחר כך מוחקים מטבלת "מה להשלים" ב-`README.md` של המצגות כל שדה שמילאת.
+   - **`--html-only`:** needs only Python, no Chromium, so it works on the closed network too. PDF and PPTX stay
+     as they were.
+   - **Full build:** needs Playwright with Chromium, `python-pptx` and Pillow.
+4. **Check:** open the HTML and go through the changed slides (arrow keys, F for full screen). Then remove every
+   field you filled from the "what to fill" table in the decks' `README.md`.
 
-## שלושה דברים חשובים
+## Three important things
 
-- **הריפו ציבורי.** מספרים אמיתיים מ-Langfuse, צילומי מסך, שמות לקוחות ומספרי קריאות לא נכנסים אליו. ממלאים אותם בעותק שבריפו של העבודה.
-- **`--html-only` לא מעדכן את ה-PDF וה-PPTX.** אם מציגים מהם, צריך בנייה מלאה.
-- **כותרות הענק הצרות,** כמו "רפיקי" ו-"02:00", הן חלק מתמונת הרקע ב-PowerPoint. משנים אותן רק ב-`slides.py` עם בנייה מלאה.
+- **This repo is public.** Real numbers from Langfuse, screenshots, customer names and ticket keys do not go into
+  it. Fill them in the copy in the work repo.
+- **`--html-only` does not update the PDF and PPTX.** If you present from them, do a full build.
+- **The huge condensed titles,** such as "רפיקי" and "02:00", are part of the background image in PowerPoint.
+  Change them only in `slides.py`, with a full build.
 
-## מה יש בתיקייה הזו
+## What is in this folder
 
-- `README.md`: המדריך הזה.
-- הסקיל נמצא ב-`../skills/update-rafiki-decks/SKILL.md`. יש עותק זהה ב-`.claude/skills/`, כדי ש-Claude Code יטען אותו אוטומטית.
+- `README.md`: this guide.
+- The skill is in `../skills/update-rafiki-decks/SKILL.md`. An identical copy is in `.claude/skills/`, so that
+  Claude Code loads it by itself.

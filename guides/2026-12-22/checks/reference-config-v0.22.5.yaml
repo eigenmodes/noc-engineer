@@ -1,112 +1,112 @@
-# קונפיג יעד לרפיקי (Hermes v0.22.5): בוט צוות NOC משותף, Mattermost + API, פרודקשן לקריאה בלבד.
-# בדיקה 8 משווה את config.yaml של הפרויקט לקובץ הזה. כל הבדל = שאלה לבעלים, לא שינוי.
-# כל מפתח כאן נבדק שקיים בקוד של v0.22.5 (hermes_cli/config_defaults.py, או נקרא ב-gateway/agent).
-# <...> = ערך של הסביבה שלך. [החלטה] = ערך שהבעלים צריך לאשר.
-# לא העתק של cli-config.yaml.example: רק מה שחשוב למבנה הזה, עם סיבה אחת לכל שורה.
+# Target config for Rafiki (Hermes v0.22.5): shared NOC team bot, Mattermost + API, read-only production.
+# Check 8 compares the project's config.yaml with this file. Every difference = a question to the owner, not a change.
+# Every key here was checked to exist in the v0.22.5 code (hermes_cli/config_defaults.py, or read in gateway/agent).
+# <...> = a value of your environment. [DECISION] = a value the owner must approve.
+# Not a copy of cli-config.yaml.example: only what matters for this structure, with one reason per line.
 
-# ---------------------------------------------------------------- מודל
+# ---------------------------------------------------------------- model
 model:
   provider: custom
-  default: <model id>                      # בדיוק כמו ב-GET /v1/models של ה-endpoint
+  default: <model id>                      # exactly as in GET /v1/models of the endpoint
   base_url: "<https://endpoint/v1>"
-fallback_providers:                        # מודל שני ל-429/5xx, כדי שהבוט לא ייפול כשהמודל הראשי עמוס
+fallback_providers:                        # a second model for 429/5xx, so the bot does not fail when the main one is busy
   - provider: custom
     model: <second model id>
     base_url: "<https://second-endpoint/v1>"
-    key_env: <SECOND_API_KEY>              # שם משתנה סביבה, אף פעם לא המפתח עצמו
-timezone: Asia/Jerusalem                   # שעות בדוחות ובקרון לפי שעון ישראל
+    key_env: <SECOND_API_KEY>              # name of an env variable, never the key itself
+timezone: Asia/Jerusalem                   # times in reports and cron in Israel time
 model_catalog:
-  enabled: false                           # רשת סגורה: לא לפנות לקטלוג מודלים באינטרנט
+  enabled: false                           # closed network: do not call the model catalog on the internet
 updates:
-  check: false                             # רשת סגורה: שדרוג רק דרך אימג' נעול
+  check: false                             # closed network: upgrades only through a pinned image
 
-# ---------------------------------------------------------------- Mattermost ושיחות
-group_sessions_per_user: false             # שיחה אחת משותפת לכל ערוץ: כולם רואים את אותו הקשר
+# ---------------------------------------------------------------- Mattermost and conversations
+group_sessions_per_user: false             # one shared conversation per channel: everyone sees the same context
 mattermost:
-  require_mention: true                    # עונה רק כשמתייגים אותו
-  allow_admin_from: ["<admin user id>"]    # [החלטה] רק הם מאשרים ומריצים /skills /memory בפרטי
-  group_allow_admin_from: ["<admin user id>"]  # [החלטה] אותו דבר בערוצים
+  require_mention: true                    # answers only when tagged
+  allow_admin_from: ["<admin user id>"]    # [DECISION] only they approve and run /skills /memory in DMs
+  group_allow_admin_from: ["<admin user id>"]  # [DECISION] the same in channels
   user_allowed_commands: [new, stop, retry]
   group_user_allowed_commands: [new, stop, retry]
 gateway:
-  allow_all_users: false                   # רק משתמשים ב-MATTERMOST_ALLOWED_USERS
+  allow_all_users: false                   # only users in MATTERMOST_ALLOWED_USERS
 
-# ---------------------------------------------------------------- תצוגה
+# ---------------------------------------------------------------- display
 streaming:
-  enabled: true                            # הטקסט מופיע תוך כדי כתיבה
+  enabled: true                            # text appears as it is written
 display:
-  busy_input_mode: queue                   # הודעה שנייה נכנסת לתור ולא קוטעת תשובה שרצה
+  busy_input_mode: queue                   # a second message waits in a queue instead of cutting off a running answer
   memory_notifications: "off"
   platforms:
     mattermost:
-      tool_preview_length: 0               # בלי נתיבי סקריפטים בערוץ
-      live_status: verb                    # שורת סטטוס קצרה במקום בועות כלים
+      tool_preview_length: 0               # no script paths in the channel
+      live_status: verb                    # a short status line instead of tool bubbles
 
-# ---------------------------------------------------------------- גבולות ריצה
+# ---------------------------------------------------------------- run limits
 agent:
-  max_turns: <~3x הצעדים של התור הארוך שהצליח>          # מ-Langfuse, 30 יום. נמוך מדי חותך עבודה אמיתית
-  run_budget_seconds: <~3x משך התור הארוך שהצליח>       # מ-Langfuse. בלי זה אין תקרת זמן
-  budget_warning_ratio: 0.8                # הודעת "סכם עכשיו" אחת לפני שנגמר
+  max_turns: <~3x the steps of the longest successful turn>      # from Langfuse, 30 days. Too low cuts real work
+  run_budget_seconds: <~3x the duration of the longest successful turn>  # from Langfuse. Without it there is no time cap
+  budget_warning_ratio: 0.8                # one "wrap up now" notice before the limit
   clarify_timeout: 120
   disabled_toolsets: [code_execution, web, browser, cronjob, delegation, image_gen, tts, computer_use, kanban, connections]
-                                           # רק מה שאין לו שימוש ב-NOC. file ו-terminal נשארים: הסקילים צריכים אותם
+                                           # only what the NOC has no use for. file and terminal stay: the skills need them
 tool_loop_guardrails:
-  non_interactive_hard_stop_enabled: true  # עוצר לולאת כשלים בערוץ ובקרון
+  non_interactive_hard_stop_enabled: true  # stops a failure loop in channels and cron
   hard_stop_enabled: true
 
-# ---------------------------------------------------------------- בטיחות: פרודקשן לקריאה בלבד
+# ---------------------------------------------------------------- safety: read-only production
 approvals:
-  mode: "off"                              # [החלטה] בלי חלונות אישור למשתמשים. deny ו-hardline נאכפים בכל מקרה
-  cron_mode: deny                          # בקרון אין מי שיאשר: פקודה מסוכנת נחסמת
+  mode: "off"                              # [DECISION] no approval prompts to users. deny and hardline are enforced anyway
+  cron_mode: deny                          # cron has no approver: a dangerous command is blocked
   single_query_mode: deny
   unattended_mode: deny
-  deny:                                    # נחסם תמיד: כל פקודה שמשנה (kubectl/oc/helm/argocd/psql/ssh, curl שכותב)
-    - 'kubectl delete*'                    # דוגמה. הרשימה המלאה נשארת ב-config.yaml של הפרויקט
+  deny:                                    # always blocked: every command that changes something (kubectl/oc/helm/argocd/psql/ssh, curl that writes)
+    - 'kubectl delete*'                    # example. The full list stays in the project's config.yaml
     - 'oc delete*'
-command_allowlist: []                      # לא ריק = מישהו הריץ /approve always
+command_allowlist: []                      # not empty = someone ran /approve always
 security:
-  redact_secrets: true                     # מסתיר מחרוזות שנראות כמו מפתחות בפלט
-  protected_instruction_files: true        # כתיבה ל-SOUL.md דורשת אישור
+  redact_secrets: true                     # masks key-like strings in output
+  protected_instruction_files: true        # writing to SOUL.md needs approval
   allow_private_urls: false
-  allow_lazy_installs: false               # לא מתקין חבילות תוך כדי ריצה
+  allow_lazy_installs: false               # no package installs while running
 
-# ---------------------------------------------------------------- למידה: זיכרון וסקילים
+# ---------------------------------------------------------------- learning: memory and skills
 memory:
-  memory_enabled: true                     # [החלטה] הסוכן רושם הערות ב-MEMORY.md
-  user_profile_enabled: false              # [החלטה] בלי USER.md: בוט משותף, קובץ אחד לכל המשתמשים
-  write_approval: true                     # [החלטה] כל כתיבה לזיכרון מחכה ל-/memory approve
+  memory_enabled: true                     # [DECISION] the agent keeps notes in MEMORY.md
+  user_profile_enabled: false              # [DECISION] no USER.md: shared bot, one file for all users
+  write_approval: true                     # [DECISION] every memory write waits for /memory approve
 auxiliary:
   background_review:
-    enabled: false                         # [החלטה] בלי תהליך רקע שכותב זיכרון וסקילים אחרי כל תור
+    enabled: false                         # [DECISION] no background process that writes memory and skills after each turn
 skills:
-  ledger: true                             # hash לפני ואחרי לכל שינוי סקיל
-  write_approval: false                    # true יצר טיוטות ב-pending ושבר את הצ'אט. הסקילים ממילא מגיעים מגיט בכל דיפלוי
-  guard_agent_created: true                # סריקת אבטחה לסקיל שהסוכן כותב
+  ledger: true                             # hash before and after every skill change
+  write_approval: false                    # true staged drafts in pending/ and broke chat. Skills come from git on every deploy anyway
+  guard_agent_created: true                # security scan of skills the agent writes
 curator:
-  enabled: false                           # בלי ארכוב ומיזוג סקילים ברקע: המקור הוא גיט
+  enabled: false                           # no background archiving or merging of skills: git is the source
 
-# ---------------------------------------------------------------- קרון
+# ---------------------------------------------------------------- cron
 cron:
-  mirror_delivery: true                    # הודעת קרון נכנסת לשיחת הערוץ
-  max_parallel_jobs: 1                     # קרון לא מתחרה באנשים על המודל
+  mirror_delivery: true                    # a cron message joins the channel conversation
+  max_parallel_jobs: 1                     # cron does not compete with people for the model
   script_timeout_seconds: 600
 
-# ---------------------------------------------------------------- שיחות ישנות וניטור
+# ---------------------------------------------------------------- old sessions and monitoring
 sessions:
-  auto_prune: true                         # state.db לא גדל בלי סוף. גיבוי לפני ההרצה הראשונה
-  retention_days: 90                       # [החלטה] כמה זמן קישורים מתגובות Jira צריכים לעבוד
+  auto_prune: true                         # state.db does not grow without end. Back up before the first run
+  retention_days: 90                       # [DECISION] how long links from Jira comments must keep working
 monitoring:
   gateway_health_export:
-    enabled: true                          # מטריקות up/heartbeat להתראות
+    enabled: true                          # up/heartbeat metrics for alerts
   export:
     otlp:
       enabled: true
       endpoint: "<http://otel-collector:4318/v1/traces>"
       headers_env: {}
 
-# ---------------------------------------------------------------- לא בקונפיג, אבל חלק מהיעד
-# 1. סקילים מובנים של Hermes (עשרות: apple, media, social-media...) נכנסים לרשימת הסקילים ומתחרים בשלנו.
-#    `hermes skills opt-out` כותב את הסימן $HERMES_HOME/.no-bundled-skills (על ה-PVC), ואז Hermes זורע רק
-#    את hermes-agent. [החלטה] נבדק בקוד: tools/skills_sync.py, ESSENTIAL_SKILLS.
-# 2. סודות ומשתני סביבה רק ב-Secret: OPENAI_API_KEY, MATTERMOST_URL, MATTERMOST_TOKEN,
-#    MATTERMOST_ALLOWED_USERS, MATTERMOST_HOME_CHANNEL. אף אחד מהם לא ב-config.yaml.
+# ---------------------------------------------------------------- not in config, but part of the target
+# 1. Hermes' bundled skills (dozens: apple, media, social-media...) enter the skill list and compete with ours.
+#    `hermes skills opt-out` writes the marker $HERMES_HOME/.no-bundled-skills (on the PVC); then Hermes seeds only
+#    hermes-agent. [DECISION] Checked in code: tools/skills_sync.py, ESSENTIAL_SKILLS.
+# 2. Secrets and env variables only in the Secret: OPENAI_API_KEY, MATTERMOST_URL, MATTERMOST_TOKEN,
+#    MATTERMOST_ALLOWED_USERS, MATTERMOST_HOME_CHANNEL. None of them in config.yaml.

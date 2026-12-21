@@ -1,38 +1,53 @@
-# מפת מערכת לרפיקי עם graphify (22/12)
+# A system map for Rafiki with graphify (22/12)
 
-**הרעיון:** graphify ממפה פעם אחת את הנולג'בייס לגרף, אתה מאשר את המפה, והיא נכנסת לרפיקי כמסמך ידע. graphify עצמו לא נכנס להרמס ולא לפרויקט.
+**The idea:** graphify maps the knowledge base into a graph once, the owner approves the map, and it goes into
+Rafiki as a knowledge document. graphify itself goes neither into Hermes nor into the project.
 
-| בתיקייה | מה זה |
+| In this folder | What it is |
 |---|---|
-| `repo/` | הריפו המלא של graphify (Graphify-Labs/graphify, commit `2229fd5`, 20/12/2026). רישיון Apache-2.0 ו-MIT, ראו `repo/LICENSE*`, `repo/NOTICE` |
-| `MAP-ONCE-PROMPT.md` | הנחיה אחת להדביק ב-Claude Code בריפו של העבודה. היא ממפה ומחזירה קובץ אחד |
-| `system-map.template.md` | התבנית של הקובץ שחוזר |
+| `repo/` | The full graphify repo (Graphify-Labs/graphify, commit `2229fd5`, 2026-12-20). Apache-2.0 and MIT, see `repo/LICENSE*`, `repo/NOTICE` |
+| `MAP-ONCE-PROMPT.md` | One prompt to paste into Claude Code in the work repo. It maps and returns one file |
+| `system-map.template.md` | The format of the file that comes back |
 
-## 4 שלבים
+## 4 steps
 
-1. **מיפוי, פעם אחת, אצלך.** ב-Claude Code, בריפו של העבודה, מדביקים את `MAP-ONCE-PROMPT.md`. בסוף מקבלים `system-map.draft.md`.
-2. **אישור.** עוברים על הטיוטה. כל קשר מסומן במקור שלו: **מתועד** (כתוב במסמך, עם קובץ ושורה) או **הוסק** (graphify ניחש). קשר שהוסק נכנס רק אחרי שאישרת אותו. רפיקי מתייחס לכל מה שכתוב לו כעובדה.
-3. **הכנסה לרפיקי.** הקובץ המאושר נכנס ל-`skills/noc-environment/references/system-map.md`. ב-`SKILL.md` של `noc-environment` מוסיפים שורה אחת: "מפת הרכיבים והקשרים: `references/system-map.md`, לקרוא כשצריך לדעת מה מזין מה". זה הפורמט שהרמס מצפה לו לידע: סקיל קצר, והפרטים נטענים רק כשצריך. לא פותחים סקיל חדש.
-4. **מדידה ב-stage.** מריצים את אותן שאלות לפני ההוספה ואחריה, ומשווים:
+1. **Map, once, on the owner's machine.** In Claude Code, in the work repo, paste `MAP-ONCE-PROMPT.md`. It returns
+   `system-map.draft.md`.
+2. **Approve.** Go through the draft. Every relation is marked with its source: **documented** (written in a
+   document, with file and line) or **inferred** (graphify guessed). An inferred relation goes in only after the
+   owner approves it. Rafiki treats everything it is given as fact.
+3. **Into Rafiki.** The approved file goes to `skills/noc-environment/references/system-map.md`. In
+   `noc-environment`'s `SKILL.md`, add one line: "Map of components and relations: `references/system-map.md`; read
+   it when you need to know what feeds what." This is the format Hermes expects for knowledge: a short skill, with
+   the details loaded only when needed. No new skill.
+4. **Measure in stage.** Run the same questions before and after, and compare:
    ```bash
-   python3 guides/2026-12-22/checks/lf_traces.py export --since <לפני> --until <לפני+שעה> --out before.jsonl
-   python3 guides/2026-12-22/checks/lf_traces.py export --since <אחרי> --until <אחרי+שעה> --out after.jsonl
+   python3 guides/2026-12-22/checks/lf_traces.py export --since <before> --until <before+1h> --out before.jsonl
+   python3 guides/2026-12-22/checks/lf_traces.py export --since <after> --until <after+1h> --out after.jsonl
    python3 guides/2026-12-22/checks/lf_traces.py report before.jsonl --out before.md
    python3 guides/2026-12-22/checks/lf_traces.py report after.jsonl --out after.md
    ```
-   **טוב זה:** פחות צעדים לשאלה, פחות לופים, ואותו דיוק או יותר. אם אין שיפור, לא מכניסים.
+   **Good means:** fewer steps per question, fewer loops, and the same accuracy or better. If there is no
+   improvement, it does not go in.
 
-## חשוב
+## Important
 
-- **התוכן נשלח למודל.** graphify מנתח קוד מקומית בלי מודל, אבל מסמכים, PDF ותמונות עוברים למודל:
-  - **ב-Claude Code:** המודל של הסשן. ודא שמותר לשלוח אליו את הנולג'בייס.
-  - **בלי Claude Code (`graphify extract`):** הספק נבחר אוטומטית לפי המפתח שמוגדר. **`MOONSHOT_API_KEY` (Kimi) הולך לשרתים של Moonshot בסין**, אז רק endpoint פנימי (`--backend` מפורש) או Ollama מקומי.
-  - **בספק:** `GRAPHIFY_BACKEND=none` ממפה רק קוד, בלי מודל בכלל.
-- **`graphify-out/` לא נכנס לגיט,** לא כאן ולא בעבודה. ההנחיה מוסיפה אותו ל-`.gitignore`.
-- **דרישות:** Python 3.11.5 ומעלה. ברשת סגורה מתקינים מהעותק שבתיקייה: `pip install guides/2026-12-22/graphify/repo`. התלויות מגיעות מה-mirror הפנימי של pip.
-- **מה לא עושים:**
-  - לא מתקינים את graphify כסקיל ברפיקי.
-  - לא נותנים לו את `graph.json`.
-  - לא מחליפים את המונחים והמסלול המאושרים (בדיקה 4).
-- **הגרף רק טוב כמו המסמכים.** אם בנולג'בייס אין תיאור של הסביבה (שרתים, אפליקציות, מסלול), יוצאת מפה של הקוד של רפיקי בלבד, וזה כמעט לא עוזר לו. ההנחיה בודקת את זה בהתחלה ועוצרת אם צריך.
-- **עדכון:** כשהנולג'בייס משתנה, מריצים שוב (`--update` מנתח רק קבצים ששונו) ומאשרים את ההבדלים.
+- **Content is sent to a model.** graphify parses code locally with no model, but documents, PDFs and images go to
+  a model:
+  - **In Claude Code:** the session's model. Make sure the knowledge base may be sent to it.
+  - **Without Claude Code (`graphify extract`):** the provider is picked automatically from whichever key is set.
+    **`MOONSHOT_API_KEY` (Kimi) goes to Moonshot servers in China**, so only an internal endpoint (explicit
+    `--backend`) or a local Ollama.
+  - **When in doubt:** `GRAPHIFY_BACKEND=none` maps code only, with no model at all.
+- **`graphify-out/` never goes into git,** not here and not at work. The prompt adds it to `.gitignore`.
+- **Requirements:** Python 3.11.5 or newer. On a closed network, install from the copy in this folder:
+  `pip install guides/2026-12-22/graphify/repo`. Dependencies come from the internal pip mirror.
+- **What not to do:**
+  - Do not install graphify as a skill in Rafiki.
+  - Do not give Rafiki `graph.json`.
+  - Do not replace the approved terms and path (check 4).
+- **The graph is only as good as the documents.** If the knowledge base does not describe the environment
+  (servers, applications, path), the result is a map of Rafiki's own code only, which hardly helps it. The prompt
+  checks this first and stops if needed.
+- **Updates:** when the knowledge base changes, run again (`--update` parses only changed files) and approve the
+  differences.
