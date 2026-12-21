@@ -2,7 +2,8 @@
 """Pull Rafiki traces from Langfuse for a time window and turn them into a report. Read-only. Stdlib + PyYAML.
 
   export LANGFUSE_URL=https://langfuse.internal LANGFUSE_PUBLIC_KEY=pk-lf-... LANGFUSE_SECRET_KEY=sk-lf-...
-  python3 lf_traces.py export --since 2026-12-20T00:00 --until 2026-12-21T00:00 --out traces.jsonl [--max 2000]
+  python3 lf_traces.py export --out traces.jsonl                 # default: today, 00:00 Israel time until now
+  python3 lf_traces.py export --since 2026-12-21T08:00+02:00 [--until ...] --out traces.jsonl [--max 2000]
   python3 lf_traces.py report traces.jsonl --out report.md [--terms ../../2026-12-18/quality/path.yaml] [--loop 6]
                              [--report-mark "<Meteor report title>"]
 
@@ -11,8 +12,11 @@ export: one JSON line per trace with the user question, the final answer, every 
           kind      automated (cron / Jira / alert) | investigation (has a location or a time) | general (neither)
           asked     the turn ran no tool and the answer asks the user something
           broad     a general question that ran >= --loop tool calls (the "runs wide" pattern)
-report: Markdown in Hebrew: volume, errors by fingerprint, latency, general questions, terms -> tools, slowest traces.
-        Numbers only; the conclusions are written by a human or an LLM following README.md.
+          loop      >= --loop tool calls, or the same call 3+ times; with a reason and a fix direction
+        LLM/provider errors (LiteLLM, Kimi, overload, rate limit: --ignore-llm) are not counted as errors.
+report: Markdown in Hebrew: what happened to each general question, errors (without LLM errors), who looped most and
+        why with a fix direction, latency, terms -> tools, Meteor report trigger (--report-mark).
+        A first pass: read the traces before concluding (README.md).
 
 Times are UTC unless they carry an offset. Langfuse fields differ a little between versions: every field is read
 best-effort and missing ones stay empty instead of failing.
@@ -42,6 +46,7 @@ TIME = re.compile(r"\b\d{1,2}:\d{2}\b|מאז|אתמול|היום|הבוקר|הל
                   r"\b(?:since|today|yesterday|last\s+\d+)\b", re.I)
 AUTOMATED = re.compile(r"cron|jira|alert|grafana|\[SYSTEM|scheduled", re.I)
 SCRIPT = re.compile(r"([\w.-]+\.(?:py|sh))")
+LLM_IGNORE_DEFAULT = r"litellm|kimi|APIError|RateLimitError|ServiceUnavailable|overloaded|APIConnectionError"
 # General questions about the whole system: their first output should be the Meteor report (checks/README.md C2).
 SYSTEM_Q = re.compile(r"מצב המערך|מה מצב|יש בעיות|הכו?ל תקין|מה קורה היום|תמונת מצב|סטטוס (?:המערך|כללי)|"
                       r"\bsystem status\b|\bany (?:problems|issues)\b", re.I)
@@ -137,7 +142,21 @@ def classify(question: str, trace: dict) -> str:
     return "general"
 
 
-def summarize(trace: dict, observations: list[dict], loop: int) -> dict:
+def loop_reason(r: dict) -> tuple[str, str]:
+    """Why a trace looped, and where the fix usually is. A first guess from counts; confirm in the trace."""
+    if r["parse_errors"] >= 2:
+        return ("ניחוש מפתחות בפלט של כלי", "לתעד את הפלט ב-SKILL.md ולהוסיף לסקריפט דגל שמחזיר את מה שצריך")
+    if r["max_repeat"] >= 3:
+        return ("אותה קריאה חוזרת", "לבדוק מה חסר בפלט של הכלי, והנחיה לעצור ולדווח אחרי ניסיון שני")
+    if r["tool_errors"] >= 2:
+        return ("ניסיונות חוזרים אחרי שגיאת כלי", "לתקן את הכלי או השאילתה, והנחיה לדווח על שגיאה במקום לנסות שוב")
+    if r["kind"] == "general":
+        return ("שאלה כללית בלי פרטים, סריקה רחבה", "הנחיה לשאול את המשתמש מה, איפה ומתי לפני שרצים")
+    return ("חקירה ארוכה", "לבדוק שהסקיל מכוון לשכבה הנכונה במסלול ולא בודק הכול")
+
+
+def summarize(trace: dict, observations: list[dict], loop: int, ignore_llm: str = LLM_IGNORE_DEFAULT) -> dict:
+    llm_re = re.compile(ignore_llm, re.I) if ignore_llm else None
     observations = sorted(observations, key=lambda o: o.get("startTime") or "")
     question = text_of(trace.get("input"))[:2000]
     answer = text_of(trace.get("output"))[:4000]
@@ -145,8 +164,12 @@ def summarize(trace: dict, observations: list[dict], loop: int) -> dict:
     for o in observations:
         if is_tool(o):
             out = dump(o.get("output"))
+            if llm_re and llm_re.search(out[:4000]) and (PARSE_ERR.search(out) or "error" in out[:4000].lower()):
+                tools.append({"name": o.get("name"), "command": command_of(o), "llm_error": True,
+                              "parse_error": False, "blocked": False, "error_code": "", "level_error": False})
+                continue
             code = TOOL_ERR_CODE.search(out)
-            tools.append({
+            tools.append({"llm_error": False,
                 "name": o.get("name"), "command": command_of(o),
                 "parse_error": bool(PARSE_ERR.search(out[-20000:])),
                 "blocked": bool(BLOCKED.search(out[:2000])),
@@ -169,7 +192,7 @@ def summarize(trace: dict, observations: list[dict], loop: int) -> dict:
             latency = (t1 - t0).total_seconds()
         except (KeyError, ValueError, TypeError):
             latency = None
-    return {
+    out = {
         "id": trace.get("id"), "timestamp": trace.get("timestamp"), "name": trace.get("name"),
         "user": trace.get("userId"), "session": trace.get("sessionId"),
         "platform": (trace.get("metadata") or {}).get("platform") if isinstance(trace.get("metadata"), dict) else None,
@@ -177,26 +200,42 @@ def summarize(trace: dict, observations: list[dict], loop: int) -> dict:
         "tool_calls": len(tools), "tools": tools,
         "parse_errors": sum(t["parse_error"] for t in tools), "blocked": sum(t["blocked"] for t in tools),
         "tool_errors": sum(bool(t["error_code"]) or t["level_error"] for t in tools),
-        "model_errors": sum(g["level_error"] or bool(MODEL_ERR.search(g["status"])) for g in gens),
         "tokens": sum(int(g["tokens"] or 0) for g in gens), "cost": trace.get("totalCost"),
         "latency_s": round(latency, 1) if isinstance(latency, (int, float)) else None,
         "asked": asked, "broad": kind == "general" and len(tools) >= loop,
+        "llm_errors": sum(t["llm_error"] for t in tools) + sum(g["level_error"] or bool(MODEL_ERR.search(g["status"])) for g in gens),
+        "max_repeat": max(collections.Counter(f"{t['name']}|{t['command']}" for t in tools).values(), default=0),
         "url": trace.get("htmlPath"),
     }
+    real = [t for t in tools if not t["llm_error"]]
+    out["tool_calls"] = len(real)
+    out["loop"] = len(real) >= loop or out["max_repeat"] >= 3
+    out["broad"] = kind == "general" and len(real) >= loop
+    out["loop_reason"], out["loop_fix"] = loop_reason(out) if out["loop"] else ("", "")
+    return out
 
 
 # ---------- commands ----------
 def cmd_export(a) -> int:
     lf = Langfuse()
     n = 0
+    since = a.since or today_start(a.tz)
+    until = a.until or dt.datetime.now(dt.timezone.utc).isoformat()
+    print(f"window: {iso(since)} .. {iso(until)} (UTC)")
     with open(a.out, "w", encoding="utf-8") as fh:
-        for tr in lf.pages("/api/public/traces", {"fromTimestamp": iso(a.since), "toTimestamp": iso(a.until),
+        for tr in lf.pages("/api/public/traces", {"fromTimestamp": iso(since), "toTimestamp": iso(until),
                                                    "orderBy": "timestamp.asc"}, a.max):
             obs = list(lf.pages("/api/public/observations", {"traceId": tr["id"]}, 500))
-            fh.write(json.dumps(summarize(tr, obs, a.loop), ensure_ascii=False) + "\n")
+            fh.write(json.dumps(summarize(tr, obs, a.loop, a.ignore_llm), ensure_ascii=False) + "\n")
             n += 1
     print(f"exported {n} traces to {a.out}")
     return 0
+
+
+def today_start(tz: str) -> str:
+    from zoneinfo import ZoneInfo
+    now = dt.datetime.now(ZoneInfo(tz))
+    return now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
 
 
 def pct(values: list, p: float):
@@ -254,11 +293,7 @@ def cmd_report(a) -> int:
                     key = (cls, tool_label(t), t["error_code"] or "-")
                     fp[key] += 1
                     sample.setdefault(key, r["id"])
-        if r["model_errors"]:
-            key = ("H5 model", "-", "-")
-            fp[key] += r["model_errors"]
-            sample.setdefault(key, r["id"])
-    L += ["## שגיאות לפי סוג", ""]
+    L += ["## שגיאות לפי סוג (בלי שגיאות LLM)", ""]
     if fp:
         L += ["| סוג | כלי | קוד | כמה | טרייס לדוגמה |", "|---|---|---|---|---|"]
         L += [f"| {c} | `{t}` | {code} | {n} | `{sample[(c, t, code)]}` |" for (c, t, code), n in fp.most_common(25)]
@@ -266,7 +301,28 @@ def cmd_report(a) -> int:
         L += ["אין שגיאות בחלון."]
     L += ["", f"טרייסים עם שגיאת פרסור: {sum(1 for r in rows if r['parse_errors'])}. "
               f"עם פקודה חסומה: {sum(1 for r in rows if r['blocked'])}. "
-              f"עם שגיאת מודל: {sum(1 for r in rows if r['model_errors'])}.", ""]
+              f"שגיאות LLM שלא נספרו (LiteLLM, Kimi וכו'): {sum(r.get('llm_errors', 0) for r in rows)}.", ""]
+
+    # loops: who and why
+    loops = [r for r in rows if r.get("loop")]
+    L += ["## לופים: מי ולמה", ""]
+    if loops:
+        by_user = collections.defaultdict(list)
+        for r in loops:
+            by_user[r.get("user") or r.get("name") or "?"].append(r)
+        L += ["| משתמש | טרייסים עם לופ | קריאות לכלים (סה\"כ) | הסיבה הנפוצה |", "|---|---|---|---|"]
+        for u, rs in sorted(by_user.items(), key=lambda kv: (-len(kv[1]), -sum(r["tool_calls"] for r in kv[1]))):
+            top = collections.Counter(r["loop_reason"] for r in rs).most_common(1)[0][0]
+            L.append(f"| {u} | {len(rs)} | {sum(r['tool_calls'] for r in rs)} | {top} |")
+        L += ["", "| משתמש | סוג | קריאות | חזרה הכי גדולה | סיבה | כיוון לתיקון | שאלה | טרייס |",
+              "|---|---|---|---|---|---|---|---|"]
+        for r in sorted(loops, key=lambda r: r["tool_calls"], reverse=True)[:25]:
+            L.append(f"| {r.get('user') or '?'} | {r['kind']} | {r['tool_calls']} | {r['max_repeat']} | {r['loop_reason']} | "
+                     f"{r['loop_fix']} | {short(r['question'], 60)} | `{r['id']}` |")
+        L += ["", "הסיבה היא ניחוש ראשוני מתוך הספירות. לפתוח את הטרייס ולאשר לפני שממליצים."]
+    else:
+        L += ["אין לופים בחלון."]
+    L.append("")
 
     # performance
     lat = [r["latency_s"] for r in rows]
@@ -293,9 +349,12 @@ def cmd_report(a) -> int:
               f"- נענו בלי כלים: {sum(1 for r in gen if r['tool_calls'] == 0)}",
               f"- שאלו את המשתמש שאלה לפני שרצו: {sum(1 for r in gen if r['asked'])}",
               f"- **רצו רחב ({a.loop}+ קריאות לכלים): {sum(1 for r in gen if r['broad'])}**", "",
-              "| קריאות | שניות | שאלה | טרייס |", "|---|---|---|---|"]
-        for r in sorted((r for r in gen if r["broad"]), key=lambda r: r["tool_calls"], reverse=True)[:20]:
-            L.append(f"| {r['tool_calls']} | {r['latency_s']} | {short(r['question'])} | `{r['id']}` |")
+              "**מה קרה בכל שאלה כללית** (לבדוק מול ההנחיות: האם רפיקי דייק וביקש מידע מהמשתמש)", "",
+              "| מה קרה | קריאות | שניות | שאלה | טרייס |", "|---|---|---|---|---|"]
+        for r in sorted(gen, key=lambda r: r["tool_calls"], reverse=True)[:60]:
+            what = "שאל את המשתמש" if r["asked"] else ("ענה בלי כלים" if r["tool_calls"] == 0
+                                                     else f"רץ {r['tool_calls']} קריאות")
+            L.append(f"| {what} | {r['tool_calls']} | {r['latency_s']} | {short(r['question'])} | `{r['id']}` |")
     else:
         L += ["אין שאלות כלליות בחלון."]
 
@@ -338,8 +397,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("export")
-    e.add_argument("--since", required=True)
-    e.add_argument("--until", default=dt.datetime.now(dt.timezone.utc).isoformat())
+    e.add_argument("--since", default="", help="default: today 00:00 in --tz")
+    e.add_argument("--until", default="", help="default: now")
+    e.add_argument("--tz", default="Asia/Jerusalem")
+    e.add_argument("--ignore-llm", default=LLM_IGNORE_DEFAULT, help="regex of LLM/provider errors not counted as errors")
     e.add_argument("--out", default="traces.jsonl")
     e.add_argument("--max", type=int, default=2000)
     e.add_argument("--loop", type=int, default=6)

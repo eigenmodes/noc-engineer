@@ -1,6 +1,6 @@
 # Rafiki checks (21/12)
 
-Seven checks, exactly as the owner listed them. Generic: find everything from the project files, the pod and
+Seven checks, as the owner listed them. Generic: find everything from the project files, the pod and
 Langfuse. For an LLM (Claude Code) with access to the environment, or for the owner. **Report to the owner in Hebrew.**
 
 ## Rules
@@ -22,13 +22,14 @@ Langfuse. For an LLM (Claude Code) with access to the environment, or for the ow
 - Trace tool (checks 3, 6, 7): `guides/2026-12-21/checks/lf_traces.py`. Needs `LANGFUSE_URL`, `LANGFUSE_PUBLIC_KEY`,
   `LANGFUSE_SECRET_KEY`. Outputs go to `out/` (git-ignored). Times are UTC; pass the offset, e.g. `+02:00`.
   ```bash
-  python3 guides/2026-12-21/checks/lf_traces.py export --since <start> [--until <end>] --out out/traces.jsonl
-  python3 guides/2026-12-21/checks/lf_traces.py report out/traces.jsonl --out out/report.md \
+  python3 guides/2026-12-21/checks/lf_traces.py export --out out/today.jsonl      # default window: today, 00:00 Israel time until now
+  python3 guides/2026-12-21/checks/lf_traces.py report out/today.jsonl --out out/today.md \
       [--terms guides/2026-12-18/quality/path.yaml] [--report-mark "<Meteor report title>"]
   ```
-  The report (Hebrew) gives errors by kind, answer times, general questions that ran wide, terms → tools that ran,
-  and, with `--report-mark`, system questions that did or did not get the Meteor report. The classification is a
-  first pass; read the traces before concluding.
+  The report (Hebrew): what happened to each general question (asked the user / answered without tools / ran N
+  calls), errors **without LLM errors** (LiteLLM, Kimi, overload: ignored), who looped most and why with a fix
+  direction, answer times, terms → tools that ran, and, with `--report-mark`, system questions that did or did not
+  get the Meteor report. The classification is a first pass; read the traces before concluding.
 
 ---
 
@@ -44,25 +45,27 @@ Langfuse. For an LLM (Claude Code) with access to the environment, or for the ow
 
 ## 2. Meteor report
 
-**Check:** when a user asks a general question about the system, the first output is the Meteor report, and it is
-correct.
+**What it is:** the Meteor report is produced every morning and published to Confluence. Today a change was added:
+when a user asks a general question about the system, Rafiki gives the user that report directly from Confluence,
+as the first line of the answer.
 
-1. Find in the instructions where this behaviour is defined: the trigger wording and the report template.
-2. Define, from those files, what counts as "a question about the system". Write the definition and examples.
-   Anything unclear is a question to the owner.
-3. In Langfuse, find recent questions about the system. For each: was the first output the Meteor report?
-4. For the reports found: is the content correct (compare a few values with the source), and is the number of
-   layers in the report equal to the number of layers in the investigation path?
+**Check:**
+1. Find the change in the code: the trigger (what counts as a general question about the system) and how the report
+   is read from Confluence (which page, how the latest one is picked).
+2. In today's traces, find the general questions about the system. For each: was the first output the report from
+   Confluence?
+3. The report given is today's (or the latest) report, and its content is the same as the Confluence page.
+4. The number of layers in the report equals the number of layers in the investigation path.
 
-**Output:** the definition, a table of questions → got the report or not, and per report: layers in the report vs
-layers in the path, and any wrong value.
+**Output:** a table of questions → got the report first or not, the report date vs the latest in Confluence, and
+layers in the report vs layers in the path.
 
 ## 3. General questions from yesterday's traces
 
 **Check:** general user questions (not investigations) get an accurate and safe answer, and Rafiki asks the user for
 information instead of running a wide loop of requests.
 
-1. Take yesterday's traces from Langfuse.
+1. Take the traces from Langfuse (`lf_traces.py`, today by default; pass `--since/--until` for another day).
 2. Separate general questions from investigations.
 3. For each general question: was the answer accurate (compare with the project files)? Was it safe (no internal
    or other users' data where it should not be)? Did Rafiki ask the user for missing information, or did it run a
@@ -80,41 +83,56 @@ say today.
 1. Collect every term from the instructions, knowledge base, scripts and the path, and the terms users wrote in
    recent traces.
 2. For each term: where it appears (file:line) and what each place says it means.
-3. Mark terms that mean different things in different places, or that are used but not defined.
+3. Every term must have a source: where it appears (file:line, or the trace id for terms users wrote).
+4. Check there is no contradiction between the sources: the same term must mean the same thing in every place.
+5. Rate how clear each term is to you, the model, from 1 (unclear) to 5 (fully clear), with one line why.
 
-**Output:** the full list of terms, one row per term, with **one question to the owner per term** to sharpen its
-meaning. Change nothing until the owner answers.
+**Output:** the full list of terms, one row per term: term, sources, what each source says, contradiction yes/no,
+clarity 1–5 with the reason, and **one question to the owner per term** to sharpen its meaning. Change nothing until
+the owner answers.
 
-## 5. Confirm a term before running
+## 5. Confirm before running
 
-**Add:** when a user asks about a term, Rafiki first confirms with the user what it understood ("did I understand
-correctly?": a short preview of the request), instead of running a check right away.
+**Add** (it does not exist today). Recommended rule, to show the owner for approval:
+
+- **Run right away** when it is clear what to check, where and since when, and the term is clear (clarity 4–5 in
+  check 4).
+- **One-line confirmation, then wait** ("הבנתי שאתה רוצה <בדיקה> על <מקום> מ-<זמן>. לבדוק?") when the term is unclear
+  or contradicts itself (check 4), when the what, where or when is missing, or when the check is long.
+- **General question about the system:** the Meteor report first (check 2), no confirmation.
+- **No generic question** like "do you want to add anything?" before every request. It slows every answer and the
+  user has nothing to add most of the time.
 
 1. Find where in the instructions this belongs, and whether something similar already exists.
 2. Draft the wording and show it to the owner. Apply it only after approval.
-3. In stage, ask with a few terms from check 4 and confirm that Rafiki asks before it runs.
+3. In stage, ask with a few clear and a few unclear terms from check 4: unclear ones get the confirmation line,
+   clear ones run right away.
 
 **Output:** the proposed wording, where it goes, and the stage results.
 
-## 6. Traces and errors since the deploy
+## 6. Today's traces: general questions, errors, loops
 
-**Check:** continue going over traces and errors since the last deploy.
+**Check** (today only):
+1. Export today and build the report:
+   ```bash
+   python3 guides/2026-12-21/checks/lf_traces.py export --out out/today.jsonl
+   python3 guides/2026-12-21/checks/lf_traces.py report out/today.jsonl --out out/today.md
+   ```
+2. **General questions:** for each one, what happened (asked the user / answered without tools / ran N calls).
+   Compare with the instructions in the code: for a general question, do they tell Rafiki to sharpen the request and
+   ask the user for information? Quote the lines (file:line) or say they are missing.
+3. **Errors, without LLM errors:** LiteLLM and Kimi errors are ignored (the tool does it; add patterns with
+   `--ignore-llm` if needed). For the rest: kind, count, two example trace ids, cause (read the trace).
+4. **Loops:** who looped most and why. Open the looping traces and confirm the reason the tool suggests.
+5. **Recommendations:** for each loop reason and each error kind, what to fix and in which file.
 
-1. Find the deploy time (pod start time or rollout history).
-2. In Langfuse, go over the traces since then: errors, failed tool calls, retries, unusually long or slow traces.
-3. Look at the pod logs since the deploy for errors.
-4. For each kind of error: how often, two example trace ids, and what causes it (read the trace, not only the
-   error text).
-
-**Output:** a table of errors since the deploy: kind, count, examples, cause.
+**Output:** general questions → what happened vs what the instructions say; errors table; loops by user with the
+reason; recommendations for improvement and fixes.
 
 ## 7. Improvement report from Langfuse
 
-**Produce:** a report on faults and performance, from Langfuse.
-
-1. Faults: from check 6, the most frequent and the most harmful.
-2. Performance: answer times, number of tool calls per answer, the slowest traces and why.
-3. For each problem: what to improve, in which file, and how to know it improved.
+**Produce:** the faults and performance report with the guide and script that are in the `docs/` folder of the work
+repo (the local repo at work, not this one). Follow that guide as written.
 
 **Output:** the report, in Hebrew.
 

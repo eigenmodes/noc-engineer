@@ -41,7 +41,8 @@ OBS = {
     "t-inv": [tool("python3 scripts/devek.py --server PA-12 --since 10:30", '{"ok": true}'),
               {"type": "GENERATION", "name": "llm", "model": "deepseek", "level": "ERROR", "statusMessage": "503 overload",
                "usageDetails": {"total": 1200}, "startTime": "2026-12-20T12:00:00Z"}],
-    "t-cron": [tool("python3 scripts/summary.py", "BLOCKED: requires approval")],
+    "t-cron": [tool("python3 scripts/summary.py", "BLOCKED: requires approval"),
+               tool("hermes llm", "litellm.APIError: kimi model overloaded, error 503")],
     "t-sys": [tool("python3 scripts/status.py", '{"ok": true}')],
     "t-sys-miss": [],
 }
@@ -94,8 +95,11 @@ def test_export_classifies_and_counts(langfuse, tmp_path):
     assert b["kind"] == "general" and b["broad"] is True and b["parse_errors"] == 3 and b["tool_errors"] == 1
     assert rows["t-ask"]["kind"] == "general" and rows["t-ask"]["asked"] is True and rows["t-ask"]["broad"] is False
     i = rows["t-inv"]
-    assert i["kind"] == "investigation" and i["model_errors"] == 1 and i["tokens"] == 1200
-    assert rows["t-cron"]["kind"] == "automated" and rows["t-cron"]["blocked"] == 1
+    assert i["kind"] == "investigation" and i["llm_errors"] == 1 and i["tokens"] == 1200
+    c = rows["t-cron"]
+    assert c["kind"] == "automated" and c["blocked"] == 1 and c["llm_errors"] == 1 and c["tool_calls"] == 1 and c["tool_errors"] == 0
+    assert b["loop"] is True and b["loop_reason"] == "ניחוש מפתחות בפלט של כלי"
+    assert rows["t-inv"]["loop"] is False
 
 
 def test_report_sections(langfuse, tmp_path):
@@ -110,9 +114,17 @@ def test_report_sections(langfuse, tmp_path):
     assert "שאלות על המערך (לפי ניסוח): 2. קיבלו את הדוח: 1" in md and "**לא קיבלו את הדוח: 1**" in md
     assert "| חסר דוח | יש בעיות? |" in md and "**קיבלו דוח בלי ששאלו על המערך: 0**" in md
     assert "| H1 parse | `terminal` | - | 3 |" in md and "`rule_rate.py` | timeout | 1" in md
-    assert "H4 blocked" in md and "H5 model" in md
+    assert "H4 blocked" in md and "H5" not in md and "שגיאות LLM שלא נספרו (LiteLLM, Kimi וכו'): 2" in md
+    assert "## לופים: מי ולמה" in md and "| u1 | 1 | 6 | ניחוש מפתחות בפלט של כלי |" in md
+    assert "| שאל את המשתמש | 0 |" in md and "| רץ 6 קריאות | 6 |" in md
     assert "רצו רחב (6+ קריאות לכלים): 1" in md and "`t-broad`" in md
     assert "| צימוד | 2 | `devek.py` ×1 | 1 |" in md
+
+
+def test_today_default(langfuse, tmp_path, capsys):
+    out = tmp_path / "t.jsonl"
+    assert lf_traces.main(["export", "--out", str(out)]) == 0
+    assert "window: " in capsys.readouterr().out
 
 
 def test_classify_helpers():
