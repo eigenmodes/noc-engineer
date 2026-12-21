@@ -150,36 +150,21 @@ repo (the local repo at work, not this one). Follow that guide as written.
 
 **Output:** the report, in Hebrew.
 
-## 8. Project structure and config review: are we using Hermes correctly
+## 8. Structure and config: are we using Hermes correctly
 
-**Check:** the project and the running agent are built the way Hermes expects, for the version that runs in
-production, and the config matches what was decided. Read-only; tools already in the repo do most of it.
-Inside the pod the repo files are under `/opt/noc-engineer/`.
+**Check:** what runs in production is what is in git, and it is built the way Hermes v0.22.5 expects.
+Read-only. Everything runs inside the pod (repo files are under `/opt/noc-engineer/`).
 
-| # | What | How | Good means |
-|---|---|---|---|
-| 8.1 | Layout | Go through `guides/HERMES-STRUCTURE.md` §4 "Done means" against the repo | every item true |
-| 8.2 | Running version | `oc -n <ns> get deploy/<deployment> -o jsonpath='{..image}'` vs `deploy/hermes-image.env` | same pinned tag, never `latest` |
-| 8.3 | Config: decided values | in the pod: `python3 /opt/noc-engineer/upgrade_settings.py audit` | no FAIL (settings lock, required env, risky values, no secrets in `config.yaml`) |
-| 8.4 | Config: valid keys | in the pod: `hermes config check` | no unknown or deprecated key (Hermes ignores a misspelled key silently) |
-| 8.5 | Config: running = repo | `diff` of `$HERMES_HOME/config.yaml` in the pod with `config.yaml` in the repo | only the lines `start.sh` adds on purpose |
-| 8.6 | Skills origin | in the pod: `python3 /opt/noc-engineer/check_skills.py` | every skill `git` or `bundled`; list any `MODIFIED`, `agent`, `unknown` |
-| 8.7 | Skill files | each `SKILL.md`: front matter `name` = folder name, a `description` that says when to use it, one intent per skill; then `python3 guides/2026-12-18/quality/tools/lint_instructions.py` | no overlap between skills, lint clean |
-| 8.8 | Memory | in the pod: `python3 /opt/noc-engineer/check_memory.py` | settings as decided; no user data in `USER.md`; pending writes reviewed |
-| 8.9 | Cron | `hermes cron list` in the pod vs `cron/*.json` in the repo; last runs in Langfuse or the logs | same jobs, same schedules, last runs succeeded, no duplicates |
-| 8.10 | Persistence | read `deploy/start.sh` and the Deployment volumes | what is overwritten on every start (SOUL, config, skills) comes from git; what must survive (memories, sessions, state) is on the PVC; ConfigMap size has room |
-| 8.11 | Plugins | in the pod: `hermes plugins list` | the expected ones enabled (Langfuse), nothing unexpected |
-| 8.12 | End to end | in the pod: `python3 /opt/noc-engineer/e2e_check.py` | no FAIL |
+| # | Run | Good means |
+|---|---|---|
+| 8.1 | `python3 upgrade_settings.py audit` and `hermes config check` | no FAIL; no unknown or deprecated key (Hermes ignores a misspelled key silently) |
+| 8.2 | running image tag vs `deploy/hermes-image.env`; `diff` of `$HERMES_HOME/config.yaml` with the repo's | same tag; config identical |
+| 8.3 | `python3 check_skills.py` | every skill `git` or `bundled`; none `MODIFIED`, `agent`, `unknown` |
+| 8.4 | `python3 check_memory.py` | memory settings as the owner decided; nothing written that nobody approved |
+| 8.5 | `python3 e2e_check.py` | no FAIL |
 
-For 8.3–8.5 also list, in one table, the values that matter and their current value: model and fallback, approvals,
-memory (`user_profile_enabled`, `write_approval`), `auxiliary.background_review`, skills writing, sessions per user,
-admin-only commands, toolsets per platform, turn and time limits. Mark each: as decided / differs / no decision yet.
-Anything that differs or has no decision is a question to the owner, not a change.
-
-If the coherence check (`guides/2026-12-21/coherence/`) or the quality kit (`guides/2026-12-18/quality/`) has not
-run since the last changes, say so in the report; do not repeat them here.
-
-**Output:** per item: good / problem, what was found, and the recommended fix (for the owner to approve).
+**Output:** per item: good / problem, and the recommended fix. Anything that differs from a decision, or has no
+decision yet, is a question to the owner, not a change.
 
 ---
 
