@@ -184,8 +184,8 @@ source (file and section), and the recommended fix. Report only gaps; every fix 
 ## 9. Our skills are written in the format Hermes recommends
 
 **Check:** every `skills/*/SKILL.md` against the Hermes skill format. Sources (both copied from v0.22.5):
-`.claude/skills/hermes-agent-skill-authoring/references/creating-skills.md` (official docs: what each field does) and
-`.claude/skills/hermes-agent-skill-authoring/SKILL.md` (writing rules). `NOTICE.md` there says how they fit. Read only; changes need owner approval.
+`guides/2026-12-22/skills/hermes-agent-skill-authoring/references/creating-skills.md` (official docs: what each field does) and
+`guides/2026-12-22/skills/hermes-agent-skill-authoring/SKILL.md` (writing rules). `NOTICE.md` there says how they fit. Read only; changes need owner approval.
 Parts of that standard are only for skills shipped inside the Hermes repo (bundled vs optional, author credit,
 docs generator, PR): skip them.
 
