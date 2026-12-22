@@ -18,6 +18,7 @@
 | `presentations/` | אתה, דרך Claude Code | אומרים מה לשנות בשקף | HTML מעודכן |
 | `skills/` | Claude Code | לא מפעילים, נטען לבד | |
 | `graphify/` | Claude Code, פעם אחת | מדביקים הנחיה אחת | `system-map.draft.md` לאישור |
+| `mini-config.yaml` | אתה | ממזגים ל-`config.yaml` | מה רואים ב-Mattermost בזמן שרפיקי עובד |
 
 ---
 
@@ -47,7 +48,7 @@ python3 guides/2026-12-22/checks/lf_traces.py report guides/2026-12-22/checks/ou
 
 ## 2. `plugins/`: פלאגינים
 
-- **`rafiki/`:** חמשת הפלאגינים שלנו. הם כבר באימג', ואף אחד לא פעיל עד שמפעילים אותו:
+- **`rafiki/`:** ששת הפלאגינים שלנו, כולל `rafiki-ack` (👀 כשרפיקי לוקח הודעה, ✅ או ❌ בסוף). הם כבר באימג', ואף אחד לא פעיל עד שמפעילים אותו:
   ```yaml
   # deploy/k8s.yaml
   - {name: RAFIKI_PLUGINS, value: "rafiki-quality"}

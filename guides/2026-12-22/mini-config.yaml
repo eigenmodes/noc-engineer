@@ -1,0 +1,32 @@
+# Mini config: what users see in Mattermost while Rafiki works (Hermes v0.22.5).
+# Merge into config.yaml. Every key was checked in the v0.22.5 code. Rollback: delete the lines and restart.
+
+streaming:
+  enabled: true            # the answer appears as it is written (default false = one message at the end)
+  transport: auto          # Mattermost: the message is edited as text arrives (default)
+  edit_interval: 0.8       # at least 0.8 s between edits (default)
+  buffer_threshold: 24     # first edit after 24 characters, so short replies feel instant (default)
+  cursor: " ▉"             # sign at the end of the message while it is still being written; gone at the end (default)
+
+display:
+  tool_progress: new                  # one bubble when a new kind of tool starts; off = no bubble
+  tool_progress_grouping: accumulate  # all tools of a turn in one bubble that is edited (it stays: Mattermost cannot delete it)
+  long_running_notifications: true    # allows the "working N minutes" message (default)
+  platforms:
+    mattermost:
+      interim_assistant_messages: false  # true = the model's text between tools as separate messages.
+                                         # Only works here, under platforms.mattermost: under display: it is ignored
+
+agent:
+  gateway_notify_interval: 45     # "working N minutes, step, tool" after 45 s of silence; one message, edited (default 180)
+  local_stream_stale_timeout: 180 # a stream that sends nothing for 3 min is stuck: go to the fallback (default 900 for
+                                  # an in-cluster endpoint such as LiteLLM)
+
+gateway:
+  platforms:
+    mattermost:
+      typing_indicator: true      # "Rafiki is typing" (default). Shown in the channel only, not inside a thread
+
+# Not config.yaml: the 👀 / ✅ / ❌ reactions come from the rafiki-ack plugin (plugins/rafiki/rafiki-ack).
+# deploy/k8s.yaml:
+#   - {name: RAFIKI_PLUGINS, value: "rafiki-ack"}     # add to the names already there

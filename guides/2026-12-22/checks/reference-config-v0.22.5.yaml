@@ -40,13 +40,14 @@ display:
   platforms:
     mattermost:
       tool_preview_length: 0               # no script paths in the channel
-      live_status: verb                    # a short status line instead of tool bubbles
 
 # ---------------------------------------------------------------- run limits
 agent:
   max_turns: <~3x the steps of the longest successful turn>      # from Langfuse, 30 days. Too low cuts real work
   run_budget_seconds: <~3x the duration of the longest successful turn>  # from Langfuse. Without it there is no time cap
   budget_warning_ratio: 0.8                # one "wrap up now" notice before the limit
+  gateway_notify_interval: 45              # "working N minutes" after 45 s of silence; one edited message (default 180)
+  local_stream_stale_timeout: 180          # stuck stream -> fallback after 3 min (default 900 for an in-cluster endpoint)
   clarify_timeout: 120
   disabled_toolsets: [code_execution, web, browser, cronjob, delegation, image_gen, tts, computer_use, kanban, connections]
                                            # only what the NOC has no use for. file and terminal stay: the skills need them
