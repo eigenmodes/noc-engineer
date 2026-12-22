@@ -165,6 +165,11 @@ def mattermost(monkeypatch):
         def do_POST(self):
             n = int(self.headers.get("Content-Length") or 0)
             calls.append(("POST", self.path, json.loads(self.rfile.read(n) or b"{}"), None))
+            self._reply({"id": f"m{len(calls)}"} if self.path == "/api/v4/posts" else {})
+
+        def do_PUT(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            calls.append(("PUT", self.path, json.loads(self.rfile.read(n) or b"{}"), None))
             self._reply({})
 
         def do_DELETE(self):
@@ -188,37 +193,64 @@ def _ack():
     return mod, ctx
 
 
-def test_ack_eyes_then_check(mattermost):
+def _posts(calls, method, prefix):
+    return [c for c in calls if c[0] == method and c[1].startswith(prefix)]
+
+
+def test_ack_eyes_status_then_check(mattermost):
     mod, ctx = _ack()
     assert fire(ctx, "post_gateway_admission", session_key="s", platform="mattermost",
                 source={"chat_id": "c1"}, message_id="p1", text="hi") == [None]
     assert mattermost[0][3] == "Bearer tok"
     assert ("POST", "/api/v4/reactions", {"user_id": "bot1", "post_id": "p1", "emoji_name": "eyes"}, None) in mattermost
+    status = _posts(mattermost, "POST", "/api/v4/posts")
+    assert status[0][2] == {"channel_id": "c1", "message": mod.TEXT["start"]}
     fire(ctx, "on_session_end", platform="mattermost", completed=True, failed=False, interrupted=False,
          chat_id="c1", message_id="p1")
     assert ("DELETE", "/api/v4/users/bot1/posts/p1/reactions/eyes", None, None) in mattermost
-    assert mattermost[-1][2] == {"user_id": "bot1", "post_id": "p1", "emoji_name": "white_check_mark"}
-    assert mod._pending == {}
+    assert {"user_id": "bot1", "post_id": "p1", "emoji_name": "white_check_mark"} in [c[2] for c in mattermost]
+    assert _posts(mattermost, "DELETE", "/api/v4/posts/")      # answer arrived: status line deleted
+    assert mod._pending == {} and mod._status == {}
 
 
-def test_ack_failed_interrupted_and_queue(mattermost):
+def test_ack_queue_failed_and_stopped(mattermost):
     mod, ctx = _ack()
     for p in ("p1", "p2", "p3"):
         fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c1"}, message_id=p)
         time.sleep(0.01)
+    texts = [c[2]["message"] for c in _posts(mattermost, "POST", "/api/v4/posts")]
+    assert texts == [mod.TEXT["start"], mod.TEXT["queued"], mod.TEXT["queued"]]
+    fire(ctx, "pre_llm_call", platform="mattermost", message_id="p2")      # p2's turn starts
+    assert _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2] == {"message": mod.TEXT["running"]}
     fire(ctx, "on_session_end", platform="mattermost", failed=True, chat_id="c1", message_id="p2")
-    marks = [c[2]["post_id"] for c in mattermost if c[0] == "POST" and c[2]["emoji_name"] == "x"]
+    marks = [c[2]["post_id"] for c in mattermost if c[0] == "POST" and c[1] == "/api/v4/reactions"
+             and c[2]["emoji_name"] == "x"]
     assert marks == ["p1", "p2"]                       # waited before p2 and p2 itself; p3 keeps 👀
+    assert _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2] == {"message": mod.TEXT["failed"]}
     assert [p for p, _ in mod._pending["c1"]] == ["p3"]
     n = len(mattermost)
     fire(ctx, "on_session_end", platform="mattermost", interrupted=True, chat_id="c1", message_id="p3")
-    assert [c[0] for c in mattermost[n:]] == ["DELETE"]  # /stop: 👀 off, no mark
+    assert [c[0] for c in mattermost[n:]] == ["DELETE", "PUT"]             # /stop: 👀 off, no mark, "stopped"
+    assert mattermost[-1][2] == {"message": mod.TEXT["stopped"]}
+
+
+def test_ack_reactions_only_and_thread(mattermost, monkeypatch):
+    mod, ctx = _ack()
+    monkeypatch.setenv("RAFIKI_ACK_MESSAGES", "0")
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c"}, message_id="p")
+    assert not _posts(mattermost, "POST", "/api/v4/posts")
+    monkeypatch.setenv("RAFIKI_ACK_MESSAGES", "1")
+    monkeypatch.setenv("MATTERMOST_REPLY_MODE", "thread")
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c", "thread_id": "root9"},
+         message_id="q")
+    assert _posts(mattermost, "POST", "/api/v4/posts")[-1][2]["root_id"] == "root9"
 
 
 def test_ack_ignores_other_platforms_and_never_raises(mattermost, monkeypatch):
     mod, ctx = _ack()
     fire(ctx, "post_gateway_admission", platform="slack", source={"chat_id": "c"}, message_id="p")
     fire(ctx, "on_session_end", platform="api_server", chat_id="c", message_id="p")
+    fire(ctx, "pre_llm_call", platform="mattermost", message_id="unknown")
     assert mattermost == []
     monkeypatch.setenv("MATTERMOST_URL", "http://127.0.0.1:9/")   # nothing listens
     mod._bot_id[0] = None

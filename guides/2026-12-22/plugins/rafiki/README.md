@@ -12,7 +12,7 @@ only destructive commands, because there is a safety reason: production is read-
 | `rafiki-long-run` | Alerts the team channel when a tool call or a turn runs too long | No | None | 2 |
 | `rafiki-fields` | Adds one line at the top of a large JSON result: which fields it has | Yes: the model sees one more line | Medium | 3, after 1 measures |
 | `rafiki-context` | A short context line on every turn: where the user is talking from and the time | Yes: about 30 more tokens per turn | Low | 4 |
-| `rafiki-ack` | Mattermost reactions on the user's message: 👀 when Rafiki takes it (also while it waits in the queue), ✅ or ❌ when the turn ends. No new messages | No | None | Any time |
+| `rafiki-ack` | Shows that Rafiki took a message: 👀 on the user's post and one status line ("👀 קיבלתי, מתחיל לבדוק." or "⏳ ... מסיים שאלה קודמת"), edited in place. At the end ✅/❌; the line is deleted when the answer arrives, kept as "❌ ..." or "⏹️ עצרתי" | No | None | Any time |
 | `rafiki-safety-net` | Second layer behind RBAC: blocks delete, scale, drop and similar, and tells the model to recommend the command instead of running it | Yes, only on destructive commands | Low | By decision |
 
 ## Enabling
@@ -51,7 +51,8 @@ How to add an external plugin or write a new one: `../README.md`.
 | fields | `RAFIKI_FIELDS_MIN_CHARS` / `RAFIKI_FIELDS_TOOLS` | 2000 / all tools |
 | context | `RAFIKI_CONTEXT_PLATFORMS` / `RAFIKI_CONTEXT_TZ` / `RAFIKI_CONTEXT_EXTRA` | `api_server=Claude Code,mattermost=Mattermost` / Asia/Jerusalem / empty |
 | ack | `RAFIKI_ACK_START` / `RAFIKI_ACK_DONE` / `RAFIKI_ACK_FAIL` (emoji names) | eyes / white_check_mark / x |
-| ack | `RAFIKI_ACK_KEEP_START` (1 = keep 👀 next to the final mark) / `RAFIKI_ACK_TIMEOUT` (seconds per call) | 0 / 3 |
+| ack | `RAFIKI_ACK_MESSAGES` (0 = reactions only) / `RAFIKI_ACK_KEEP_DONE` (1 = keep the line as "✅ סיימתי") | 1 / 0 |
+| ack | `RAFIKI_ACK_THREAD` (status line as a thread reply) / `RAFIKI_ACK_TIMEOUT` (seconds per call) | same as `MATTERMOST_REPLY_MODE` / 3 |
 | safety-net | `RAFIKI_SAFETY_MODE` (`log` = only record what would be blocked) | block |
 | safety-net | `RAFIKI_SAFETY_ALLOW` (regex never blocked) / `RAFIKI_SAFETY_EXTRA` (more patterns, separated by `;;`) | empty |
 
@@ -76,8 +77,9 @@ creates. If not, the JSONL is enough for now.
 3. **fields:** the same question, before and after. `turns.jsonl` should show fewer `parse_errors` and fewer
    `tool_calls`, and the answer should not get worse.
 4. **context:** the trace shows the `[context]` line in the user message.
-5. **ack:** one question in stage: 👀 appears within a second, then ✅ when the answer ends. Ask a second
-   question while the first runs: it gets 👀 at once and keeps it until its own answer. Uses `MATTERMOST_URL` and
+5. **ack:** one question in stage: 👀 and "👀 קיבלתי, מתחיל לבדוק." within a second; when the answer arrives the
+   line is gone and the post has ✅. Ask a second question while the first runs: it gets "⏳ ..." at once, which
+   becomes "👀 מתחיל לבדוק." when its turn starts. Uses `MATTERMOST_URL` and
    `MATTERMOST_TOKEN` (already in the Secret); the bot needs no extra permission to react.
 6. **safety-net:** one week in `RAFIKI_SAFETY_MODE=log`, then go through `blocked.jsonl` for wrong blocks. Only
    then switch to `block`. The first layer is still a read-only service account.

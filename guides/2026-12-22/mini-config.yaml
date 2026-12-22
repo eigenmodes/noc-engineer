@@ -27,6 +27,7 @@ gateway:
     mattermost:
       typing_indicator: true      # "Rafiki is typing" (default). Shown in the channel only, not inside a thread
 
-# Not config.yaml: the 👀 / ✅ / ❌ reactions come from the rafiki-ack plugin (plugins/rafiki/rafiki-ack).
+# Not config.yaml: "👀 קיבלתי, מתחיל לבדוק.", the queue line and the ✅ / ❌ marks come from the rafiki-ack plugin
+# (plugins/rafiki/rafiki-ack). With it, gateway_notify_interval above still covers long silences.
 # deploy/k8s.yaml:
 #   - {name: RAFIKI_PLUGINS, value: "rafiki-ack"}     # add to the names already there

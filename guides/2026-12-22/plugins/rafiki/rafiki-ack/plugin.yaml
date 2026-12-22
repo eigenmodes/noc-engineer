@@ -1,6 +1,7 @@
 name: rafiki-ack
-version: "1.0.0"
-description: Mattermost reactions on the user's message, 👀 when Rafiki takes it and ✅/❌ when the turn ends. No new messages.
+version: "1.1.0"
+description: Shows in Mattermost that Rafiki took a message, 👀 and one short status line that is edited and then deleted, ✅/❌ at the end.
 provides_hooks:
   - post_gateway_admission
+  - pre_llm_call
   - on_session_end
