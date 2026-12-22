@@ -32,6 +32,34 @@ no code deploy.
 **Order of work:** stage first, then production, one plugin at a time. After each one, check `agent.log` for
 lines saying `not available in this Hermes version`.
 
+## Enabling rafiki-ack, step by step
+
+1. **New image.** The plugin is copied into the image by `deploy/Dockerfile`, so only an image built after it was
+   added has it.
+2. **Add the name** in `deploy/k8s.yaml`:
+   ```yaml
+   - {name: RAFIKI_PLUGINS, value: "rafiki-ack"}    # if names are already there, add it with a space
+   ```
+3. **The pod has the Mattermost variables.** The plugin reads `MATTERMOST_URL` and `MATTERMOST_TOKEN` from the
+   environment (the Secret):
+   ```bash
+   oc -n <ns> exec deploy/<deployment> -- printenv MATTERMOST_URL
+   ```
+   If the Mattermost address is only in `config.yaml`, the plugin does not find it.
+4. **Proxy.** If the pod has `HTTPS_PROXY`/`HTTP_PROXY`, the Mattermost host must be in `NO_PROXY`. Otherwise the
+   plugin's calls go through the proxy and fail silently. Hermes' own Mattermost adapter is not affected; the
+   plugin is.
+5. **Stage, then check:**
+   - `hermes plugins list` in the pod shows `rafiki-ack` enabled; no warning about it in `agent.log`.
+   - Ask a question: within a second 👀 and "👀 קיבלתי, מתחיל לבדוק."; when the answer arrives the line is gone
+     and the post has ✅.
+   - Ask a second question while the first runs: "⏳ קיבלתי. מסיים שאלה קודמת בערוץ ומיד עובר אליך.", which
+     becomes "👀 מתחיל לבדוק." when its turn starts.
+   - `/stop` in the middle: "⏹️ עצרתי לפי בקשתך."
+6. **Only then production.**
+
+**Rollback:** remove `rafiki-ack` from `RAFIKI_PLUGINS` and restart.
+
 ## Hermes version
 
 Every hook these plugins use exists in v0.22.5, including `transform_tool_result` (checked in `VALID_HOOKS` in
