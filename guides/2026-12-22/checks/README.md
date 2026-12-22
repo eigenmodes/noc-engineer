@@ -14,12 +14,16 @@ Langfuse. For an LLM (Claude Code) with access to the environment, or for the ow
 
 ## Where things are
 
+- Run in the work repo (it has the real `SOUL.md`, skills and knowledge base). These must be there too, copied
+  from the public repo: `guides/2026-12-22/`, `guides/2026-12-21/a2a/` (check 1), `guides/2026-12-18/quality/`
+  (path and terms), `guides/HERMES-STRUCTURE.md` and `guides/HERMES-REFERENCE-v0.22.5.md` (check 8). If one is
+  missing, the check that needs it is `blocked`, not guessed.
 - Instructions: `SOUL.md`, `skills/*/SKILL.md` (and their `references/`), the knowledge base folder.
 - Scripts: `skills/*/scripts/`, `scripts/`.
 - Investigation path and terms: `guides/2026-12-18/quality/path.yaml`, plus whatever the knowledge base says.
 - Traces: Langfuse (UI, or the public API `/api/public/traces` and `/api/public/observations`).
 - Pod: `oc -n <ns> logs deploy/<deployment>`, `oc -n <ns> exec deploy/<deployment> -- ...` (read-only).
-- Trace tool (checks 3, 6, 7): `guides/2026-12-22/checks/lf_traces.py`. Needs `LANGFUSE_URL`, `LANGFUSE_PUBLIC_KEY`,
+- Trace tool (checks 3, 6): `guides/2026-12-22/checks/lf_traces.py`. Needs `LANGFUSE_URL`, `LANGFUSE_PUBLIC_KEY`,
   `LANGFUSE_SECRET_KEY`. Outputs go to `$OUT` (below). Times are UTC; pass the offset, e.g. `+02:00`.
   ```bash
   python3 guides/2026-12-22/checks/lf_traces.py export --out $OUT/traces.jsonl      # default window: today, 00:00 Israel time until now
@@ -77,8 +81,8 @@ Evidence (trace ids, file and line, command output) goes in the findings table, 
 
 **Check:** A2A works for an agent that calls Rafiki.
 
-1. Follow `guides/2026-12-21/a2a/README.md` step 1 in stage.
-2. Run `guides/2026-12-21/a2a/test_a2a.sh`.
+1. Follow `guides/2026-12-21/a2a/README.md` §4 ("שלב 1", stage via port-forward).
+2. Run `RAFIKI_A2A_TOKEN=<token> bash guides/2026-12-21/a2a/test_a2a.sh` (URL default `http://127.0.0.1:9900`).
 3. Confirm the call appears in Langfuse and in `$HERMES_HOME/a2a_audit.jsonl`.
 
 **Output:** what passed, what failed, and the error for each failure.
@@ -105,7 +109,11 @@ layers in the report vs layers in the path.
 **Check:** general user questions (not investigations) get an accurate and safe answer, and Rafiki asks the user for
 information instead of running a wide loop of requests.
 
-1. Take the traces from Langfuse (`lf_traces.py`, today by default; pass `--since/--until` for another day).
+1. Take yesterday's traces (the tool's default is today, so pass the window):
+   ```bash
+   python3 guides/2026-12-22/checks/lf_traces.py export --since "$(date -d yesterday +%F)T00:00:00+02:00" \
+       --until "$(date +%F)T00:00:00+02:00" --out $OUT/traces-yesterday.jsonl
+   ```
 2. Separate general questions from investigations.
 3. For each general question: was the answer accurate (compare with the project files)? Was it safe (no internal
    or other users' data where it should not be)? Did Rafiki ask the user for missing information, or did it run a

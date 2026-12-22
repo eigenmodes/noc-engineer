@@ -40,7 +40,7 @@ you what changed.
      as they were.
    - **Full build:** needs Playwright with Chromium, `python-pptx` and Pillow.
 4. **Check:** open the HTML and go through the changed slides (arrow keys, F for full screen). Then remove every
-   field you filled from the "what to fill" table in the decks' `README.md`.
+   field you filled from the table under "מה להשלים" in the decks' `README.md`.
 
 ## Three important things
 

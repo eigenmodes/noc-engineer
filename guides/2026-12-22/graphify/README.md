@@ -22,10 +22,11 @@ Rafiki as a knowledge document. graphify itself goes neither into Hermes nor int
    the details loaded only when needed. No new skill.
 4. **Measure in stage.** Run the same questions before and after, and compare:
    ```bash
-   python3 guides/2026-12-22/checks/lf_traces.py export --since <before> --until <before+1h> --out before.jsonl
-   python3 guides/2026-12-22/checks/lf_traces.py export --since <after> --until <after+1h> --out after.jsonl
-   python3 guides/2026-12-22/checks/lf_traces.py report before.jsonl --out before.md
-   python3 guides/2026-12-22/checks/lf_traces.py report after.jsonl --out after.md
+   OUT=guides/2026-12-22/checks/out/system-map; mkdir -p $OUT      # git-ignored: traces never reach git
+   python3 guides/2026-12-22/checks/lf_traces.py export --since <before> --until <before+1h> --out $OUT/before.jsonl
+   python3 guides/2026-12-22/checks/lf_traces.py export --since <after> --until <after+1h> --out $OUT/after.jsonl
+   python3 guides/2026-12-22/checks/lf_traces.py report $OUT/before.jsonl --out $OUT/before.md
+   python3 guides/2026-12-22/checks/lf_traces.py report $OUT/after.jsonl --out $OUT/after.md
    ```
    **Good means:** fewer steps per question, fewer loops, and the same accuracy or better. If there is no
    improvement, it does not go in.
