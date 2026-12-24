@@ -7,6 +7,13 @@ for every finding. Report to the owner in Hebrew.
 **Goal:** a full map of what Rafiki is told and where, with no gaps, no duplicates, no contradictions, and no
 request that could load the wrong skill.
 
+**Two inputs that save time** (use them if they exist; neither replaces reading the files):
+- **A project map** made earlier by a mapping skill (for example graphify: `graphify-out/GRAPH_REPORT.md`,
+  `graph.json`). Use it to find candidates fast in steps 1–4: concepts that appear in several files, clusters of
+  related files, files nothing links to. Every finding is then confirmed in the files themselves: a map's links
+  are partly inferred by a model and are not facts.
+- **Langfuse traces** (step 6a): which skills Rafiki really loaded for which requests.
+
 **Findings go to files** (git-ignored):
 ```bash
 OUT=guides/2026-12-22/checks/out/structure-$(date +%F); mkdir -p $OUT
@@ -69,6 +76,22 @@ skills included unless opt-out is in place. Then, for every skill:
 - Does `## When to Use` have a "Don't use for ... (use X)" line for each overlapping neighbour?
 
 ## Step 6. Routing test (does the right skill load?)
+
+### 6a. Real routing, from Langfuse
+```bash
+python3 guides/2026-12-22/checks/lf_traces.py export --since "$(date -d '7 days ago' +%F)T00:00:00+02:00" \
+    --out $OUT/traces-7d.jsonl
+```
+Each line has `tools`: the calls in order, with `name` and `command`. A `skill_view` call's `command` is the skill
+it loaded. For every trace, write: the user's request (shortened, no customer data), the skills loaded in order.
+Then report:
+- **Wrong first choice:** a skill loaded and then dropped for another one in the same turn.
+- **No skill** for a request that one of the skills covers.
+- **A skill that does not fit** the request, or two skills loaded that give different instructions.
+- **Unused skills:** loaded by no trace in the window (dead, or never chosen because of their description).
+Count per skill: times loaded, times it was the right one.
+
+### 6b. Offline test, for skills with few or no traces
 
 For every skill, write 3 requests that should load it and 1 that should not (it belongs to a neighbour from
 step 5). Use real wording from the knowledge base or traces, no customer data.
