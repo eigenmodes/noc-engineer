@@ -1,7 +1,8 @@
 # How to give Hermes its information: the practice in detail (v0.22.5)
 
 Every rule below was read in the Hermes v0.22.5 code; the file is named where it matters. Read this before adding
-or moving anything in `SOUL.md`, the knowledge base or the skills. `STRUCTURE-CHECK.md` checks a project against it.
+or moving anything in `SOUL.md`, the knowledge base or the skills. `STRUCTURE-CHECK.md` checks a project against it;
+`check_structure.py` does the mechanical part in seconds.
 
 ## 1. The one principle
 
@@ -92,8 +93,10 @@ protection (`start.sh` overwrite, `write_approval`, or a read-only location).
 ## 4. `SOUL.md` in detail
 
 - **One screen.** Identity, audience, language, tone, what "done" looks like, what to do when a fact is missing.
-- **A routing hint is allowed, a routing table is not.** "Investigations follow the `noc-investigation` skill" is
-  fine; a list of every skill and when to use it duplicates the index and drifts from it.
+- **A short routing table is allowed, and helps** (a few lines: kind of request → skill), because the index shows
+  only 57 characters per skill. Keep it to the skills that are chosen directly, and update it with every skill
+  added, renamed or removed: a table that names a missing skill, or leaves out a new one, misroutes.
+  `check_structure.py` checks both.
 - **No paths, commands, field names or procedures.** They belong to skills and change more often.
 - **Hard rules: few, short, not contradicting each other.** Five clear rules are followed; thirty are not.
 - **Guide, do not cage.** State the goal and the boundary, not a script for every case.

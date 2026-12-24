@@ -7,7 +7,14 @@ for every finding. Report to the owner in Hebrew.
 **Goal:** a full map of what Rafiki is told and where, with no gaps, no duplicates, no contradictions, and no
 request that could load the wrong skill.
 
-**Two inputs that save time** (use them if they exist; neither replaces reading the files):
+**Start with the script** (read-only, seconds; covers most of steps 1, 4 and 5):
+```bash
+python3 guides/2026-12-24/check_structure.py --kb <knowledge folder outside skills, if any>
+```
+It writes `static-report.md` into `$OUT` with the index as the model sees it and every mechanical finding, each with
+what to do. Use it as the starting point, then do the judgement parts below (placement, contradictions, routing).
+
+**Two more inputs that save time** (use them if they exist; neither replaces reading the files):
 - **A project map** made earlier by a mapping skill (for example graphify: `graphify-out/GRAPH_REPORT.md`,
   `graph.json`). Use it to find candidates fast in steps 1–4: concepts that appear in several files, clusters of
   related files, files nothing links to. Every finding is then confirmed in the files themselves: a map's links

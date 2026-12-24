@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Static check of SOUL.md, skills and knowledge files against how Hermes v0.22.5 loads them. Read-only.
+
+Finds what makes Rafiki load the wrong skill or miss information, and says what to do about each finding.
+It changes nothing: every recommendation waits for the owner's approval.
+
+  python3 guides/2026-12-24/check_structure.py                        # repo root = current directory
+  python3 guides/2026-12-24/check_structure.py --root /path/to/repo --kb knowledge --kb docs/kb
+  python3 guides/2026-12-24/check_structure.py --json                 # machine-readable, for Claude Code
+
+Writes a Hebrew report (default: guides/2026-12-22/checks/out/structure-<date>/static-report.md, git-ignored).
+Exit code: 0 no high findings, 1 high findings, 2 cannot read the repo.
+
+What it checks (sections refer to HERMES-INFORMATION-ARCHITECTURE.md):
+  index      description cut at 57 characters (SKILL_PROMPT_DESC_LIMIT = 60), missing name/description,
+             name != folder, duplicate names                                                      (2.2, 5.3)
+  overlap    two skills whose visible descriptions could fit the same request                      (2.2, 5.3)
+  body       missing "When to Use" / "Don't use for", SKILL.md over 200 lines                       (5.4)
+  links      related_skills that do not exist, reference/script files named but missing,
+             reference files no SKILL.md says when to open, scripts without ${HERMES_SKILL_DIR}       (2.4, 6)
+  soul       size, skills named in SOUL that do not exist, skills a routing table leaves out,
+             paths and commands in SOUL                                                             (4)
+  knowledge  knowledge files outside skills that no skill points to, the same heading in two files  (6)
+  context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import itertools
+import json
+import re
+import sys
+from pathlib import Path
+
+try:
+    import yaml
+except ImportError:  # pragma: no cover
+    sys.exit("PyYAML is required: pip install pyyaml")
+
+DESC_LIMIT = 60          # agent/skill_utils.py SKILL_PROMPT_DESC_LIMIT
+SHOWN = DESC_LIMIT - 3   # characters the model sees before "..."
+BODY_MAX = 200
+SOUL_MAX_LINES = 60
+SUPPORT = ("references", "templates", "assets", "scripts")
+STOP = set("""a an and are as at be by for from in into is it of on or the to with your you this that when use
+used using load before after any all new about their them its our team""".split())
+SEV_ORDER = {"high": 0, "medium": 1, "low": 2}
+SEV_HE = {"high": "גבוה", "medium": "בינוני", "low": "נמוך"}
+
+
+def frontmatter(text: str) -> tuple[dict, str]:
+    if not text.startswith("---"):
+        return {}, text
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return {}, text
+    try:
+        fm = yaml.safe_load(parts[1]) or {}
+    except yaml.YAMLError:
+        fm = {}
+    return (fm if isinstance(fm, dict) else {}), parts[2]
+
+
+def shown(desc: str) -> str:
+    return desc if len(desc) <= DESC_LIMIT else desc[:SHOWN] + "..."
+
+
+def words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-zA-Z\u0590-\u05FF][\w\u0590-\u05FF-]+", text.lower()) if w not in STOP and len(w) > 2}
+
+
+def load_skills(skills_dir: Path) -> list[dict]:
+    out = []
+    for f in sorted(skills_dir.rglob("SKILL.md")):
+        rel = f.relative_to(skills_dir)
+        if any(p in SUPPORT for p in rel.parts[:-1]):
+            continue
+        text = f.read_text(encoding="utf-8", errors="replace")
+        fm, body = frontmatter(text)
+        desc = " ".join(str(fm.get("description") or "").split())
+        hermes = ((fm.get("metadata") or {}).get("hermes") or {}) if isinstance(fm.get("metadata"), dict) else {}
+        parts = rel.parts[:-1]
+        out.append({
+            "path": str(f), "dir": f.parent, "folder": parts[-1] if parts else "",
+            "category": "/".join(parts[:-1]) or "general", "name": str(fm.get("name") or ""),
+            "description": desc, "shown": shown(desc), "body": body, "text": text,
+            "body_lines": body.count("\n"), "related": list(hermes.get("related_skills") or []),
+            "conditions": {k: hermes.get(k) for k in ("requires_toolsets", "requires_tools", "fallback_for_toolsets",
+                                                      "fallback_for_tools", "session_platforms") if hermes.get(k)},
+            "support": {d: sorted(str(p.relative_to(f.parent)) for p in (f.parent / d).rglob("*") if p.is_file())
+                        for d in SUPPORT if (f.parent / d).is_dir()},
+        })
+    return out
+
+
+class Report:
+    def __init__(self):
+        self.items: list[dict] = []
+
+    def add(self, sev, area, where, what, todo):
+        self.items.append({"severity": sev, "area": area, "where": where, "what": what, "todo": todo})
+
+
+def check_index(skills, r: Report):
+    names = {}
+    for s in skills:
+        label = s["name"] or s["folder"]
+        if not s["name"]:
+            r.add("high", "index", s["path"], "אין `name` ב-frontmatter.", "להוסיף `name` זהה לשם התיקייה.")
+        elif s["name"] != s["folder"]:
+            r.add("medium", "index", s["path"], f"`name: {s['name']}` שונה משם התיקייה `{s['folder']}`.",
+                  "ליישר את `name` לשם התיקייה (הרמס טוען לפי השם).")
+        if not s["description"]:
+            r.add("high", "index", s["path"], "אין `description`: באינדקס הסקיל מופיע בלי הסבר.",
+                  "לכתוב תיאור של עד 57 תווים שמתחיל במילים שבקשה תכיל.")
+        elif len(s["description"]) > DESC_LIMIT:
+            cut = s["description"][SHOWN:]
+            r.add("high", "index", label, f"התיאור {len(s['description'])} תווים. המודל רואה רק: \"{s['shown']}\". "
+                  f"לא נראה לו: \"{cut[:80]}{'...' if len(cut) > 80 else ''}\"",
+                  "לקצר לעד 57 תווים, הטריגר בהתחלה. מה שנחתך ועדיין חשוב עובר ל-`## When to Use` בגוף הסקיל.")
+        names.setdefault(label, []).append(s["path"])
+    for name, paths in names.items():
+        if len(paths) > 1:
+            r.add("high", "index", name, f"אותו שם בכמה סקילים: {', '.join(paths)}. רק אחד ייטען.",
+                  "לשנות שם לאחד מהם, או לאחד אותם.")
+
+
+def check_overlap(skills, r: Report):
+    pairs = []
+    for a, b in itertools.combinations(skills, 2):
+        wa, wb = words(a["shown"]), words(b["shown"])
+        if not wa or not wb:
+            continue
+        common = wa & wb
+        jac = len(common) / len(wa | wb)
+        first = a["shown"].lower().split()[:3] == b["shown"].lower().split()[:3]
+        if jac >= 0.34 or first or len(common) >= 3:
+            pairs.append((a, b, sorted(common), jac))
+    for a, b, common, jac in pairs:
+        na, nb = a["name"] or a["folder"], b["name"] or b["folder"]
+        missing = [own for s, own, other in ((a, na, nb), (b, nb, na))
+                   if not re.search(rf"don'?t use.*{re.escape(other)}", s["body"], re.I | re.S)]
+        r.add("high" if jac >= 0.5 else "medium", "overlap", f"{na} / {nb}",
+              f"התיאורים הגלויים דומים (מילים משותפות: {', '.join(common) or 'פתיחה זהה'}). בקשה אחת יכולה להתאים לשניהם, "
+              "והרמס מורה לטעון כל סקיל שרלוונטי אפילו חלקית.",
+              "לחדד את תחילת אחד התיאורים כך שיתאר כוונה אחרת, או לאחד את שני הסקילים"
+              + (f". בנוסף, להוסיף שורת \"Don't use for ... (use <השכן>)\" ב: {', '.join(missing)}" if missing else "") + ".")
+    return pairs
+
+
+def check_body(skills, r: Report, overlapping: set[str]):
+    for s in skills:
+        label = s["name"] or s["folder"]
+        if not re.search(r"^#+\s*when to use", s["body"], re.I | re.M):
+            r.add("medium", "body", label, "אין סעיף `## When to Use`.",
+                  "להוסיף: מתי כן, ושורת 'Don't use for ... (use X)' לכל שכן קרוב.")
+        elif label in overlapping and not re.search(r"don'?t use", s["body"], re.I):
+            r.add("medium", "body", label, "יש לו שכן חופף, אבל אין שורת 'Don't use for'.",
+                  "להוסיף ב-`## When to Use`: \"Don't use for X (use <skill>)\".")
+        if s["body_lines"] > BODY_MAX:
+            r.add("low", "body", label, f"SKILL.md {s['body_lines']} שורות (יעד: עד {BODY_MAX}).",
+                  "להעביר ידע ודוגמאות ארוכות ל-`references/` ולהשאיר שורת אינדקס.")
+
+
+def check_links(skills, r: Report):
+    names = {s["name"] or s["folder"] for s in skills}
+    for s in skills:
+        label = s["name"] or s["folder"]
+        for rel in s["related"]:
+            if rel not in names:
+                r.add("low", "links", label, f"`related_skills` מפנה ל-`{rel}`, שלא קיים.", "למחוק או לתקן את השם.")
+        for ref in sorted(set(re.findall(r"\b((?:references|templates|assets|scripts)/[\w./-]+\w)", s["text"]))):
+            if not (s["dir"] / ref).exists():
+                r.add("medium", "links", label, f"מוזכר `{ref}`, והקובץ לא קיים.", "לתקן את הנתיב או ליצור את הקובץ.")
+        for f in s["support"].get("references", []):
+            if Path(f).name not in s["text"]:
+                r.add("medium", "links", label, f"`{f}` קיים, אבל ה-SKILL.md לא אומר מתי לפתוח אותו.",
+                      f"להוסיף שורת אינדקס: \"- {f}: <מתי לקרוא אותו>\". הרמס מראה למודל שהקובץ קיים, לא מתי הוא צריך אותו.")
+        for m in re.finditer(r"(?<![\w$}/])(scripts/[\w./-]+\.(?:py|sh))", s["body"]):
+            line = s["body"][max(0, s["body"].rfind("\n", 0, m.start())):s["body"].find("\n", m.end())]
+            if "HERMES_SKILL_DIR" not in line:
+                r.add("low", "links", label, f"`{m.group(1)}` בלי `${{HERMES_SKILL_DIR}}`.",
+                      f"לכתוב `${{HERMES_SKILL_DIR}}/{m.group(1)}`, כדי שהנתיב יעבוד מכל תיקיית עבודה.")
+                break
+
+
+def check_soul(soul: Path, skills, r: Report):
+    if not soul.exists():
+        r.add("medium", "soul", str(soul), "אין SOUL.md.", "ליצור SOUL של מסך אחד: זהות, טון, מה עושים כשלא יודעים, כללים קשיחים מעטים.")
+        return
+    text = soul.read_text(encoding="utf-8", errors="replace")
+    lines = text.count("\n") + 1
+    if lines > SOUL_MAX_LINES:
+        r.add("medium", "soul", "SOUL.md", f"{lines} שורות ({len(text)} תווים). SOUL נכנס לכל תור.",
+              "להשאיר מסך אחד. נהלים לסקילים, ידע ל-`references/`.")
+    names = {s["name"] or s["folder"] for s in skills}
+    named = set(re.findall(r"`([a-z0-9][a-z0-9-]+)`", text))
+    for n in sorted(x for x in named if "-" in x and x not in names):
+        r.add("high", "soul", "SOUL.md", f"SOUL מפנה לסקיל `{n}`, שלא קיים.", "לתקן את השם או למחוק את השורה.")
+    in_soul = named & names
+    if len(in_soul) >= 2:
+        for n in sorted(names - in_soul):
+            r.add("low", "soul", "SOUL.md", f"ל-SOUL יש טבלת ניתוב, והסקיל `{n}` לא מופיע בה.",
+                  "להוסיף אותו לטבלה, או לוודא שהוא לא אמור להיבחר ישירות (למשל סקיל ידע שאחרים טוענים).")
+    for i, line in enumerate(text.splitlines(), 1):
+        if re.search(r"(\.py\b|\.sh\b|--\w|\bpython3?\b|/opt/|/api/|https?://)", line):
+            r.add("low", "soul", f"SOUL.md:{i}", f"נתיב או פקודה ב-SOUL: \"{line.strip()[:90]}\"",
+                  "להעביר לסקיל המתאים. SOUL אומר מה ולמה, הסקיל אומר איך.")
+
+
+def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report):
+    all_text = "\n".join(s["text"] for s in skills)
+    files = []
+    for d in kb_dirs:
+        p = (root / d)
+        if not p.exists():
+            r.add("medium", "knowledge", d, "תיקיית הידע שצוינה לא קיימת.", "לבדוק את הנתיב.")
+            continue
+        for f in sorted(p.rglob("*")):
+            if f.is_file() and f.suffix.lower() in (".md", ".txt", ".yaml", ".yml"):
+                files.append(f)
+                rel = str(f.relative_to(root))
+                if f.name not in all_text and rel not in all_text:
+                    r.add("high", "knowledge", rel, "קובץ ידע מחוץ לסקילים שאף SKILL.md לא מפנה אליו: רפיקי לא יודע שהוא קיים. "
+                          "`start.sh` גם לא מעתיק אותו לפוד.",
+                          "להעביר אותו ל-`references/` של סקיל הידע עם שורת אינדקס, או להפנות אליו מהאינדקס ולוודא שהוא מגיע לפוד.")
+    for s in skills:
+        files += [s["dir"] / f for f in s["support"].get("references", []) if f.endswith(".md")]
+    heads = {}
+    for f in files:
+        try:
+            for h in re.findall(r"^#{2,4}\s+(.+?)\s*$", f.read_text(encoding="utf-8", errors="replace"), re.M):
+                key = re.sub(r"\W+", " ", h.lower()).strip()
+                if len(key) > 3 and key not in ("when to use", "procedure", "pitfalls", "verification", "examples",
+                                                 "prerequisites", "how to run", "quick reference", "open", "notes"):
+                    heads.setdefault(key, set()).add(str(f.relative_to(root)) if f.is_relative_to(root) else str(f))
+        except OSError:
+            continue
+    for key, where in sorted(heads.items()):
+        if len(where) > 1:
+            r.add("medium", "knowledge", key, f"אותה כותרת בכמה קבצים: {', '.join(sorted(where))}. אולי אותו נושא מוגדר פעמיים.",
+                  "לבדוק אם התוכן זהה או סותר. להשאיר הגדרה אחת ולהפנות אליה מהשאר.")
+
+
+def check_context(root: Path, r: Report):
+    for n in (".hermes.md", "HERMES.md", "AGENTS.md", "CLAUDE.md", ".cursorrules"):
+        if (root / n).exists():
+            r.add("low", "context", n, f"`{n}` בשורש הריפו. אם זו תיקיית העבודה של הבוט, הרמס טוען אותו לכל תור.",
+                  "לוודא שתיקיית העבודה של הבוט אחרת, או להעביר את הקובץ (הנחיות ל-Claude Code שייכות ל-`.claude/`).")
+
+
+def render(skills, r: Report, root: Path) -> str:
+    by = {"high": 0, "medium": 0, "low": 0}
+    for i in r.items:
+        by[i["severity"]] += 1
+    out = [f"# בדיקת מבנה: SOUL, סקילים, ידע · {dt.datetime.now():%Y-%m-%d %H:%M}", "",
+           f"**ריפו:** `{root}` · **סקילים:** {len(skills)} · **ממצאים:** {SEV_HE['high']} {by['high']}, "
+           f"{SEV_HE['medium']} {by['medium']}, {SEV_HE['low']} {by['low']}", "",
+           "> הסקריפט לא שינה כלום. כל המלצה כאן מחכה לאישור שלך, פריט אחד בכל פעם.", "",
+           "## האינדקס כמו שהמודל רואה אותו", "", "```"]
+    cats = {}
+    for s in skills:
+        cats.setdefault(s["category"], []).append(s)
+    for c in sorted(cats):
+        out.append(f"  {c}:")
+        out += [f"    - {s['name'] or s['folder']}: {s['shown']}" for s in sorted(cats[c], key=lambda x: x["name"])]
+    out += ["```", "", "## ממצאים", ""]
+    if not r.items:
+        out.append("אין ממצאים.")
+    for n, i in enumerate(sorted(r.items, key=lambda x: (SEV_ORDER[x["severity"]], x["area"])), 1):
+        out += [f"### {n}. [{SEV_HE[i['severity']]}] {i['area']} · `{i['where']}`", "", i["what"], "",
+                f"**מה כדאי לעשות (דורש אישור שלך):** {i['todo']}", ""]
+    out += ["## מה הסקריפט לא בודק", "",
+            "- סתירות בתוכן (שני קבצים שאומרים דברים שונים בניסוח שונה): שלב 3 ב-`STRUCTURE-CHECK.md`.",
+            "- האם הסקיל הנכון באמת נטען: שלב 6 (טרייסים מ-Langfuse ומבחן ניתוב).", ""]
+    return "\n".join(out)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--skills", default="skills")
+    ap.add_argument("--soul", default="SOUL.md")
+    ap.add_argument("--kb", action="append", default=[], help="knowledge folder outside skills (repeatable)")
+    ap.add_argument("--out", help="report path (default: guides/2026-12-22/checks/out/structure-<date>/static-report.md)")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    root = Path(a.root).resolve()
+    skills_dir = root / a.skills
+    if not skills_dir.is_dir():
+        print(f"no skills folder at {skills_dir}", file=sys.stderr)
+        return 2
+    skills = load_skills(skills_dir)
+    r = Report()
+    check_index(skills, r)
+    pairs = check_overlap(skills, r)
+    overlapping = {s["name"] or s["folder"] for a_, b_, *_ in pairs for s in (a_, b_)}
+    check_body(skills, r, overlapping)
+    check_links(skills, r)
+    check_soul(root / a.soul, skills, r)
+    check_knowledge(root, a.kb, skills, r)
+    check_context(root, r)
+    if a.json:
+        print(json.dumps({"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
+                                                        "conditions", "support")} for s in skills],
+                          "findings": r.items}, ensure_ascii=False, indent=2))
+    else:
+        out = Path(a.out) if a.out else root / "guides/2026-12-22/checks/out" / f"structure-{dt.date.today()}" / "static-report.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(render(skills, r, root), encoding="utf-8")
+        high = sum(1 for i in r.items if i["severity"] == "high")
+        print(f"{len(skills)} skills, {len(r.items)} findings ({high} high) -> {out}")
+    return 1 if any(i["severity"] == "high" for i in r.items) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

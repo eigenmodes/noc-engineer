@@ -1,0 +1,77 @@
+"""guides/2026-12-24/check_structure.py on a small fake repo: each kind of finding, and that it changes nothing."""
+import importlib.util
+import json
+from pathlib import Path
+
+SPEC = importlib.util.spec_from_file_location(
+    "check_structure", Path(__file__).resolve().parents[1] / "guides" / "2026-12-24" / "check_structure.py")
+cs = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(cs)
+
+
+def skill(root, name, desc, body="", related=(), files=()):
+    d = root / "skills" / "noc" / name
+    d.mkdir(parents=True)
+    rel = f"\nmetadata:\n  hermes:\n    related_skills: [{', '.join(related)}]" if related else ""
+    (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: \"{desc}\"{rel}\n---\n# {name}\n{body}\n")
+    for f, text in files:
+        (d / f).parent.mkdir(parents=True, exist_ok=True)
+        (d / f).write_text(text)
+
+
+def run(tmp_path, capsys, *extra):
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    code = cs.main(["--root", str(tmp_path), "--json", *extra])
+    after = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    assert before == after                      # read-only
+    return code, json.loads(capsys.readouterr().out)
+
+
+def test_findings(tmp_path, capsys):
+    skill(tmp_path, "server-investigation", "Investigate server alerts and coupling faults on a server.",
+          "## When to Use\n- server faults\n", related=["ghost-skill"],
+          files=[("references/terms.md", "## Coupling\nx\n"), ("references/path.md", "## Path\n")])
+    skill(tmp_path, "server-alerts", "Investigate server alerts and coupling problems on servers.", "no when section")
+    skill(tmp_path, "long-one", "Answer questions from the team about servers, rules, packet loss, load and alerts in Mattermost.",
+          "## When to Use\nsee scripts/run.py and references/missing.md\n")
+    (tmp_path / "SOUL.md").write_text("# Rafiki\n- alerts -> `server-investigation`\n- other -> `server-alerts`\n"
+                                      "- questions -> `no-such-skill`\nRun python3 /opt/x.py\n")
+    (tmp_path / "CLAUDE.md").write_text("coding notes")
+    kb = tmp_path / "knowledge"
+    kb.mkdir()
+    (kb / "orphan.md").write_text("## Coupling\ndefined again\n")
+    code, out = run(tmp_path, capsys, "--kb", "knowledge")
+    assert code == 1
+    f = out["findings"]
+    areas = lambda a: [x for x in f if x["area"] == a]
+    assert any("long-one" == x["where"] and x["severity"] == "high" for x in areas("index"))
+    assert [x for x in areas("overlap") if "server-investigation" in x["where"] and "server-alerts" in x["where"]]
+    assert any(x["where"] == "server-alerts" and "When to Use" in x["what"] for x in areas("body"))
+    links = " ".join(x["what"] for x in areas("links"))
+    assert "ghost-skill" in links and "references/missing.md" in links and "references/path.md" in links
+    assert "scripts/run.py" in links
+    soul = " ".join(x["what"] for x in areas("soul"))
+    assert "no-such-skill" in soul and "long-one" in soul and "/opt/x.py" in soul
+    know = areas("knowledge")
+    assert any("orphan.md" in x["where"] and x["severity"] == "high" for x in know)
+    assert any(x["where"] == "coupling" for x in know)       # same heading in references/terms.md and orphan.md
+    assert areas("context")[0]["where"] == "CLAUDE.md"
+    shown = {s["name"]: s["shown"] for s in out["skills"]}
+    assert shown["long-one"].endswith("...") and len(shown["long-one"]) == 60
+
+
+def test_clean_repo_and_report(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path and where to look for a fault.",
+          "## When to Use\n- references/terms.md: an internal term\n", files=[("references/terms.md", "## Coupling\n")])
+    (tmp_path / "SOUL.md").write_text("# Rafiki\nShort.\n")
+    code, out = run(tmp_path, capsys)
+    assert code == 0 and out["findings"] == []
+    report = tmp_path / "r.md"
+    assert cs.main(["--root", str(tmp_path), "--out", str(report)]) == 0
+    text = report.read_text()
+    assert "דורש אישור" in text or "אין ממצאים" in text
+    assert "- noc-env: NOC data path and where to look for a fault." in text
+
+
+def test_no_skills_folder(tmp_path):
+    assert cs.main(["--root", str(tmp_path)]) == 2
