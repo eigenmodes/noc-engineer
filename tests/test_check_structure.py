@@ -94,3 +94,25 @@ def test_knowledge_base(tmp_path, capsys):
     k = [x for x in out["findings"] if x["area"] == "knowledge"]
     assert not any("--kb" in x["todo"] for x in k)
     assert any(x["where"] == "knowledge/a.md" for x in k)   # orphan: no skill points to it
+
+
+def test_knowledge_map(tmp_path, capsys):
+    skill(tmp_path, "general-questions", "Explain how the NOC system and its components work.",
+          "## When to Use\n- /opt/noc-engineer/knowledge-base/system.md: how the system works\n"
+          "- knowledge-base/gone.md: removed file\n")
+    skill(tmp_path, "noc-tools", "Run read-only NOC tools for metrics and logs.", "## When to Use\n- data\n")
+    kb = tmp_path / "knowledge-base"
+    kb.mkdir()
+    (kb / "system.md").write_text("## System\n")
+    (kb / "unused.md").write_text("## Unused\n")
+    (tmp_path / "SOUL.md").write_text("# Rafiki\n")
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base")
+    km = out["knowledge_map"]
+    assert km["files"]["knowledge-base/system.md"] == ["general-questions"]
+    assert km["files"]["knowledge-base/unused.md"] == []
+    assert km["skills"]["noc-tools"] == []
+    assert any("gone.md" in x["what"] for x in out["findings"])
+    report = tmp_path / "r.md"
+    cs.main(["--root", str(tmp_path), "--kb", "knowledge-base", "--out", str(report)])
+    text = report.read_text()
+    assert "מפת הפניות לנולג'בייס" in text and "`knowledge-base/unused.md` ← **אף סקיל**" in text

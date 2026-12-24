@@ -22,7 +22,8 @@ What it checks (sections refer to HERMES-INFORMATION-ARCHITECTURE.md):
              paths and commands in SOUL                                                             (4)
   knowledge  knowledge files outside skills that no skill points to, files under skills/ outside any skill,
              knowledge files too big to load for one fact, the same heading in two files, a knowledge folder
-             that was not passed with --kb                                                          (6)
+             that was not passed with --kb, knowledge paths in skills that do not exist, and a map of which
+             skill points to which knowledge file                                                    (6)
   context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
 """
 from __future__ import annotations
@@ -284,6 +285,36 @@ def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report, skills_di
                   "לבדוק אם התוכן זהה או סותר. להשאיר הגדרה אחת ולהפנות אליה מהשאר.")
 
 
+def kb_map(root: Path, kb_dirs: list[str], skills, r: Report) -> dict:
+    """Which skill points to which knowledge file (by path or file name); broken knowledge paths in skills."""
+    result = {"files": {}, "skills": {}}
+    if not kb_dirs:
+        return result
+    kb_files = []
+    for d in kb_dirs:
+        p = root / d
+        if p.is_dir():
+            kb_files += [f for f in sorted(p.rglob("*")) if f.is_file() and f.suffix.lower() in (".md", ".txt", ".yaml", ".yml")]
+    for f in kb_files:
+        result["files"][str(f.relative_to(root))] = []
+    for s in skills:
+        label = s["name"] or s["folder"]
+        hits = []
+        for f in kb_files:
+            rel = str(f.relative_to(root))
+            if rel in s["text"] or f.name in s["text"]:
+                hits.append(rel)
+                result["files"][rel].append(label)
+        result["skills"][label] = hits
+        for d in kb_dirs:
+            name = Path(d).name
+            for m in re.finditer(rf"(?:/[\w.-]+)*/?{re.escape(name)}/([\w./-]+\w)", s["text"]):
+                if not (root / d / m.group(1)).exists():
+                    r.add("medium", "knowledge", label, f"מפנה ל-`{m.group(0)}`, והקובץ לא קיים בתיקיית הנולג'בייס.",
+                          "לתקן את הנתיב, או לעדכן את האינדקס אם הקובץ הועבר או שונה שמו.")
+    return result
+
+
 def check_context(root: Path, r: Report):
     for n in (".hermes.md", "HERMES.md", "AGENTS.md", "CLAUDE.md", ".cursorrules"):
         if (root / n).exists():
@@ -306,7 +337,15 @@ def render(skills, r: Report, root: Path) -> str:
     for c in sorted(cats):
         out.append(f"  {c}:")
         out += [f"    - {s['name'] or s['folder']}: {s['shown']}" for s in sorted(cats[c], key=lambda x: x["name"])]
-    out += ["```", "", "## ממצאים", ""]
+    out += ["```", ""]
+    km = getattr(r, "kb_map", None)
+    if km and km["files"]:
+        out += ["## מפת הפניות לנולג'בייס", "", "**כל קובץ ידע: איזה סקיל מפנה אליו** (ריק = רפיקי לא יגיע אליו)", ""]
+        out += [f"- `{f}` ← {', '.join(v) if v else '**אף סקיל**'}" for f, v in km["files"].items()]
+        out += ["", "**כל סקיל: לאילו קבצי ידע הוא מפנה** (ריק זה תקין לסקיל שלא צריך ידע, למשל סקיל כלים)", ""]
+        out += [f"- `{k}` → {', '.join(v) if v else 'לא מפנה לנולג׳בייס'}" for k, v in km["skills"].items()]
+        out.append("")
+    out += ["## ממצאים", ""]
     if not r.items:
         out.append("אין ממצאים.")
     for n, i in enumerate(sorted(r.items, key=lambda x: (SEV_ORDER[x["severity"]], x["area"])), 1):
@@ -342,10 +381,11 @@ def main(argv=None) -> int:
     check_soul(root / a.soul, skills, r)
     check_knowledge(root, a.kb, skills, r, skills_dir)
     check_context(root, r)
+    r.kb_map = kb_map(root, a.kb, skills, r)
     if a.json:
         print(json.dumps({"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
                                                         "conditions", "support")} for s in skills],
-                          "findings": r.items}, ensure_ascii=False, indent=2))
+                          "knowledge_map": r.kb_map, "findings": r.items}, ensure_ascii=False, indent=2))
     else:
         out = Path(a.out) if a.out else root / "guides/2026-12-22/checks/out" / f"structure-{dt.date.today()}" / "static-report.md"
         out.parent.mkdir(parents=True, exist_ok=True)
