@@ -1,11 +1,11 @@
-"""guides/2026-12-24/check_structure.py on a small fake repo: each kind of finding, and that it changes nothing."""
+"""guides/2026-12-24/structure-suite/suite.py on a small fake repo: each kind of finding, and that it changes nothing."""
 import importlib.util
 import json
 import pytest
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
-    "check_structure", Path(__file__).resolve().parents[1] / "guides" / "2026-12-24" / "check_structure.py")
+    "suite", Path(__file__).resolve().parents[1] / "guides" / "2026-12-24" / "structure-suite" / "suite.py")
 cs = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(cs)
 
@@ -67,11 +67,13 @@ def test_clean_repo_and_report(tmp_path, capsys):
     (tmp_path / "SOUL.md").write_text("# Rafiki\nShort.\n")
     code, out = run(tmp_path, capsys)
     assert code == 0 and out["findings"] == []
-    report = tmp_path / "r.md"
-    assert cs.main(["--root", str(tmp_path), "--out", str(report)]) == 0
-    text = report.read_text()
-    assert "דורש אישור" in text or "אין ממצאים" in text
-    assert "- noc-env: NOC data path and where to look for a fault." in text
+    out_dir = tmp_path.parent / "out-clean"
+    assert cs.main(["--root", str(tmp_path), "--out", str(out_dir)]) == 0
+    names = sorted(p.name for p in out_dir.iterdir())
+    assert names == ["00-summary.md"] + [f"check-{n}-{k}.md" for n, k, *_ in cs.CHECKS] + ["findings.json"]
+    assert "- noc-env: NOC data path and where to look for a fault." in (out_dir / "check-1-index.md").read_text()
+    assert "לא רצה" in (out_dir / "check-8-usage.md").read_text()
+    assert "ANALYZE.md" in (out_dir / "00-summary.md").read_text()
 
 
 def test_no_skills_folder(tmp_path):
@@ -113,10 +115,10 @@ def test_knowledge_map(tmp_path, capsys):
     assert km["files"]["knowledge-base/unused.md"] == []
     assert km["skills"]["noc-tools"] == []
     assert any("gone.md" in x["what"] for x in out["findings"])
-    report = tmp_path / "r.md"
-    cs.main(["--root", str(tmp_path), "--kb", "knowledge-base", "--out", str(report)])
-    text = report.read_text()
-    assert "מפת הפניות לנולג'בייס" in text and "`knowledge-base/unused.md` ← **אף סקיל**" in text
+    out_dir = tmp_path.parent / "out-kb"
+    cs.main(["--root", str(tmp_path), "--kb", "knowledge-base", "--out", str(out_dir)])
+    text = (out_dir / "check-6-knowledge.md").read_text()
+    assert "מפת הפניות" in text and "`knowledge-base/unused.md` ← **אף סקיל**" in text
 
 
 def kb_repo(tmp_path, index=True):

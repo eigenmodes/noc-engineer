@@ -1,37 +1,33 @@
 #!/usr/bin/env python3
-"""Static check of SOUL.md, skills and knowledge files against how Hermes v0.22.5 loads them. Read-only.
+"""Structure suite: SOUL.md, skills and knowledge against how Hermes v0.22.5 loads them, plus what Rafiki really did.
 
-Finds what makes Rafiki load the wrong skill or miss information, and says what to do about each finding.
-It changes nothing: every recommendation waits for the owner's approval.
+Read-only. It changes nothing: every recommendation waits for the owner's approval, one item at a time.
+Run it from the bot's repo root (the folder with SOUL.md and skills/), then follow ANALYZE.md.
 
-  python3 guides/2026-12-24/check_structure.py                        # repo root = current directory
-  python3 guides/2026-12-24/check_structure.py --root /path/to/repo --kb knowledge --kb docs/kb
-  python3 guides/2026-12-24/check_structure.py --json                 # machine-readable, for Claude Code
+  python3 guides/2026-12-24/structure-suite/suite.py --kb knowledge-base
+  LANGFUSE_URL=... LANGFUSE_PUBLIC_KEY=... LANGFUSE_SECRET_KEY=... \
+    python3 guides/2026-12-24/structure-suite/suite.py --kb knowledge-base --langfuse
 
-Writes a Hebrew report (default: guides/2026-12-22/checks/out/structure-<date>/static-report.md, git-ignored).
-Exit code: 0 no high findings, 1 high findings, 2 cannot read the repo.
+Writes one file per check into --out (default guides/2026-12-22/checks/out/structure-<date>/, git-ignored):
+  00-summary.md, check-1-index.md ... check-8-usage.md, routing.md (with --langfuse), findings.json
+Exit code: 0 no high findings, 1 high findings, 2 cannot read the repo, LANGFUSE_MISSING/ERROR: see the message.
 
-What it checks (sections refer to HERMES-INFORMATION-ARCHITECTURE.md):
-  index      description cut at 57 characters (SKILL_PROMPT_DESC_LIMIT = 60), missing name/description,
-             name != folder, duplicate names                                                      (2.2, 5.3)
-  overlap    two skills whose visible descriptions could fit the same request                      (2.2, 5.3)
-  body       missing "When to Use" / "Don't use for", SKILL.md over 200 lines                       (5.4)
-  links      related_skills that do not exist, reference/script files named but missing,
-             reference files no SKILL.md says when to open, scripts without ${HERMES_SKILL_DIR}       (2.4, 6)
-  soul       size, skills named in SOUL that do not exist, skills a routing table leaves out,
-             paths and commands in SOUL                                                             (4)
-  knowledge  knowledge files outside skills that no skill points to, files under skills/ outside any skill,
-             knowledge files too big to load for one fact, the same heading in two files, a knowledge folder
-             that was not passed with --kb, knowledge paths in skills that do not exist, and a map of which
-             skill points to which knowledge file                                                    (6)
-  split      knowledge = information, skill = actions on it (with --kb), for EVERY skill: each knowledge file is
-             reached by at least one skill (the knowledge check, high); a skill named like a knowledge file it does
-             not point to (for reading); a table-of-contents file (README.md/INDEX.md), if there is one, lists every
-             file; with --explain-skill, that skill reaches all knowledge; skills with no action at all. Content guesses (a skill heading named like a
-             knowledge file, long paragraphs without a command) are listed for reading, not as findings (3, 6)
-  usage      with --langfuse (every trace, read from the API; credentials from env, never stored): knowledge files never read, general questions answered without
-             reading knowledge, a knowledge file an action skill reads almost every time, deep reads  (6a)
-  context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
+The checks (sections refer to ../HERMES-INFORMATION-ARCHITECTURE.md):
+  1 index      the skills index as the model sees it; description cut at 57 characters (SKILL_PROMPT_DESC_LIMIT = 60),
+               missing name/description, name != folder, duplicate names                         (2.2, 5.3)
+  2 overlap    two skills whose visible descriptions could fit the same request                    (2.2, 5.3)
+  3 body       missing "When to Use" / "Don't use for", SKILL.md over 200 lines                     (5.4)
+  4 links      related_skills that do not exist, reference/script files named but missing, reference files no
+               SKILL.md says when to open, scripts without ${HERMES_SKILL_DIR}                     (2.4, 6)
+  5 soul       size, skills named in SOUL that do not exist, skills a routing table leaves out, paths and commands (4)
+  6 knowledge  knowledge = information, skill = actions on it, for every skill (with --kb): each knowledge file is
+               reached by a skill, broken knowledge paths, files too big to load for one fact, the same heading in
+               two files, files under skills/ outside any skill, skills with no action, a table-of-contents file
+               that misses files, a map of which skill points to which file; content guesses listed for reading (3, 6)
+  7 context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
+  8 usage      with --langfuse: every trace read from the API (tool calls only; credentials from env, never stored):
+               skills loaded, knowledge read, general questions answered without knowledge, knowledge never read,
+               a file an action skill reads almost every time, deep reads; routing.md has one line per trace (6a)
 """
 from __future__ import annotations
 
@@ -426,7 +422,7 @@ def langfuse_records(since: str | None) -> list[dict]:
         sys.exit("LANGFUSE_MISSING: ask the owner for the Langfuse " + ", ".join(missing) + ". Run again with them as "
                  "environment variables on the same command line (LANGFUSE_URL=... LANGFUSE_PUBLIC_KEY=... "
                  "LANGFUSE_SECRET_KEY=...). Never write them to a file, the report, git or memory.")
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "2026-12-22" / "checks"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "2026-12-22" / "checks"))
     import lf_traces as lf
     api = lf.Langfuse()
     q = {"fromTimestamp": lf.iso(since)} if since else {}
@@ -521,52 +517,84 @@ def check_context(root: Path, r: Report):
                   "לוודא שתיקיית העבודה של הבוט אחרת, או להעביר את הקובץ (הנחיות ל-Claude Code שייכות ל-`.claude/`).")
 
 
-def render(skills, r: Report, root: Path) -> str:
-    by = {"high": 0, "medium": 0, "low": 0}
-    for i in r.items:
-        by[i["severity"]] += 1
-    out = [f"# בדיקת מבנה: SOUL, סקילים, ידע · {dt.datetime.now():%Y-%m-%d %H:%M}", "",
-           f"**ריפו:** `{root}` · **סקילים:** {len(skills)} · **ממצאים:** {SEV_HE['high']} {by['high']}, "
-           f"{SEV_HE['medium']} {by['medium']}, {SEV_HE['low']} {by['low']}", "",
-           "> הסקריפט לא שינה כלום. כל המלצה כאן מחכה לאישור שלך, פריט אחד בכל פעם.", "",
-           "## האינדקס כמו שהמודל רואה אותו", "", "```"]
+CHECKS = [(1, "index", ["index"], "האינדקס כמו שהמודל רואה אותו"),
+          (2, "overlap", ["overlap"], "סקילים חופפים"),
+          (3, "body", ["body"], "גוף הסקיל"),
+          (4, "links", ["links"], "קישורים וקבצים"),
+          (5, "soul", ["soul"], "SOUL"),
+          (6, "knowledge", ["knowledge", "split"], "נולג' וסקילים: מידע מול פעולה"),
+          (7, "context", ["context"], "קבצי הקשר"),
+          (8, "usage", ["usage"], "מה רפיקי עשה בפועל (לנגפיוז)")]
+HEAD = "> קריאה בלבד: הסקריפט לא שינה כלום. כל המלצה מחכה לאישור שלך, פריט אחד בכל פעם."
+
+
+def findings_md(items, start=1) -> list[str]:
+    out = []
+    for n, i in enumerate(sorted(items, key=lambda x: (SEV_ORDER[x["severity"]], x["area"])), start):
+        out += [f"### {n}. [{SEV_HE[i['severity']]}] `{i['where']}`", "", i["what"], "",
+                f"**מה כדאי לעשות (דורש אישור שלך):** {i['todo']}", ""]
+    return out or ["אין ממצאים.", ""]
+
+
+def index_md(skills) -> list[str]:
+    out = ["```"]
     cats = {}
     for s in skills:
         cats.setdefault(s["category"], []).append(s)
     for c in sorted(cats):
         out.append(f"  {c}:")
         out += [f"    - {s['name'] or s['folder']}: {s['shown']}" for s in sorted(cats[c], key=lambda x: x["name"])]
-    out += ["```", ""]
-    km = getattr(r, "kb_map", None)
-    if km and km["files"]:
-        out += ["## מפת הפניות לנולג'בייס", "", "**כל קובץ ידע: איזה סקיל מפנה אליו** (ריק = רפיקי לא יגיע אליו)", ""]
-        out += [f"- `{f}` ← {', '.join(v) if v else '**אף סקיל**'}" for f, v in km["files"].items()]
-        out += ["", "**כל סקיל: לאילו קבצי ידע הוא מפנה** (ריק זה תקין לסקיל שלא צריך ידע, למשל סקיל כלים)", ""]
-        out += [f"- `{k}` → {', '.join(v) if v else 'לא מפנה לנולג׳בייס'}" for k, v in km["skills"].items()]
-        out.append("")
-    u = r.usage
-    if u:
-        out += [f"## שימוש בפועל ({u['traces']} טרייסים)", "", "**קבצי ידע שנקראו** (כמה טרייסים)", ""]
-        out += [f"- `{f}`: {c}" for f, c in u["read_count"].most_common()] or ["- אף אחד"]
-        out += ["", "**סקילים שנטענו**", ""]
-        out += [f"- `{n}`: {c}" for n, c in u["skill_count"].most_common()] or ["- אף אחד"]
-        out.append("")
-    out += ["## ממצאים", ""]
-    if not r.items:
-        out.append("אין ממצאים.")
-    for n, i in enumerate(sorted(r.items, key=lambda x: (SEV_ORDER[x["severity"]], x["area"])), 1):
-        out += [f"### {n}. [{SEV_HE[i['severity']]}] {i['area']} · `{i['where']}`", "", i["what"], "",
-                f"**מה כדאי לעשות (דורש אישור שלך):** {i['todo']}", ""]
-    if r.review:
-        out += ["## לקריאה (חשד, לא ממצא)", "",
-                "כללי אצבע על התוכן. הסקריפט לא יודע להבדיל בין הסבר כפול לבין כלל החלטה שבמקום. "
-                "לעבור עליהם בשלב 3 ב-`STRUCTURE-CHECK.md`, או להתעלם.", ""]
-        out += [f"- `{i['where']}`: {i['what']}" for i in r.review]
-        out.append("")
-    out += ["## מה הסקריפט לא בודק", "",
-            "- סתירות בתוכן (שני קבצים שאומרים דברים שונים בניסוח שונה): שלב 3 ב-`STRUCTURE-CHECK.md`.",
-            "- האם הסקיל הנכון באמת נטען ומה נקרא בפועל: להריץ עם `--langfuse` (שלב 6).", ""]
-    return "\n".join(out)
+    return out + ["```", ""]
+
+
+def render_suite(skills, r: Report, root: Path, ran_usage: bool) -> dict[str, str]:
+    """One Markdown file per check, plus a summary. Returns {file name: content}."""
+    files, rows = {}, []
+    for n, key, areas, title in CHECKS:
+        items = [i for i in r.items if i["area"] in areas]
+        body = [f"# בדיקה {n}: {title}", "", HEAD, ""]
+        if key == "index":
+            body += ["## האינדקס (כל תיאור חתוך ל-57 תווים, כמו בפרומפט)", ""] + index_md(skills)
+        if key == "knowledge":
+            km = r.kb_map
+            if km and km["files"]:
+                body += ["## מפת הפניות", "", "**כל קובץ ידע ← הסקילים שמפנים אליו** (ריק = רפיקי לא יגיע אליו)", ""]
+                body += [f"- `{f}` ← {', '.join(v) if v else '**אף סקיל**'}" for f, v in km["files"].items()]
+                body += ["", "**כל סקיל → קבצי הידע שלו** (ריק תקין לסקיל שלא צריך ידע)", ""]
+                body += [f"- `{k}` → {', '.join(v) if v else '-'}" for k, v in km["skills"].items()] + [""]
+            else:
+                body += ["לא נבדקה תיקיית נולג'בייס מחוץ לסקילים (להריץ עם `--kb <תיקייה>`).", ""]
+        if key == "usage":
+            u = r.usage
+            if not ran_usage:
+                body += ["**לא רצה.** להריץ עם `--langfuse` (ANALYZE.md, שלב 2).", ""]
+                files[f"check-{n}-{key}.md"] = "\n".join(body)
+                rows.append((n, title, "לא רצה", "", "", ""))
+                continue
+            body += [f"**טרייסים:** {u['traces']}", "", "## קבצי ידע שנקראו (כמה טרייסים)", ""]
+            body += [f"- `{f}`: {c}" for f, c in u["read_count"].most_common()] or ["- אף אחד"]
+            body += ["", "## סקילים שנטענו", ""]
+            body += [f"- `{k}`: {c}" for k, c in u["skill_count"].most_common()] or ["- אף אחד"]
+            body += ["", "שורה לכל טרייס: `routing.md`.", ""]
+        body += ["## ממצאים", ""] + findings_md(items)
+        if key == "knowledge" and r.review:
+            body += ["## לקריאה (חשד, לא ממצא)", "",
+                     "כללי אצבע על התוכן. הסקריפט לא מבדיל בין הסבר כפול לבין כלל החלטה שבמקום: ANALYZE.md, בדיקה 6.", ""]
+            body += [f"- `{i['where']}`: {i['what']}" for i in r.review] + [""]
+        files[f"check-{n}-{key}.md"] = "\n".join(body)
+        c = collections.Counter(i["severity"] for i in items)
+        rows.append((n, title, "רצה", c["high"], c["medium"], c["low"]))
+    summ = [f"# סוויטת מבנה: סיכום · {dt.datetime.now():%Y-%m-%d %H:%M}", "", HEAD, "",
+            f"**ריפו:** `{root}` · **סקילים:** {len(skills)} · **קבצי ידע:** {len((r.kb_map or {}).get('files', {}))}", "",
+            "| # | בדיקה | מצב | גבוה | בינוני | נמוך | קובץ |", "|---|---|---|---|---|---|---|"]
+    summ += [f"| {n} | {t} | {st} | {h} | {m} | {lo} | `check-{n}-{CHECKS[n - 1][1]}.md` |" for n, t, st, h, m, lo in rows]
+    summ += ["", f"לקריאה (חשדות על התוכן): {len(r.review)}", "",
+             "## השלב הבא", "", "ה-LLM ממשיך לפי `ANALYZE.md`: מאמת כל ממצא, מריץ את בדיקות 9–11 (שיפוט), "
+             "מדרג לפי השפעה על תשובה מדויקת וקצרה, שואל אותך רק מה שהקבצים לא עונים עליו, וכותב `final-report.md`.", ""]
+    files["00-summary.md"] = "\n".join(summ)
+    if r.routing:
+        files["routing.md"] = "# ניתוב בפועל: שאלה → סקילים שנטענו · ידע שנקרא · כמה כלים\n\n" + "\n".join(r.routing) + "\n"
+    return files
 
 
 def main(argv=None) -> int:
@@ -575,13 +603,13 @@ def main(argv=None) -> int:
     ap.add_argument("--skills", default="skills")
     ap.add_argument("--soul", default="SOUL.md")
     ap.add_argument("--kb", action="append", default=[], help="knowledge folder outside skills (repeatable)")
-    ap.add_argument("--out", help="report path (default: guides/2026-12-22/checks/out/structure-<date>/static-report.md)")
-    ap.add_argument("--explain-skill", help="optional: a skill that should reach ALL knowledge (e.g. user-question); off by default")
+    ap.add_argument("--out", help="output folder (default: guides/2026-12-22/checks/out/structure-<date>/)")
+    ap.add_argument("--explain-skill", help="optional: a skill that should reach ALL knowledge (e.g. user-question)")
     ap.add_argument("--langfuse", action="store_true",
-                    help="read every trace straight from Langfuse (URL and keys from env; see LANGFUSE_MISSING)")
+                    help="check 8: read every trace straight from Langfuse (URL and keys from env; see LANGFUSE_MISSING)")
     ap.add_argument("--since", help="with --langfuse: only traces from this date (default: all)")
-    ap.add_argument("--traces", help=argparse.SUPPRESS)  # an old lf_traces.py export, still accepted
-    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--traces", help=argparse.SUPPRESS)  # an lf_traces.py export, still accepted
+    ap.add_argument("--json", action="store_true", help="print everything as JSON instead of writing files")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
     skills_dir = root / a.skills
@@ -600,25 +628,26 @@ def main(argv=None) -> int:
     check_context(root, r)
     r.kb_map = kb_map(root, a.kb, skills, r)
     names = {s_["name"] or s_["folder"] for s_ in skills}
-    explain = a.explain_skill
-    check_split(root, a.kb, skills, r.kb_map, explain, r)
-    if a.langfuse or a.traces:
+    check_split(root, a.kb, skills, r.kb_map, a.explain_skill, r)
+    ran_usage = bool(a.langfuse or a.traces)
+    if ran_usage:
         src = langfuse_records(a.since) if a.langfuse else a.traces
-        check_usage(src, root, list(r.kb_map["files"]), names, explain, r)
+        check_usage(src, root, list(r.kb_map["files"]), names, a.explain_skill, r)
+    data = {"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
+                                          "conditions", "support")} for s in skills],
+            "knowledge_map": r.kb_map, "findings": r.items, "review": r.review,
+            "usage": {k: (dict(v) if isinstance(v, collections.Counter) else v) for k, v in (r.usage or {}).items()}}
     if a.json:
-        print(json.dumps({"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
-                                                        "conditions", "support")} for s in skills],
-                          "knowledge_map": r.kb_map, "findings": r.items, "review": r.review,
-                          "usage": {k: (dict(v) if isinstance(v, collections.Counter) else v) for k, v in (r.usage or {}).items()}}, ensure_ascii=False, indent=2))
+        print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
-        out = Path(a.out) if a.out else root / "guides/2026-12-22/checks/out" / f"structure-{dt.date.today()}" / "static-report.md"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(render(skills, r, root), encoding="utf-8")
-        if r.routing:
-            (out.parent / "routing.md").write_text("# ניתוב בפועל: שאלה → סקילים שנטענו · ידע שנקרא · כמה כלים\n\n"
-                                                    + "\n".join(r.routing) + "\n", encoding="utf-8")
+        out = Path(a.out) if a.out else root / "guides/2026-12-22/checks/out" / f"structure-{dt.date.today()}"
+        out.mkdir(parents=True, exist_ok=True)
+        for name, text in render_suite(skills, r, root, ran_usage).items():
+            (out / name).write_text(text, encoding="utf-8")
+        (out / "findings.json").write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
         high = sum(1 for i in r.items if i["severity"] == "high")
-        print(f"{len(skills)} skills, {len(r.items)} findings ({high} high) -> {out}")
+        print(f"{len(skills)} skills, {len(r.items)} findings ({high} high), {len(r.review)} for reading -> {out}")
+        print(f"next: {Path(__file__).resolve().parent / 'ANALYZE.md'}")
     return 1 if any(i["severity"] == "high" for i in r.items) else 0
 
 

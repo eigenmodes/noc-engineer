@@ -1,8 +1,8 @@
 # How to give Hermes its information: the practice in detail (v0.22.5)
 
 Every rule below was read in the Hermes v0.22.5 code; the file is named where it matters. Read this before adding
-or moving anything in `SOUL.md`, the knowledge base or the skills. `STRUCTURE-CHECK.md` checks a project against it;
-`check_structure.py` does the mechanical part in seconds.
+or moving anything in `SOUL.md`, the knowledge base or the skills. `structure-suite/` checks a project against it:
+`suite.py` runs the checks in seconds, `ANALYZE.md` tells the LLM how to analyse them and what to ask the owner.
 
 ## 1. The one principle
 
@@ -85,7 +85,7 @@ protection (`start.sh` overwrite, `write_approval`, or a read-only location).
 | Who Rafiki is, tone, language, what to do when unsure, the few hard rules | `SOUL.md` | Skills (repeating SOUL), memory |
 | A rule that must hold every single time | Code: a plugin hook or the tool itself | Only as text (text can be ignored) |
 | A procedure: how to investigate X, how to open a ticket | One skill per intent: `SKILL.md` | `SOUL.md` |
-| Knowledge: terms, investigation path, system map, environment | A knowledge skill's `references/`, one topic per file | `SOUL.md`, memory, one huge file |
+| Knowledge: terms, investigation path, system map, environment | One topic per file: in the skill's `references/` if only that skill uses it, or in a knowledge folder that every skill needing it points to (6.1) | `SOUL.md`, memory, one huge file |
 | Data that changes: metrics, tickets, current config, the Meteor report | A tool that fetches it live | A copied file |
 | What the agent learned and the owner approved | `MEMORY.md` (small) or a skill in git | Unreviewed, forever |
 | Instructions for Claude Code | `.claude/` and `CLAUDE.md` in the dev repo | The bot's working directory |
@@ -96,7 +96,7 @@ protection (`start.sh` overwrite, `write_approval`, or a read-only location).
 - **A short routing table is allowed, and helps** (a few lines: kind of request → skill), because the index shows
   only 57 characters per skill. Keep it to the skills that are chosen directly, and update it with every skill
   added, renamed or removed: a table that names a missing skill, or leaves out a new one, misroutes.
-  `check_structure.py` checks both.
+  `structure-suite/suite.py` checks both.
 - **No paths, commands, field names or procedures.** They belong to skills and change more often.
 - **Hard rules: few, short, not contradicting each other.** Five clear rules are followed; thirty are not.
 - **Guide, do not cage.** State the goal and the boundary, not a script for every case.
@@ -179,7 +179,7 @@ a table-of-contents file in the knowledge folder (`knowledge-base/README.md`, on
 when to read it) lets it reach every topic without listing each file. No skill explains a topic
 itself; a decision rule a step needs ("above X, check Y") stays in the step, or better, in the tool's output.
 Knowledge outside `skills/` is read with `read_file` (toolset `file`) or the terminal: `skill_view` lists only files
-inside the skill's own folder. `check_structure.py --kb <folder>` checks reach; with `--langfuse` it reads every trace
+inside the skill's own folder. `structure-suite/suite.py --kb <folder>` checks reach; with `--langfuse` it reads every trace
 and shows what was really read.
 
 ## 7. Memory in detail
