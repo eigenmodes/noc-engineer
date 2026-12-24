@@ -240,7 +240,7 @@ docs generator, PR): skip them.
 | # | What | Hermes expects |
 |---|---|---|
 | 9.1 | Frontmatter | starts at the first byte with `---`; `name` (lowercase, hyphens, = folder name), `description`, `version`; `metadata.hermes.tags`, `related_skills` (only skills that exist), `requires_toolsets` when the skill needs a toolset; secrets in `required_environment_variables`; `platforms` only if limited |
-| 9.2 | `description` | one sentence, ends with a period, says what it does and when, no marketing words; Hermes' own limit is 60 characters (the description is in the prompt every turn). Longer is a question to the owner, not a failure |
+| 9.2 | `description` | one sentence, ends with a period, says what it does and when, no marketing words. **The skills index cuts it at 57 characters + `...`** (`SKILL_PROMPT_DESC_LIMIT = 60`, `agent/skill_utils.py`): the trigger must be inside the first 57 characters, or the model never sees it. Longer is a finding |
 | 9.3 | Body order | intro of 2–3 lines, `## When to Use` (with "Don't use for"), `## Prerequisites`, `## How to Run`, `## Quick Reference`, `## Procedure`, `## Pitfalls`, `## Verification`. Minimum: When to Use, the procedure, Pitfalls, Verification |
 | 9.4 | Procedure | numbered steps, each ending with a checkable result; no lines that change nothing ("be careful") |
 | 9.5 | Size | about 100 lines for a simple skill, 200 for a complex one; long material in `references/`, logic in `scripts/`, pointed to from `SKILL.md` |

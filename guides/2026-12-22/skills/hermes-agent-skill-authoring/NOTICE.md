@@ -15,9 +15,11 @@ No contradiction on what works. `references/creating-skills.md` is the format He
   `required_environment_variables`, `${HERMES_SKILL_DIR}` for scripts.
 - Take from `SKILL.md`: section order, checkable steps, size targets, no router skills, no machine-local paths.
 - Hermes-repo only, skip: bundled vs optional tier, author credit, docs generator, tests path, PR.
-- Differs, owner's choice: `SKILL.md` wants descriptions of 60 characters or less (a Hermes-repo review rule; the
-  loader accepts up to 1024) and commands written as `terminal(command="...")`; the docs page shows plain commands
-  in code blocks with `${HERMES_SKILL_DIR}`.
+- Description length is not a style choice: the skills index in the system prompt cuts every description at
+  57 characters + `...` (`SKILL_PROMPT_DESC_LIMIT = 60` in `agent/skill_utils.py`; 1,024 is only what a write
+  accepts). Keep the trigger inside the first 57 characters.
+- Differs, owner's choice: `SKILL.md` wants commands written as `terminal(command="...")`; the docs page shows
+  plain commands in code blocks with `${HERMES_SKILL_DIR}`.
 
 ## Two copies
 
