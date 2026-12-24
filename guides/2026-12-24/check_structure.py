@@ -29,7 +29,7 @@ What it checks (sections refer to HERMES-INFORMATION-ARCHITECTURE.md):
              not point to (for reading); a table-of-contents file (README.md/INDEX.md), if there is one, lists every
              file; with --explain-skill, that skill reaches all knowledge; skills with no action at all. Content guesses (a skill heading named like a
              knowledge file, long paragraphs without a command) are listed for reading, not as findings (3, 6)
-  usage      with --traces <lf_traces export>: knowledge files never read, general questions answered without
+  usage      with --langfuse (every trace, read from the API; credentials from env, never stored): knowledge files never read, general questions answered without
              reading knowledge, a knowledge file an action skill reads almost every time, deep reads  (6a)
   context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
 """
@@ -40,6 +40,7 @@ import collections
 import datetime as dt
 import itertools
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -110,6 +111,7 @@ class Report:
         self.items: list[dict] = []
         self.review: list[dict] = []
         self.usage: dict | None = None
+        self.routing: list[str] = []
 
     def add(self, sev, area, where, what, todo):
         self.items.append({"severity": sev, "area": area, "where": where, "what": what, "todo": todo})
@@ -411,15 +413,59 @@ def kb_reach(root: Path, kb_dirs: list[str], skills) -> set[str]:
     return reached
 
 
-def check_usage(path: str, root: Path, kb_files: list[str], skill_names: set[str], explain: str | None, r: Report):
-    """What really happened, from an lf_traces.py export: which skills loaded, which knowledge files were read."""
-    recs = []
+LF_ENV = {"url": ("LANGFUSE_URL", "LANGFUSE_HOST", "HERMES_LANGFUSE_BASE_URL"),
+          "public key": ("LANGFUSE_PUBLIC_KEY", "HERMES_LANGFUSE_PUBLIC_KEY"),
+          "secret key": ("LANGFUSE_SECRET_KEY", "HERMES_LANGFUSE_SECRET_KEY")}
+
+
+def langfuse_records(since: str | None) -> list[dict]:
+    """Every trace in Langfuse (or since a date), read straight from the API. Keeps only what the usage check needs:
+    the question, its kind, and each tool call's name and command. Generations (the big prompts) are not downloaded."""
+    missing = [k for k, names in LF_ENV.items() if not any(os.environ.get(n) for n in names)]
+    if missing:
+        sys.exit("LANGFUSE_MISSING: ask the owner for the Langfuse " + ", ".join(missing) + ". Run again with them as "
+                 "environment variables on the same command line (LANGFUSE_URL=... LANGFUSE_PUBLIC_KEY=... "
+                 "LANGFUSE_SECRET_KEY=...). Never write them to a file, the report, git or memory.")
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "2026-12-22" / "checks"))
+    import lf_traces as lf
+    api = lf.Langfuse()
+    q = {"fromTimestamp": lf.iso(since)} if since else {}
+    recs = {}
     try:
-        with open(path, encoding="utf-8") as fh:
-            recs = [json.loads(line) for line in fh if line.strip()]
-    except (OSError, ValueError) as e:
-        r.add("medium", "usage", path, f"לא הצלחתי לקרוא את קובץ הטרייסים: {e}", "להריץ `lf_traces.py export` ולהעביר את הקובץ.")
-        return
+        for n, tr in enumerate(api.pages("/api/public/traces", dict(q, orderBy="timestamp.asc"), 10**9), 1):
+            question = lf.text_of(tr.get("input"))[:500]
+            recs[tr["id"]] = {"id": tr["id"], "question": question, "kind": lf.classify(question, tr), "tools": [],
+                              "url": tr.get("htmlPath")}
+            if n % 1000 == 0:
+                print(f"  {n} traces...", file=sys.stderr)
+        oq = {"fromStartTime": lf.iso(since)} if since else {}
+        for typ in ("TOOL", "SPAN", "EVENT"):
+            try:
+                for o in api.pages("/api/public/observations", dict(oq, type=typ), 10**9):
+                    t = recs.get(o.get("traceId"))
+                    if t is not None and lf.is_tool(o):
+                        t["tools"].append({"name": o.get("name"), "command": lf.command_of(o), "start": o.get("startTime") or ""})
+            except RuntimeError as e:
+                if "HTTP 400" not in str(e):  # an older Langfuse has no TOOL type
+                    raise
+    except RuntimeError as e:
+        sys.exit(f"LANGFUSE_ERROR: {e}. On the closed network, an in-cluster address may need NO_PROXY=<host>.")
+    for t in recs.values():
+        t["tools"].sort(key=lambda x: x["start"])
+    return list(recs.values())
+
+
+def check_usage(source, root: Path, kb_files: list[str], skill_names: set[str], explain: str | None, r: Report):
+    """What really happened: which skills loaded, which knowledge files were read. source = records or a JSONL path."""
+    path = source if isinstance(source, str) else "langfuse"
+    recs = source if isinstance(source, list) else []
+    if isinstance(source, str):
+        try:
+            with open(source, encoding="utf-8") as fh:
+                recs = [json.loads(line) for line in fh if line.strip()]
+        except (OSError, ValueError) as e:
+            r.add("medium", "usage", path, f"לא הצלחתי לקרוא את קובץ הטרייסים: {e}", "להריץ עם `--langfuse` במקום.")
+            return
     names = {f: Path(f).name for f in kb_files}
     unique = {n for n in names.values() if list(names.values()).count(n) == 1 and n not in INDEX_NAMES}
     rows = []
@@ -432,6 +478,8 @@ def check_usage(path: str, root: Path, kb_files: list[str], skill_names: set[str
     u = {"traces": len(rows), "read_count": collections.Counter(f for x in rows for f in x["reads"]),
          "skill_count": collections.Counter(n for x in rows for n in x["loaded"])}
     r.usage = u
+    r.routing = [f"- \"{short(x['t'].get('question', ''), 100)}\" → {', '.join(sorted(x['loaded'])) or 'בלי סקיל'}"
+                 f" · ידע: {', '.join(sorted(x['reads'])) or '-'} · כלים: {len(x['t'].get('tools') or [])}" for x in rows]
     if not rows:
         return
     if not u["read_count"] and len(rows) >= 10:
@@ -498,7 +546,7 @@ def render(skills, r: Report, root: Path) -> str:
         out.append("")
     u = r.usage
     if u:
-        out += [f"## שימוש בפועל ({u['traces']} טרייסים מלאנגפיוז)", "", "**קבצי ידע שנקראו** (כמה טרייסים)", ""]
+        out += [f"## שימוש בפועל ({u['traces']} טרייסים)", "", "**קבצי ידע שנקראו** (כמה טרייסים)", ""]
         out += [f"- `{f}`: {c}" for f, c in u["read_count"].most_common()] or ["- אף אחד"]
         out += ["", "**סקילים שנטענו**", ""]
         out += [f"- `{n}`: {c}" for n, c in u["skill_count"].most_common()] or ["- אף אחד"]
@@ -517,7 +565,7 @@ def render(skills, r: Report, root: Path) -> str:
         out.append("")
     out += ["## מה הסקריפט לא בודק", "",
             "- סתירות בתוכן (שני קבצים שאומרים דברים שונים בניסוח שונה): שלב 3 ב-`STRUCTURE-CHECK.md`.",
-            "- האם הסקיל הנכון באמת נטען ומה נקרא בפועל: להריץ עם `--traces <export.jsonl>` (שלב 6).", ""]
+            "- האם הסקיל הנכון באמת נטען ומה נקרא בפועל: להריץ עם `--langfuse` (שלב 6).", ""]
     return "\n".join(out)
 
 
@@ -529,7 +577,10 @@ def main(argv=None) -> int:
     ap.add_argument("--kb", action="append", default=[], help="knowledge folder outside skills (repeatable)")
     ap.add_argument("--out", help="report path (default: guides/2026-12-22/checks/out/structure-<date>/static-report.md)")
     ap.add_argument("--explain-skill", help="optional: a skill that should reach ALL knowledge (e.g. user-question); off by default")
-    ap.add_argument("--traces", help="lf_traces.py export (JSONL): what Rafiki really loaded and read")
+    ap.add_argument("--langfuse", action="store_true",
+                    help="read every trace straight from Langfuse (URL and keys from env; see LANGFUSE_MISSING)")
+    ap.add_argument("--since", help="with --langfuse: only traces from this date (default: all)")
+    ap.add_argument("--traces", help=argparse.SUPPRESS)  # an old lf_traces.py export, still accepted
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
@@ -551,8 +602,9 @@ def main(argv=None) -> int:
     names = {s_["name"] or s_["folder"] for s_ in skills}
     explain = a.explain_skill
     check_split(root, a.kb, skills, r.kb_map, explain, r)
-    if a.traces:
-        check_usage(a.traces, root, list(r.kb_map["files"]), names, explain, r)
+    if a.langfuse or a.traces:
+        src = langfuse_records(a.since) if a.langfuse else a.traces
+        check_usage(src, root, list(r.kb_map["files"]), names, explain, r)
     if a.json:
         print(json.dumps({"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
                                                         "conditions", "support")} for s in skills],
@@ -562,6 +614,9 @@ def main(argv=None) -> int:
         out = Path(a.out) if a.out else root / "guides/2026-12-22/checks/out" / f"structure-{dt.date.today()}" / "static-report.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(render(skills, r, root), encoding="utf-8")
+        if r.routing:
+            (out.parent / "routing.md").write_text("# ניתוב בפועל: שאלה → סקילים שנטענו · ידע שנקרא · כמה כלים\n\n"
+                                                    + "\n".join(r.routing) + "\n", encoding="utf-8")
         high = sum(1 for i in r.items if i["severity"] == "high")
         print(f"{len(skills)} skills, {len(r.items)} findings ({high} high) -> {out}")
     return 1 if any(i["severity"] == "high" for i in r.items) else 0

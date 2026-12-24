@@ -84,27 +84,30 @@ skills included unless opt-out is in place. Then, for every skill:
 
 ## Step 6. Routing test (does the right skill load?)
 
-### 6a. Real routing, from Langfuse
+### 6a. Real routing, from Langfuse (every trace in the system)
+Ask the owner for three values: the Langfuse URL, the public key and the secret key. Put them only as environment
+variables on the command line of this one command. Do not write them to a file, the report, git or memory, and do
+not repeat them back.
 ```bash
-python3 guides/2026-12-22/checks/lf_traces.py export --since "$(date -d '7 days ago' +%F)T00:00:00+02:00" \
-    --out $OUT/traces-7d.jsonl
+LANGFUSE_URL=<url> LANGFUSE_PUBLIC_KEY=<pk> LANGFUSE_SECRET_KEY=<sk> \
+  python3 guides/2026-12-24/check_structure.py --kb knowledge-base --langfuse
 ```
-Each line has `tools`: the calls in order, with `name` and `command`. A `skill_view` call's `command` is the skill
-it loaded. For every trace, write: the user's request (shortened, no customer data), the skills loaded in order.
-Then report:
+It reads every trace (add `--since 2026-12-01` to narrow it). It downloads only tool calls, not the prompts. If it
+stops with `LANGFUSE_MISSING`, a value is missing: ask for it. If it cannot reach the address, add `NO_PROXY=<host>`.
+
+It writes, next to the report:
+- In the report: skills loaded and knowledge files read, with counts; general questions answered without reading any
+  knowledge file; knowledge files never read; a knowledge file an action skill reads in 60% or more of its runs
+  (what it needs every time belongs in the tool's output); traces that read 3 or more knowledge files.
+- `routing.md`: one line per trace: the question, the skills loaded, the knowledge read, how many tool calls.
+
+From `routing.md` you judge (the script cannot):
 - **Wrong first choice:** a skill loaded and then dropped for another one in the same turn.
 - **No skill** for a request that one of the skills covers.
 - **A skill that does not fit** the request, or two skills loaded that give different instructions.
-- **Unused skills:** loaded by no trace in the window (dead, or never chosen because of their description).
-Count per skill: times loaded, times it was the right one.
-
-The counts and the knowledge reads come from the script; the judgement (was it the right skill) is yours:
-```bash
-python3 guides/2026-12-24/check_structure.py --kb knowledge-base --traces $OUT/traces-7d.jsonl
-```
-It adds to the report: skills loaded and knowledge files read, with counts; general questions answered without
-reading any knowledge file; knowledge files never read; a knowledge file an action skill reads in 60% or more of its
-runs (what it needs every time belongs in the tool's output).
+- **Unused skills:** loaded by no trace (dead, or never chosen because of their description).
+Report examples shortened and without customer data. At the end, tell the owner he can rotate the secret key, since
+it passed through this chat.
 
 ### 6b. Offline test, for skills with few or no traces
 

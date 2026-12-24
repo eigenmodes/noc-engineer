@@ -1,6 +1,7 @@
 """guides/2026-12-24/check_structure.py on a small fake repo: each kind of finding, and that it changes nothing."""
 import importlib.util
 import json
+import pytest
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
@@ -174,3 +175,56 @@ def test_usage_from_traces(tmp_path, capsys):
     assert any(x["where"] == "measure-hermeticity" and "5 מתוך 5" in x["what"] for x in use)
     assert any("coupling.md" in x["what"] and "לא נקראו" in x["what"] for x in use)
     assert out["usage"]["read_count"] == {"knowledge-base/hermeticity.md": 5}
+
+
+def test_usage_straight_from_langfuse(tmp_path, capsys, monkeypatch):
+    import http.server
+    import threading
+    import urllib.parse
+    kb_repo(tmp_path)
+    traces = [{"id": "t1", "input": "what is coupling?"}, {"id": "t2", "input": "check hermeticity on srv1"}]
+    obs = [{"traceId": "t1", "type": "TOOL", "name": "skill_view", "input": {"name": "user-question"}, "startTime": "1"},
+           {"traceId": "t2", "type": "TOOL", "name": "read_file",
+            "input": {"path": "/opt/noc-engineer/knowledge-base/hermeticity.md"}, "startTime": "2"}]
+    seen = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            u = urllib.parse.urlparse(self.path)
+            q = dict(urllib.parse.parse_qsl(u.query))
+            seen.append((u.path, q.get("type"), self.headers.get("Authorization", "")))
+            if u.path.endswith("/observations") and q.get("type") == "EVENT":
+                self.send_response(400); self.end_headers(); return
+            rows = traces if u.path.endswith("/traces") else obs if q.get("type") == "TOOL" else []
+            body = json.dumps({"data": rows, "meta": {"totalPages": 1}}).encode()
+            self.send_response(200); self.end_headers(); self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("LANGFUSE_URL", f"http://127.0.0.1:{srv.server_port}")
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+    try:
+        _, out = run(tmp_path, capsys, "--kb", "knowledge-base", "--langfuse")
+    finally:
+        srv.shutdown()
+    assert out["usage"]["traces"] == 2
+    assert out["usage"]["read_count"] == {"knowledge-base/hermeticity.md": 1}
+    assert out["usage"]["skill_count"] == {"user-question": 1}
+    assert not any(q == "GENERATION" for _, q, _ in seen)        # the big prompts are never downloaded
+    assert "sk-test" not in json.dumps(out)
+
+
+def test_langfuse_without_credentials_asks(tmp_path, capsys, monkeypatch):
+    kb_repo(tmp_path)
+    for names in ("LANGFUSE_URL", "LANGFUSE_HOST", "HERMES_LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY",
+                  "HERMES_LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "HERMES_LANGFUSE_SECRET_KEY"):
+        monkeypatch.delenv(names, raising=False)
+    with pytest.raises(SystemExit) as e:
+        cs.main(["--root", str(tmp_path), "--kb", "knowledge-base", "--langfuse", "--json"])
+    assert "LANGFUSE_MISSING" in str(e.value) and "secret key" in str(e.value)

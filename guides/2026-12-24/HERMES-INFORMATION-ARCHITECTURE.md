@@ -179,8 +179,8 @@ a table-of-contents file in the knowledge folder (`knowledge-base/README.md`, on
 when to read it) lets it reach every topic without listing each file. No skill explains a topic
 itself; a decision rule a step needs ("above X, check Y") stays in the step, or better, in the tool's output.
 Knowledge outside `skills/` is read with `read_file` (toolset `file`) or the terminal: `skill_view` lists only files
-inside the skill's own folder. `check_structure.py --kb <folder>` checks the index and reach; `--traces <export>`
-checks what was really read.
+inside the skill's own folder. `check_structure.py --kb <folder>` checks reach; with `--langfuse` it reads every trace
+and shows what was really read.
 
 ## 7. Memory in detail
 
