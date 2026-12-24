@@ -75,3 +75,22 @@ def test_clean_repo_and_report(tmp_path, capsys):
 
 def test_no_skills_folder(tmp_path):
     assert cs.main(["--root", str(tmp_path)]) == 2
+
+
+def test_knowledge_base(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path and where to look for a fault.",
+          "## When to Use\n- references/big.md: details\n", files=[("references/big.md", "x\n" * 400)])
+    (tmp_path / "skills" / "loose.md").write_text("knowledge with no skill")
+    kb = tmp_path / "knowledge"
+    kb.mkdir()
+    (kb / "a.md").write_text("## A\n")
+    (tmp_path / "SOUL.md").write_text("# Rafiki\n")
+    _, out = run(tmp_path, capsys)                      # no --kb: the folder is pointed out, not silently skipped
+    k = [x for x in out["findings"] if x["area"] == "knowledge"]
+    assert any("knowledge" in x["where"] and "--kb" in x["todo"] for x in k)
+    assert any(x["where"].endswith("skills/loose.md") and x["severity"] == "high" for x in k)
+    assert any("big.md" in x["where"] for x in k)       # 400 lines: too big for one fact
+    _, out = run(tmp_path, capsys, "--kb", "knowledge")
+    k = [x for x in out["findings"] if x["area"] == "knowledge"]
+    assert not any("--kb" in x["todo"] for x in k)
+    assert any(x["where"] == "knowledge/a.md" for x in k)   # orphan: no skill points to it

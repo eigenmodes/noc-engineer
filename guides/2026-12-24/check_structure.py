@@ -20,7 +20,9 @@ What it checks (sections refer to HERMES-INFORMATION-ARCHITECTURE.md):
              reference files no SKILL.md says when to open, scripts without ${HERMES_SKILL_DIR}       (2.4, 6)
   soul       size, skills named in SOUL that do not exist, skills a routing table leaves out,
              paths and commands in SOUL                                                             (4)
-  knowledge  knowledge files outside skills that no skill points to, the same heading in two files  (6)
+  knowledge  knowledge files outside skills that no skill points to, files under skills/ outside any skill,
+             knowledge files too big to load for one fact, the same heading in two files, a knowledge folder
+             that was not passed with --kb                                                          (6)
   context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
 """
 from __future__ import annotations
@@ -209,9 +211,41 @@ def check_soul(soul: Path, skills, r: Report):
                   "להעביר לסקיל המתאים. SOUL אומר מה ולמה, הסקיל אומר איך.")
 
 
-def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report):
+KB_FILE_MAX_LINES = 300
+KB_FILE_MAX_CHARS = 20_000
+KB_GUESS = ("knowledge", "knowledge-base", "knowledgebase", "kb", "docs", "wiki", "nolij", "noledge")
+
+
+def check_kb_size(f: Path, label: str, r: Report):
+    try:
+        text = f.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return
+    n = text.count("\n") + 1
+    if n > KB_FILE_MAX_LINES or len(text) > KB_FILE_MAX_CHARS:
+        r.add("medium", "knowledge", label, f"קובץ ידע גדול: {n} שורות, {len(text)} תווים. כשרפיקי צריך שורה אחת ממנו, "
+              "הוא טוען את כולו: הקשר מתנפח, יותר דחיסות, ופחות קשב לשאר.",
+              "לפצל לפי נושא (קובץ לכל נושא, עד כמה מאות שורות) ולהוסיף שורת אינדקס לכל חלק.")
+
+
+def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report, skills_dir: Path):
     all_text = "\n".join(s["text"] for s in skills)
     files = []
+    skill_dirs = [s["dir"] for s in skills]
+    for f in sorted(skills_dir.rglob("*")):
+        if f.is_file() and f.suffix.lower() in (".md", ".txt", ".yaml", ".yml") and f.name not in ("SKILL.md", "DESCRIPTION.md") \
+                and not any(d in f.parents for d in skill_dirs):
+            r.add("high", "knowledge", str(f.relative_to(root)), "קובץ בתוך `skills/` שלא שייך לאף סקיל (אין SKILL.md מעליו): "
+                  "`skill_view` לא יכול לטעון אותו, והוא לא מופיע ברשימת הקבצים של אף סקיל.",
+                  "להעביר אותו ל-`references/` של הסקיל המתאים (בדרך כלל סקיל הידע) עם שורת אינדקס.")
+    if not kb_dirs:
+        cands = [d.name for d in sorted(root.iterdir()) if d.is_dir() and not d.name.startswith(".")
+                 and (d.name.lower() in KB_GUESS or len(list(d.rglob("*.md"))) >= 10)
+                 and d.name not in ("skills", "guides", "tests", "deploy", "node_modules")]
+        if cands:
+            r.add("medium", "knowledge", ", ".join(cands), "לא צוינה תיקיית נולג'בייס מחוץ לסקילים, אז היא לא נבדקה. "
+                  "תיקיות שנראות כמו ידע: " + ", ".join(cands) + ".",
+                  "להריץ שוב עם `--kb <תיקייה>` לכל תיקיית ידע, כדי לבדוק שרפיקי מגיע אליה ושהיא לא כפולה או גדולה מדי.")
     for d in kb_dirs:
         p = (root / d)
         if not p.exists():
@@ -221,12 +255,19 @@ def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report):
             if f.is_file() and f.suffix.lower() in (".md", ".txt", ".yaml", ".yml"):
                 files.append(f)
                 rel = str(f.relative_to(root))
+                check_kb_size(f, rel, r)
+                if f.name == "SKILL.md":
+                    r.add("medium", "knowledge", rel, "SKILL.md בתוך תיקיית הידע.",
+                          "אם התיקייה תיכנס ל-`skills/` או ל-`external_dirs`, זה יהפוך לסקיל באינדקס ויתחרה באחרים. לשנות שם.")
                 if f.name not in all_text and rel not in all_text:
                     r.add("high", "knowledge", rel, "קובץ ידע מחוץ לסקילים שאף SKILL.md לא מפנה אליו: רפיקי לא יודע שהוא קיים. "
                           "`start.sh` גם לא מעתיק אותו לפוד.",
                           "להעביר אותו ל-`references/` של סקיל הידע עם שורת אינדקס, או להפנות אליו מהאינדקס ולוודא שהוא מגיע לפוד.")
     for s in skills:
-        files += [s["dir"] / f for f in s["support"].get("references", []) if f.endswith(".md")]
+        for f in s["support"].get("references", []):
+            if f.endswith(".md"):
+                files.append(s["dir"] / f)
+                check_kb_size(s["dir"] / f, f"{s['name'] or s['folder']}/{f}", r)
     heads = {}
     for f in files:
         try:
@@ -299,7 +340,7 @@ def main(argv=None) -> int:
     check_body(skills, r, overlapping)
     check_links(skills, r)
     check_soul(root / a.soul, skills, r)
-    check_knowledge(root, a.kb, skills, r)
+    check_knowledge(root, a.kb, skills, r, skills_dir)
     check_context(root, r)
     if a.json:
         print(json.dumps({"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
