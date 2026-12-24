@@ -173,9 +173,12 @@ Aim at about 100 lines for a simple skill and 200 for a complex one; above that,
 The cleanest split, and the one this project follows: a knowledge file holds what a topic is and how to read it
 (`knowledge-base/hermeticity.md`); a skill holds what to do (`measure-hermeticity`: steps, the tool, and "for
 background or to interpret an unusual result, read `knowledge-base/hermeticity.md`"). The explain skill
-(`user-question`) points to every knowledge file for general questions. So every knowledge topic has an explaining
-consumer and usually an acting one, and no skill explains a topic itself. Thresholds the action needs every time
-belong in the tool's output, not in the knowledge file. `check_structure.py --kb <folder>` enforces this.
+(`user-question`) points to the knowledge folder's index (`knowledge-base/README.md`, one line per file: what it
+holds, when to read it), so a new knowledge file needs one index line and no skill edit. No skill explains a topic
+itself; a decision rule a step needs ("above X, check Y") stays in the step, or better, in the tool's output.
+Knowledge outside `skills/` is read with `read_file` (toolset `file`) or the terminal: `skill_view` lists only files
+inside the skill's own folder. `check_structure.py --kb <folder>` checks the index and reach; `--traces <export>`
+checks what was really read.
 
 ## 7. Memory in detail
 

@@ -118,22 +118,57 @@ def test_knowledge_map(tmp_path, capsys):
     assert "מפת הפניות לנולג'בייס" in text and "`knowledge-base/unused.md` ← **אף סקיל**" in text
 
 
-def test_knowledge_vs_actions(tmp_path, capsys):
+def kb_repo(tmp_path, index=True):
     skill(tmp_path, "user-question", "Answer general questions about the NOC system.",
-          "## When to Use\n- knowledge-base/hermeticity.md: what hermeticity is\n")
+          "## When to Use\n- general questions: read knowledge-base/README.md, then the file it points to\n" if index
+          else "## When to Use\n- knowledge-base/hermeticity.md: what hermeticity is\n")
     skill(tmp_path, "measure-hermeticity", "Measure rule hermeticity on a server.",
-          "## When to Use\n- a hermeticity check\n## Hermeticity\nHermeticity is ...\n## Procedure\n"
-          "1. `${HERMES_SKILL_DIR}/scripts/measure.py`\n", files=[("scripts/measure.py", "print(1)")])
+          "## When to Use\n- a hermeticity check\n## Hermeticity background\nsee below\n## Procedure\n"
+          "1. `${HERMES_SKILL_DIR}/scripts/measure.py`\n2. unusual result: read knowledge-base/hermeticity.md\n",
+          files=[("scripts/measure.py", "print(1)")])
     skill(tmp_path, "about-coupling", "Background on rule coupling.", "## When to Use\n- coupling\n\n" + "Coupling means " * 60)
     kb = tmp_path / "knowledge-base"
     kb.mkdir()
     (kb / "hermeticity.md").write_text("## What\n")
     (kb / "coupling.md").write_text("## What\n")
+    (kb / "packet-loss.md").write_text("## What\n")
+    if index:
+        (kb / "README.md").write_text("- hermeticity.md: what it is\n- coupling.md: enrichment\n")
     (tmp_path / "SOUL.md").write_text("# Rafiki\n")
+
+
+def test_knowledge_vs_actions_with_index(tmp_path, capsys):
+    kb_repo(tmp_path)
     _, out = run(tmp_path, capsys, "--kb", "knowledge-base")
     split = [x for x in out["findings"] if x["area"] == "split"]
-    assert any(x["where"] == "knowledge-base/coupling.md" and "user-question" in x["what"] for x in split)
-    assert any(x["where"] == "measure-hermeticity" and "hermeticity.md" in x["what"] for x in split)
+    assert any(x["where"] == "knowledge-base/README.md" and "packet-loss.md" in x["what"] for x in split)
+    assert not any(x["where"] == "user-question" for x in split)          # points to the index: enough
     assert any(x["where"] == "about-coupling" and "בלי שום פעולה" in x["what"] for x in split)
-    assert any(x["where"] == "about-coupling" and "פסקאות" in x["what"] for x in split)
-    assert not any(x["where"] == "user-question" for x in split)
+    assert not any(x["where"] == "measure-hermeticity" for x in split)    # guesses are not findings
+    assert any(x["where"] == "measure-hermeticity" for x in out["review"])
+    assert any(x["where"] == "about-coupling" for x in out["review"])
+    kn = [x for x in out["findings"] if x["area"] == "knowledge" and x["severity"] == "high"]
+    assert [x["where"] for x in kn] == ["knowledge-base/packet-loss.md"]  # coupling.md is reached through the index
+
+
+def test_knowledge_without_index(tmp_path, capsys):
+    kb_repo(tmp_path, index=False)
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base")
+    f = [x for x in out["findings"] if x["area"] == "split" and x["where"] == "user-question"]
+    assert len(f) == 1 and "2 מתוך 3" in f[0]["what"] and "README.md" in f[0]["todo"]
+
+
+def test_usage_from_traces(tmp_path, capsys):
+    kb_repo(tmp_path)
+    sv = lambda n: {"name": "skill_view", "command": n}
+    rd = lambda f: {"name": "read_file", "command": json.dumps({"path": f"/opt/noc-engineer/knowledge-base/{f}"})}
+    recs = [{"question": "what is coupling?", "kind": "general", "tools": [sv("user-question")]}]
+    recs += [{"question": f"check {i}", "kind": "action", "tools": [sv("measure-hermeticity"), rd("hermeticity.md")]} for i in range(5)]
+    tr = tmp_path / "traces.jsonl"
+    tr.write_text("\n".join(json.dumps(x) for x in recs))
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base", "--traces", str(tr))
+    use = [x for x in out["findings"] if x["area"] == "usage"]
+    assert any("1 שאלות כלליות" in x["what"] for x in use)
+    assert any(x["where"] == "measure-hermeticity" and "5 מתוך 5" in x["what"] for x in use)
+    assert any("coupling.md" in x["what"] and "לא נקראו" in x["what"] for x in use)
+    assert out["usage"]["read_count"] == {"knowledge-base/hermeticity.md": 5}

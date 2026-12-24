@@ -24,14 +24,18 @@ What it checks (sections refer to HERMES-INFORMATION-ARCHITECTURE.md):
              knowledge files too big to load for one fact, the same heading in two files, a knowledge folder
              that was not passed with --kb, knowledge paths in skills that do not exist, and a map of which
              skill points to which knowledge file                                                    (6)
-  split      knowledge = information, skill = actions on it (with --kb): the explain skill points to every
-             knowledge file, a skill does not explain a topic that has its own knowledge file, long explanation
-             paragraphs inside skills, skills with no action at all                                  (3, 6)
+  split      knowledge = information, skill = actions on it (with --kb): every knowledge file is listed in the
+             folder index (README.md/INDEX.md) and the explain skill points to that index (or, with no index,
+             to every file); skills with no action at all. Content guesses (a skill heading named like a
+             knowledge file, long paragraphs without a command) are listed for reading, not as findings (3, 6)
+  usage      with --traces <lf_traces export>: knowledge files never read, general questions answered without
+             reading knowledge, a knowledge file an action skill reads almost every time, deep reads  (6a)
   context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
 """
 from __future__ import annotations
 
 import argparse
+import collections
 import datetime as dt
 import itertools
 import json
@@ -103,6 +107,8 @@ def load_skills(skills_dir: Path) -> list[dict]:
 class Report:
     def __init__(self):
         self.items: list[dict] = []
+        self.review: list[dict] = []
+        self.usage: dict | None = None
 
     def add(self, sev, area, where, what, todo):
         self.items.append({"severity": sev, "area": area, "where": where, "what": what, "todo": todo})
@@ -233,7 +239,7 @@ def check_kb_size(f: Path, label: str, r: Report):
 
 
 def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report, skills_dir: Path):
-    all_text = "\n".join(s["text"] for s in skills)
+    reached = kb_reach(root, kb_dirs, skills)
     files = []
     skill_dirs = [s["dir"] for s in skills]
     for f in sorted(skills_dir.rglob("*")):
@@ -263,7 +269,7 @@ def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report, skills_di
                 if f.name == "SKILL.md":
                     r.add("medium", "knowledge", rel, "SKILL.md בתוך תיקיית הידע.",
                           "אם התיקייה תיכנס ל-`skills/` או ל-`external_dirs`, זה יהפוך לסקיל באינדקס ויתחרה באחרים. לשנות שם.")
-                if f.name not in all_text and rel not in all_text:
+                if rel not in reached:
                     r.add("high", "knowledge", rel, "קובץ ידע מחוץ לסקילים שאף SKILL.md לא מפנה אליו: רפיקי לא יודע שהוא קיים. "
                           "`start.sh` גם לא מעתיק אותו לפוד.",
                           "להעביר אותו ל-`references/` של סקיל הידע עם שורת אינדקס, או להפנות אליו מהאינדקס ולוודא שהוא מגיע לפוד.")
@@ -305,7 +311,8 @@ def kb_map(root: Path, kb_dirs: list[str], skills, r: Report) -> dict:
         hits = []
         for f in kb_files:
             rel = str(f.relative_to(root))
-            if rel in s["text"] or f.name in s["text"]:
+            short_ref = f"{f.parent.name}/{f.name}" if f.name in INDEX_NAMES else f.name
+            if rel in s["text"] or short_ref in s["text"]:
                 hits.append(rel)
                 result["files"][rel].append(label)
         result["skills"][label] = hits
@@ -319,40 +326,138 @@ def kb_map(root: Path, kb_dirs: list[str], skills, r: Report) -> dict:
 
 
 ACTION_HINT = re.compile(r"(```(?:bash|sh)|terminal\(|\bnoc\.py\b|scripts/|\bpython3?\b|\bcurl\b|\boc\s|\bkubectl\b|skill_view\()")
+INDEX_NAMES = ("README.md", "INDEX.md", "index.md")
+
+
+def kb_index(root: Path, d: str) -> str | None:
+    """The knowledge folder's own index file (one line per file: what it holds, when to read it), if any."""
+    for n in INDEX_NAMES:
+        if (root / d / n).is_file():
+            return str((root / d / n).relative_to(root))
+    return None
 
 
 def check_split(root: Path, kb_dirs: list[str], skills, km: dict, explain: str | None, r: Report):
-    """The owner's rule: knowledge = information (knowledge base), skill = actions on it."""
+    """The owner's rule: knowledge = information, skill = actions on it.
+    Findings are only what can be checked for certain. Content guesses go to r.review, for a human or Claude Code to read."""
     if not kb_dirs:
         return
     names = {s["name"] or s["folder"]: s for s in skills}
     if explain and explain not in names:
         r.add("medium", "split", explain, f"סקיל ההסבר `{explain}` לא נמצא.", "לבדוק את השם שהועבר ב-`--explain-skill`.")
         explain = None
-    kb_topics = {}
-    for f in km["files"]:
-        stem = re.sub(r"[-_]+", " ", Path(f).stem.lower()).strip()
-        if len(stem) > 3:
-            kb_topics[stem] = f
-    for f, users in km["files"].items():
-        if explain and explain not in users:
-            r.add("medium", "split", f, f"סקיל ההסבר `{explain}` לא מפנה לקובץ הזה: שאלה כללית על הנושא לא תגיע אליו.",
-                  f"להוסיף שורת אינדקס ב-`{explain}`: \"- {f}: <מתי לקרוא אותו>\".")
+    for d in kb_dirs:
+        if not (root / d).is_dir():
+            continue
+        idx = kb_index(root, d)
+        files = [f for f in km["files"] if f.startswith(str(Path(d)) + "/") and f != idx]
+        if idx:
+            text = (root / idx).read_text(encoding="utf-8", errors="replace")
+            missing = [f for f in files if Path(f).name not in text and f not in text]
+            if missing:
+                r.add("medium", "split", idx, f"{len(missing)} קבצי ידע לא מופיעים באינדקס של התיקייה: {', '.join(missing[:8])}"
+                      f"{' ...' if len(missing) > 8 else ''}", "להוסיף לכל אחד שורה באינדקס: מה יש בו ומתי לקרוא אותו.")
+            if explain and explain not in km["files"].get(idx, []):
+                r.add("medium", "split", explain, f"סקיל ההסבר לא מפנה לאינדקס `{idx}`: שאלה כללית לא תגיע לידע.",
+                      f"להוסיף ב-`{explain}` שורה אחת: \"לשאלה כללית: לקרוא את `{idx}` ומשם את הקובץ המתאים\".")
+        elif explain:
+            missing = [f for f in files if explain not in km["files"][f]]
+            if missing:
+                r.add("medium", "split", explain, f"סקיל ההסבר לא מפנה ל-{len(missing)} מתוך {len(files)} קבצי ידע: "
+                      f"{', '.join(missing[:8])}{' ...' if len(missing) > 8 else ''}. שאלה כללית על הנושאים האלה לא תגיע לידע.",
+                      f"עדיף אינדקס אחד: `{d}/README.md` עם שורה לכל קובץ, ו-`{explain}` מפנה רק אליו. "
+                      "כך מוסיפים קובץ ידע בלי לגעת בסקיל.")
+    kb_topics = {re.sub(r"[-_]+", " ", Path(f).stem.lower()).strip(): f for f in km["files"]}
     for label, s in names.items():
-        heads = [re.sub(r"\W+", " ", h.lower()).strip() for h in re.findall(r"^#{1,4}\s+(.+?)\s*$", s["body"], re.M)]
-        for h in heads:
-            for topic, f in kb_topics.items():
-                if topic == h or (len(topic) > 5 and topic in h.split(" ", 1)[-1] and h.startswith(("what is", "about", "background", "רקע", "מה זה"))):
-                    r.add("medium", "split", label, f"הסקיל מסביר את הנושא \"{h}\", שיש לו קובץ ידע משלו (`{f}`).",
-                          f"למחוק את ההסבר מהסקיל ולהשאיר הפניה: \"רקע והסבר: {f}\". אחרת שתי הגרסאות יסטו זו מזו.")
-        prose = [p_ for p_ in re.split(r"\n\s*\n", s["body"]) if len(p_) > 600 and not ACTION_HINT.search(p_)
-                 and not p_.lstrip().startswith(("#", "-", "*", "|", "1."))]
-        if prose and label != explain:
-            r.add("low", "split", label, f"{len(prose)} פסקאות הסבר ארוכות בלי פעולה בתוך הסקיל.",
-                  "אם זה ידע, להעביר לנולג'בייס ולהשאיר הפניה. בסקיל נשארים צעדים ומתי לקרוא איזה קובץ.")
-        if label != explain and not s["support"].get("scripts") and not ACTION_HINT.search(s["body"]) and not km["skills"].get(label):
+        if label == explain:
+            continue
+        if not s["support"].get("scripts") and not ACTION_HINT.search(s["body"]) and not km["skills"].get(label):
             r.add("medium", "split", label, "סקיל בלי שום פעולה: אין סקריפט, אין פקודה, ואין הפניה לנולג'בייס.",
-                  "אם הוא רק מסביר משהו, זה ידע: להעביר לנולג'בייס ולהפנות אליו מסקיל ההסבר. אם הוא אמור לעשות משהו, להוסיף את הצעדים והכלי.")
+                  "אם הוא רק מסביר, זה ידע: להעביר לנולג'בייס ולהפנות אליו מהאינדקס. אם הוא אמור לעשות משהו, להוסיף צעדים וכלי.")
+        for h in re.findall(r"^#{1,4}\s+(.+?)\s*$", s["body"], re.M):
+            key = re.sub(r"\W+", " ", h.lower()).strip()
+            for topic, f in kb_topics.items():
+                if len(topic) > 3 and topic in key and key not in ("when to use",):
+                    r.review.append({"where": label, "what": f"כותרת \"{h}\", ויש קובץ ידע `{f}`. אם זה הסבר של הנושא, "
+                                     "הוא כפול. אם אלה כללי פרשנות לצעד, הם במקום (או בסקריפט)."})
+        long_ = [x for x in re.split(r"\n\s*\n", s["body"]) if len(x) > 600 and not ACTION_HINT.search(x)]
+        if long_:
+            r.review.append({"where": label, "what": f"{len(long_)} פסקאות ארוכות בלי פקודה. הסבר כללי עובר לנולג'בייס; "
+                             "כלל החלטה של צעד נשאר."})
+
+
+def kb_reach(root: Path, kb_dirs: list[str], skills) -> set[str]:
+    """Knowledge files Rafiki can reach: named in a SKILL.md, or listed in a folder index that a SKILL.md names."""
+    text = "\n".join(s["text"] for s in skills)
+    reached = set()
+    for d in kb_dirs:
+        p = root / d
+        if not p.is_dir():
+            continue
+        idx = kb_index(root, d)
+        named = idx and (idx in text or f"{Path(d).name}/{Path(idx).name}" in text)
+        idx_text = (root / idx).read_text(encoding="utf-8", errors="replace") if named else ""
+        for f in p.rglob("*"):
+            if f.is_file():
+                rel = str(f.relative_to(root))
+                if rel in text or f.name in text and f.name not in INDEX_NAMES or (idx_text and (f.name in idx_text or rel in idx_text)):
+                    reached.add(rel)
+    return reached
+
+
+def check_usage(path: str, root: Path, kb_files: list[str], skill_names: set[str], explain: str | None, r: Report):
+    """What really happened, from an lf_traces.py export: which skills loaded, which knowledge files were read."""
+    recs = []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            recs = [json.loads(line) for line in fh if line.strip()]
+    except (OSError, ValueError) as e:
+        r.add("medium", "usage", path, f"לא הצלחתי לקרוא את קובץ הטרייסים: {e}", "להריץ `lf_traces.py export` ולהעביר את הקובץ.")
+        return
+    names = {f: Path(f).name for f in kb_files}
+    unique = {n for n in names.values() if list(names.values()).count(n) == 1 and n not in INDEX_NAMES}
+    rows = []
+    for t in recs:
+        tools = t.get("tools") or []
+        loaded = {x.get("command", "") for x in tools if "skill_view" in str(x.get("name", "")) and x.get("command") in skill_names}
+        reads = {f for f in kb_files for x in tools
+                 if f in str(x.get("command", "")) or names[f] in unique and names[f] in str(x.get("command", ""))}
+        rows.append({"t": t, "loaded": loaded, "reads": reads})
+    u = {"traces": len(rows), "read_count": collections.Counter(f for x in rows for f in x["reads"]),
+         "skill_count": collections.Counter(n for x in rows for n in x["loaded"])}
+    r.usage = u
+    if not rows:
+        return
+    if not u["read_count"] and len(rows) >= 10:
+        r.add("high", "usage", path, f"ב-{len(rows)} טרייסים רפיקי לא קרא אף קובץ ידע.",
+              "לבדוק שה-toolset `file` (read_file) פעיל בבוט ושהנתיב בסקילים הוא הנתיב בפוד. בלי זה הנולג'בייס לא קיים עבורו.")
+    general = [x for x in rows if (explain and explain in x["loaded"] or x["t"].get("kind") == "general") and not x["reads"]]
+    if general:
+        ex = "; ".join(f"\"{short(x['t'].get('question', ''), 60)}\"" for x in general[:3])
+        r.add("medium", "usage", explain or "general", f"{len(general)} שאלות כלליות נענו בלי לקרוא קובץ ידע (תשובה מהזיכרון של המודל). "
+              f"לדוגמה: {ex}", "לבדוק אם הנושא חסר בנולג'בייס או שהשורה באינדקס לא מתארת מתי לקרוא אותו.")
+    for n in sorted(skill_names - {explain}):
+        sess = [x for x in rows if n in x["loaded"]]
+        if len(sess) < 5:
+            continue
+        for f, c in collections.Counter(f for x in sess for f in x["reads"]).items():
+            if c / len(sess) >= 0.6:
+                r.add("low", "usage", n, f"קורא את `{f}` ב-{c} מתוך {len(sess)} הפעלות.",
+                      "מה שהפעולה צריכה כל פעם (סף, פרשנות) שייך לפלט של הסקריפט: \"תקין/חשוד/תקול ולמה\". "
+                      "זה חוסך קריאה ותור בכל הפעלה.")
+    deep = [x for x in rows if len(x["reads"]) >= 3]
+    if deep:
+        r.add("low", "usage", "knowledge", f"ב-{len(deep)} טרייסים נקראו 3 קבצי ידע או יותר.",
+              "כנראה האינדקס לא אומר מספיק ברור מתי לקרוא איזה קובץ, או שנושא אחד מפוצל בין קבצים.")
+    never = [f for f in kb_files if f not in u["read_count"] and Path(f).name not in INDEX_NAMES]
+    if never:
+        r.add("low", "usage", "knowledge", f"{len(never)} קבצי ידע לא נקראו אף פעם בתקופה: {', '.join(never[:8])}"
+              f"{' ...' if len(never) > 8 else ''}", "לא בהכרח בעיה (אף אחד לא שאל). אם כן שאלו עליהם, האינדקס לא מוביל אליהם.")
+
+
+def short(s: str, n: int) -> str:
+    s = " ".join(str(s).split())
+    return s if len(s) <= n else s[: n - 1] + "…"
 
 
 def check_context(root: Path, r: Report):
@@ -385,15 +490,28 @@ def render(skills, r: Report, root: Path) -> str:
         out += ["", "**כל סקיל: לאילו קבצי ידע הוא מפנה** (ריק זה תקין לסקיל שלא צריך ידע, למשל סקיל כלים)", ""]
         out += [f"- `{k}` → {', '.join(v) if v else 'לא מפנה לנולג׳בייס'}" for k, v in km["skills"].items()]
         out.append("")
+    u = r.usage
+    if u:
+        out += [f"## שימוש בפועל ({u['traces']} טרייסים מלאנגפיוז)", "", "**קבצי ידע שנקראו** (כמה טרייסים)", ""]
+        out += [f"- `{f}`: {c}" for f, c in u["read_count"].most_common()] or ["- אף אחד"]
+        out += ["", "**סקילים שנטענו**", ""]
+        out += [f"- `{n}`: {c}" for n, c in u["skill_count"].most_common()] or ["- אף אחד"]
+        out.append("")
     out += ["## ממצאים", ""]
     if not r.items:
         out.append("אין ממצאים.")
     for n, i in enumerate(sorted(r.items, key=lambda x: (SEV_ORDER[x["severity"]], x["area"])), 1):
         out += [f"### {n}. [{SEV_HE[i['severity']]}] {i['area']} · `{i['where']}`", "", i["what"], "",
                 f"**מה כדאי לעשות (דורש אישור שלך):** {i['todo']}", ""]
+    if r.review:
+        out += ["## לקריאה (חשד, לא ממצא)", "",
+                "כללי אצבע על התוכן. הסקריפט לא יודע להבדיל בין הסבר כפול לבין כלל החלטה שבמקום. "
+                "לעבור עליהם בשלב 3 ב-`STRUCTURE-CHECK.md`, או להתעלם.", ""]
+        out += [f"- `{i['where']}`: {i['what']}" for i in r.review]
+        out.append("")
     out += ["## מה הסקריפט לא בודק", "",
             "- סתירות בתוכן (שני קבצים שאומרים דברים שונים בניסוח שונה): שלב 3 ב-`STRUCTURE-CHECK.md`.",
-            "- האם הסקיל הנכון באמת נטען: שלב 6 (טרייסים מ-Langfuse ומבחן ניתוב).", ""]
+            "- האם הסקיל הנכון באמת נטען ומה נקרא בפועל: להריץ עם `--traces <export.jsonl>` (שלב 6).", ""]
     return "\n".join(out)
 
 
@@ -405,6 +523,7 @@ def main(argv=None) -> int:
     ap.add_argument("--kb", action="append", default=[], help="knowledge folder outside skills (repeatable)")
     ap.add_argument("--out", help="report path (default: guides/2026-12-22/checks/out/structure-<date>/static-report.md)")
     ap.add_argument("--explain-skill", help="the skill that answers general questions (default: user-question / customer-question if present)")
+    ap.add_argument("--traces", help="lf_traces.py export (JSONL): what Rafiki really loaded and read")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
@@ -426,10 +545,13 @@ def main(argv=None) -> int:
     names = {s_["name"] or s_["folder"] for s_ in skills}
     explain = a.explain_skill or next((n for n in ("user-question", "customer-question", "general-question") if n in names), None)
     check_split(root, a.kb, skills, r.kb_map, explain, r)
+    if a.traces:
+        check_usage(a.traces, root, list(r.kb_map["files"]), names, explain, r)
     if a.json:
         print(json.dumps({"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
                                                         "conditions", "support")} for s in skills],
-                          "knowledge_map": r.kb_map, "findings": r.items}, ensure_ascii=False, indent=2))
+                          "knowledge_map": r.kb_map, "findings": r.items, "review": r.review,
+                          "usage": {k: (dict(v) if isinstance(v, collections.Counter) else v) for k, v in (r.usage or {}).items()}}, ensure_ascii=False, indent=2))
     else:
         out = Path(a.out) if a.out else root / "guides/2026-12-22/checks/out" / f"structure-{dt.date.today()}" / "static-report.md"
         out.parent.mkdir(parents=True, exist_ok=True)

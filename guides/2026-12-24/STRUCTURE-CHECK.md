@@ -98,6 +98,14 @@ Then report:
 - **Unused skills:** loaded by no trace in the window (dead, or never chosen because of their description).
 Count per skill: times loaded, times it was the right one.
 
+The counts and the knowledge reads come from the script; the judgement (was it the right skill) is yours:
+```bash
+python3 guides/2026-12-24/check_structure.py --kb knowledge-base --traces $OUT/traces-7d.jsonl
+```
+It adds to the report: skills loaded and knowledge files read, with counts; general questions answered without
+reading any knowledge file; knowledge files never read; a knowledge file an action skill reads in 60% or more of its
+runs (what it needs every time belongs in the tool's output).
+
 ### 6b. Offline test, for skills with few or no traces
 
 For every skill, write 3 requests that should load it and 1 that should not (it belongs to a neighbour from
