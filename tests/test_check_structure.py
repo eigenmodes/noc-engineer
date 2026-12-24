@@ -116,3 +116,24 @@ def test_knowledge_map(tmp_path, capsys):
     cs.main(["--root", str(tmp_path), "--kb", "knowledge-base", "--out", str(report)])
     text = report.read_text()
     assert "מפת הפניות לנולג'בייס" in text and "`knowledge-base/unused.md` ← **אף סקיל**" in text
+
+
+def test_knowledge_vs_actions(tmp_path, capsys):
+    skill(tmp_path, "user-question", "Answer general questions about the NOC system.",
+          "## When to Use\n- knowledge-base/hermeticity.md: what hermeticity is\n")
+    skill(tmp_path, "measure-hermeticity", "Measure rule hermeticity on a server.",
+          "## When to Use\n- a hermeticity check\n## Hermeticity\nHermeticity is ...\n## Procedure\n"
+          "1. `${HERMES_SKILL_DIR}/scripts/measure.py`\n", files=[("scripts/measure.py", "print(1)")])
+    skill(tmp_path, "about-coupling", "Background on rule coupling.", "## When to Use\n- coupling\n\n" + "Coupling means " * 60)
+    kb = tmp_path / "knowledge-base"
+    kb.mkdir()
+    (kb / "hermeticity.md").write_text("## What\n")
+    (kb / "coupling.md").write_text("## What\n")
+    (tmp_path / "SOUL.md").write_text("# Rafiki\n")
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base")
+    split = [x for x in out["findings"] if x["area"] == "split"]
+    assert any(x["where"] == "knowledge-base/coupling.md" and "user-question" in x["what"] for x in split)
+    assert any(x["where"] == "measure-hermeticity" and "hermeticity.md" in x["what"] for x in split)
+    assert any(x["where"] == "about-coupling" and "בלי שום פעולה" in x["what"] for x in split)
+    assert any(x["where"] == "about-coupling" and "פסקאות" in x["what"] for x in split)
+    assert not any(x["where"] == "user-question" for x in split)

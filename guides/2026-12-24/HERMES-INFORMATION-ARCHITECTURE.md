@@ -169,6 +169,14 @@ Aim at about 100 lines for a simple skill and 200 for a complex one; above that,
 - **Approved only.** The model treats everything here as fact. A guess, an inferred relation or an open question
   goes to an "Open" section, not into the body.
 
+### 6.1 Knowledge = information, skill = actions on it
+The cleanest split, and the one this project follows: a knowledge file holds what a topic is and how to read it
+(`knowledge-base/hermeticity.md`); a skill holds what to do (`measure-hermeticity`: steps, the tool, and "for
+background or to interpret an unusual result, read `knowledge-base/hermeticity.md`"). The explain skill
+(`user-question`) points to every knowledge file for general questions. So every knowledge topic has an explaining
+consumer and usually an acting one, and no skill explains a topic itself. Thresholds the action needs every time
+belong in the tool's output, not in the knowledge file. `check_structure.py --kb <folder>` enforces this.
+
 ## 7. Memory in detail
 
 - Small by design (2,200 + 1,375 characters), shared by everyone on a shared bot, frozen per session.

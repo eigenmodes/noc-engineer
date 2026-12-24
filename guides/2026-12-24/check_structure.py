@@ -24,6 +24,9 @@ What it checks (sections refer to HERMES-INFORMATION-ARCHITECTURE.md):
              knowledge files too big to load for one fact, the same heading in two files, a knowledge folder
              that was not passed with --kb, knowledge paths in skills that do not exist, and a map of which
              skill points to which knowledge file                                                    (6)
+  split      knowledge = information, skill = actions on it (with --kb): the explain skill points to every
+             knowledge file, a skill does not explain a topic that has its own knowledge file, long explanation
+             paragraphs inside skills, skills with no action at all                                  (3, 6)
   context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
 """
 from __future__ import annotations
@@ -315,6 +318,43 @@ def kb_map(root: Path, kb_dirs: list[str], skills, r: Report) -> dict:
     return result
 
 
+ACTION_HINT = re.compile(r"(```(?:bash|sh)|terminal\(|\bnoc\.py\b|scripts/|\bpython3?\b|\bcurl\b|\boc\s|\bkubectl\b|skill_view\()")
+
+
+def check_split(root: Path, kb_dirs: list[str], skills, km: dict, explain: str | None, r: Report):
+    """The owner's rule: knowledge = information (knowledge base), skill = actions on it."""
+    if not kb_dirs:
+        return
+    names = {s["name"] or s["folder"]: s for s in skills}
+    if explain and explain not in names:
+        r.add("medium", "split", explain, f"סקיל ההסבר `{explain}` לא נמצא.", "לבדוק את השם שהועבר ב-`--explain-skill`.")
+        explain = None
+    kb_topics = {}
+    for f in km["files"]:
+        stem = re.sub(r"[-_]+", " ", Path(f).stem.lower()).strip()
+        if len(stem) > 3:
+            kb_topics[stem] = f
+    for f, users in km["files"].items():
+        if explain and explain not in users:
+            r.add("medium", "split", f, f"סקיל ההסבר `{explain}` לא מפנה לקובץ הזה: שאלה כללית על הנושא לא תגיע אליו.",
+                  f"להוסיף שורת אינדקס ב-`{explain}`: \"- {f}: <מתי לקרוא אותו>\".")
+    for label, s in names.items():
+        heads = [re.sub(r"\W+", " ", h.lower()).strip() for h in re.findall(r"^#{1,4}\s+(.+?)\s*$", s["body"], re.M)]
+        for h in heads:
+            for topic, f in kb_topics.items():
+                if topic == h or (len(topic) > 5 and topic in h.split(" ", 1)[-1] and h.startswith(("what is", "about", "background", "רקע", "מה זה"))):
+                    r.add("medium", "split", label, f"הסקיל מסביר את הנושא \"{h}\", שיש לו קובץ ידע משלו (`{f}`).",
+                          f"למחוק את ההסבר מהסקיל ולהשאיר הפניה: \"רקע והסבר: {f}\". אחרת שתי הגרסאות יסטו זו מזו.")
+        prose = [p_ for p_ in re.split(r"\n\s*\n", s["body"]) if len(p_) > 600 and not ACTION_HINT.search(p_)
+                 and not p_.lstrip().startswith(("#", "-", "*", "|", "1."))]
+        if prose and label != explain:
+            r.add("low", "split", label, f"{len(prose)} פסקאות הסבר ארוכות בלי פעולה בתוך הסקיל.",
+                  "אם זה ידע, להעביר לנולג'בייס ולהשאיר הפניה. בסקיל נשארים צעדים ומתי לקרוא איזה קובץ.")
+        if label != explain and not s["support"].get("scripts") and not ACTION_HINT.search(s["body"]) and not km["skills"].get(label):
+            r.add("medium", "split", label, "סקיל בלי שום פעולה: אין סקריפט, אין פקודה, ואין הפניה לנולג'בייס.",
+                  "אם הוא רק מסביר משהו, זה ידע: להעביר לנולג'בייס ולהפנות אליו מסקיל ההסבר. אם הוא אמור לעשות משהו, להוסיף את הצעדים והכלי.")
+
+
 def check_context(root: Path, r: Report):
     for n in (".hermes.md", "HERMES.md", "AGENTS.md", "CLAUDE.md", ".cursorrules"):
         if (root / n).exists():
@@ -364,6 +404,7 @@ def main(argv=None) -> int:
     ap.add_argument("--soul", default="SOUL.md")
     ap.add_argument("--kb", action="append", default=[], help="knowledge folder outside skills (repeatable)")
     ap.add_argument("--out", help="report path (default: guides/2026-12-22/checks/out/structure-<date>/static-report.md)")
+    ap.add_argument("--explain-skill", help="the skill that answers general questions (default: user-question / customer-question if present)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
@@ -382,6 +423,9 @@ def main(argv=None) -> int:
     check_knowledge(root, a.kb, skills, r, skills_dir)
     check_context(root, r)
     r.kb_map = kb_map(root, a.kb, skills, r)
+    names = {s_["name"] or s_["folder"] for s_ in skills}
+    explain = a.explain_skill or next((n for n in ("user-question", "customer-question", "general-question") if n in names), None)
+    check_split(root, a.kb, skills, r.kb_map, explain, r)
     if a.json:
         print(json.dumps({"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
                                                         "conditions", "support")} for s in skills],
