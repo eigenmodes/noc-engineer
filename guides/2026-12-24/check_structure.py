@@ -24,9 +24,10 @@ What it checks (sections refer to HERMES-INFORMATION-ARCHITECTURE.md):
              knowledge files too big to load for one fact, the same heading in two files, a knowledge folder
              that was not passed with --kb, knowledge paths in skills that do not exist, and a map of which
              skill points to which knowledge file                                                    (6)
-  split      knowledge = information, skill = actions on it (with --kb): every knowledge file is listed in the
-             folder index (README.md/INDEX.md) and the explain skill points to that index (or, with no index,
-             to every file); skills with no action at all. Content guesses (a skill heading named like a
+  split      knowledge = information, skill = actions on it (with --kb), for EVERY skill: each knowledge file is
+             reached by at least one skill (the knowledge check, high); a skill named like a knowledge file it does
+             not point to (for reading); a table-of-contents file (README.md/INDEX.md), if there is one, lists every
+             file; with --explain-skill, that skill reaches all knowledge; skills with no action at all. Content guesses (a skill heading named like a
              knowledge file, long paragraphs without a command) are listed for reading, not as findings (3, 6)
   usage      with --traces <lf_traces export>: knowledge files never read, general questions answered without
              reading knowledge, a knowledge file an action skill reads almost every time, deep reads  (6a)
@@ -369,6 +370,11 @@ def check_split(root: Path, kb_dirs: list[str], skills, km: dict, explain: str |
                       "כך מוסיפים קובץ ידע בלי לגעת בסקיל.")
     kb_topics = {re.sub(r"[-_]+", " ", Path(f).stem.lower()).strip(): f for f in km["files"]}
     for label, s in names.items():
+        words = set(re.split(r"[-_]+", label.lower())) - {"check", "measure", "diagnose", "question", "user", "noc", "run"}
+        for topic, f in kb_topics.items():
+            if f not in km["skills"].get(label, []) and words & set(topic.split()) - {"rules", "rule", "guide", "notes"}:
+                r.review.append({"where": label, "what": f"לפי השם, `{f}` נראה כמו הידע של הסקיל הזה, והסקיל לא מפנה אליו. "
+                                 "אם זה הידע שלו: להוסיף בצעד שצריך אותו \"לרקע ולפרשנות: <נתיב>\"."})
         if label == explain:
             continue
         if not s["support"].get("scripts") and not ACTION_HINT.search(s["body"]) and not km["skills"].get(label):
@@ -522,7 +528,7 @@ def main(argv=None) -> int:
     ap.add_argument("--soul", default="SOUL.md")
     ap.add_argument("--kb", action="append", default=[], help="knowledge folder outside skills (repeatable)")
     ap.add_argument("--out", help="report path (default: guides/2026-12-22/checks/out/structure-<date>/static-report.md)")
-    ap.add_argument("--explain-skill", help="the skill that answers general questions (default: user-question / customer-question if present)")
+    ap.add_argument("--explain-skill", help="optional: a skill that should reach ALL knowledge (e.g. user-question); off by default")
     ap.add_argument("--traces", help="lf_traces.py export (JSONL): what Rafiki really loaded and read")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
@@ -543,7 +549,7 @@ def main(argv=None) -> int:
     check_context(root, r)
     r.kb_map = kb_map(root, a.kb, skills, r)
     names = {s_["name"] or s_["folder"] for s_ in skills}
-    explain = a.explain_skill or next((n for n in ("user-question", "customer-question", "general-question") if n in names), None)
+    explain = a.explain_skill
     check_split(root, a.kb, skills, r.kb_map, explain, r)
     if a.traces:
         check_usage(a.traces, root, list(r.kb_map["files"]), names, explain, r)

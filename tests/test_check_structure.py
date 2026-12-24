@@ -147,13 +147,15 @@ def test_knowledge_vs_actions_with_index(tmp_path, capsys):
     assert not any(x["where"] == "measure-hermeticity" for x in split)    # guesses are not findings
     assert any(x["where"] == "measure-hermeticity" for x in out["review"])
     assert any(x["where"] == "about-coupling" for x in out["review"])
+    assert any(x["where"] == "about-coupling" and "coupling.md" in x["what"] and "לא מפנה" in x["what"] for x in out["review"])
+    assert not any(x["where"] == "measure-hermeticity" and "לא מפנה" in x["what"] for x in out["review"])
     kn = [x for x in out["findings"] if x["area"] == "knowledge" and x["severity"] == "high"]
     assert [x["where"] for x in kn] == ["knowledge-base/packet-loss.md"]  # coupling.md is reached through the index
 
 
 def test_knowledge_without_index(tmp_path, capsys):
     kb_repo(tmp_path, index=False)
-    _, out = run(tmp_path, capsys, "--kb", "knowledge-base")
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base", "--explain-skill", "user-question")
     f = [x for x in out["findings"] if x["area"] == "split" and x["where"] == "user-question"]
     assert len(f) == 1 and "2 מתוך 3" in f[0]["what"] and "README.md" in f[0]["todo"]
 
