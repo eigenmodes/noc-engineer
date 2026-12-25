@@ -28,6 +28,8 @@ The checks (sections refer to ../HERMES-INFORMATION-ARCHITECTURE.md):
   8 usage      with --langfuse: every trace read from the API (tool calls only; credentials from env, never stored):
                skills loaded, knowledge read, general questions answered without knowledge, knowledge never read,
                a file an action skill reads almost every time, deep reads; routing.md has one line per trace (6a)
+  9 procedures with --langfuse: hidden procedures, the same run of 3-6 steps (tool + subcommand) in the same order in
+               many traces; fixed continuation -> one composite command, varied -> command + a short decision skill
 """
 from __future__ import annotations
 
@@ -38,6 +40,7 @@ import itertools
 import json
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -108,6 +111,8 @@ class Report:
         self.review: list[dict] = []
         self.usage: dict | None = None
         self.routing: list[str] = []
+        self.procedures: list[dict] = []
+        self.records: list[dict] = []
 
     def add(self, sev, area, where, what, todo):
         self.items.append({"severity": sev, "area": area, "where": where, "what": what, "todo": todo})
@@ -431,7 +436,7 @@ def langfuse_records(since: str | None) -> list[dict]:
         for n, tr in enumerate(api.pages("/api/public/traces", dict(q, orderBy="timestamp.asc"), 10**9), 1):
             question = lf.text_of(tr.get("input"))[:500]
             recs[tr["id"]] = {"id": tr["id"], "question": question, "kind": lf.classify(question, tr), "tools": [],
-                              "url": tr.get("htmlPath")}
+                              "url": tr.get("htmlPath"), "latency_s": tr.get("latency")}
             if n % 1000 == 0:
                 print(f"  {n} traces...", file=sys.stderr)
         oq = {"fromStartTime": lf.iso(since)} if since else {}
@@ -462,6 +467,7 @@ def check_usage(source, root: Path, kb_files: list[str], skill_names: set[str], 
         except (OSError, ValueError) as e:
             r.add("medium", "usage", path, f"לא הצלחתי לקרוא את קובץ הטרייסים: {e}", "להריץ עם `--langfuse` במקום.")
             return
+    r.records = recs
     names = {f: Path(f).name for f in kb_files}
     unique = {n for n in names.values() if list(names.values()).count(n) == 1 and n not in INDEX_NAMES}
     rows = []
@@ -505,6 +511,100 @@ def check_usage(source, root: Path, kb_files: list[str], skill_names: set[str], 
               f"{' ...' if len(never) > 8 else ''}", "לא בהכרח בעיה (אף אחד לא שאל). אם כן שאלו עליהם, האינדקס לא מוביל אליהם.")
 
 
+PROC_HIDDEN = {"todo", "todo_list", "memory", "clarify", "skills_list", "skill_view"}
+PROC_WRAPPERS = {"python", "python3", "bash", "sh", "sudo", "env", "exec", "timeout", "nice", "uv", "uvx"}
+PROC_SILENT = {"cd", "export", "set", "source", ".", "echo", "true", "printf", "unset"}
+
+
+def step_of(tool: dict) -> str:
+    """One tool call -> a step name with no arguments: 'noc.py metrics', 'oc get', 'read hermeticity.md', 'mcp_x'.
+    Same idea as rafiki-ack's status line, so the steps here match what users see."""
+    name, cmd = str(tool.get("name") or ""), str(tool.get("command") or "")
+    base = name.split(":")[-1].split(".")[-1]
+    if any(h == base for h in PROC_HIDDEN):
+        return ""
+    if base in ("terminal", "execute_code") or base.endswith("terminal"):
+        for seg in re.split(r"\s*(?:&&|\|\||;|\|)\s*", cmd.strip()):
+            try:
+                words = shlex.split(seg)
+            except ValueError:
+                words = seg.split()
+            i = 0
+            while i < len(words) and (re.fullmatch(r"[A-Za-z_]\w*=.*", words[i]) or words[i] in PROC_WRAPPERS
+                                      or words[i].startswith("-") or re.fullmatch(r"\d+[smh]?", words[i])):
+                i += 1
+            if i >= len(words) or words[i] in PROC_SILENT:
+                continue
+            head, sub = os.path.basename(words[i])[:40], words[i + 1] if i + 1 < len(words) else ""
+            return f"{head} {sub}" if re.fullmatch(r"[a-z][a-z0-9_-]{1,30}", sub) else head
+        return "terminal"
+    if base == "read_file":
+        try:
+            path = json.loads(cmd).get("path", "") if cmd.startswith("{") else cmd
+        except ValueError:
+            path = cmd
+        return f"read {Path(str(path)).name}" if path else "read_file"
+    return base[:40]
+
+
+def check_procedures(recs: list[dict], r: Report, min_traces: int = 5):
+    """Hidden procedures: the same run of 3-6 steps, in the same order, in many traces. Rafiki re-invents it each time.
+    Fixed continuation -> one composite command; varied continuation -> a command for the fixed part + a short skill."""
+    seqs = []
+    for t in recs:
+        steps, repeats = [], 0
+        for x in t.get("tools") or []:
+            st = step_of(x)
+            if not st:
+                continue
+            if steps and steps[-1] == st:
+                repeats += 1          # the same step again at once: a retry, counted, not part of the pattern
+                continue
+            steps.append(st)
+        seqs.append((t, steps, repeats))
+    support = collections.defaultdict(set)
+    for idx, (_, steps, _) in enumerate(seqs):
+        for n in range(3, 7):
+            for i in range(len(steps) - n + 1):
+                support[tuple(steps[i:i + n])].add(idx)
+    cands = {g: ids for g, ids in support.items() if len(ids) >= min_traces and len(set(g)) >= 2}
+    # keep only maximal runs: drop a run inside a longer one that has nearly the same traces
+    keep = {g: ids for g, ids in cands.items()
+            if not any(len(h) > len(g) and len(hid) >= 0.8 * len(ids) and any(h[i:i + len(g)] == g for i in range(len(h) - len(g) + 1))
+                       for h, hid in cands.items())}
+    total = len(recs) or 1
+    out = []
+    for g, ids in sorted(keep.items(), key=lambda kv: -len(kv[1]) * (len(kv[0]) - 1))[:15]:
+        after = collections.Counter()
+        for idx in ids:
+            steps = seqs[idx][1]
+            pos = next(i for i in range(len(steps) - len(g) + 1) if tuple(steps[i:i + len(g)]) == g)
+            after[steps[pos + len(g)] if pos + len(g) < len(steps) else "(answer)"] += 1
+        top, top_n = after.most_common(1)[0]
+        fixed = top_n / len(ids) >= 0.8
+        group = [seqs[i] for i in ids]
+        calls = [len(t.get("tools") or []) for t, _, _ in group]
+        lat = [t["latency_s"] for t, _, _ in group if isinstance(t.get("latency_s"), (int, float))]
+        item = {"steps": list(g), "traces": len(ids), "share": round(len(ids) / total, 3),
+                "avg_tool_calls": round(sum(calls) / len(calls), 1), "avg_latency_s": round(sum(lat) / len(lat), 1) if lat else None,
+                "retries": sum(rep for _, _, rep in group), "next": dict(after.most_common(4)), "fixed": fixed,
+                "examples": [short(t.get("question", ""), 90) for t, _, _ in group[:3]]}
+        out.append(item)
+        chain = " → ".join(g)
+        if fixed:
+            todo = (f"סקריפט אחד שמריץ את {len(g)} הצעדים ומחזיר מסקנה מוכנה (תקין / חשוד / תקול, הראיה, ומה חסר)"
+                    + (f", כולל `{top}` שבא אחריהם כמעט תמיד" if top != "(answer)" else "")
+                    + f". חוסך בערך {len(g) - 1} תורות לכל שאלה כזו. סקיל קיים מפעיל אותו במקום הצעדים.")
+        else:
+            todo = ("סקריפט לחלק הקבוע, וסקיל קצר להחלטה שאחריו: ההמשך משתנה ("
+                    + ", ".join(f"{k}: {v}" for k, v in after.most_common(3)) + "). הסקיל אומר מתי ללכת לאן.")
+        r.add("medium" if len(ids) >= 10 or len(ids) / total >= 0.05 else "low", "procedures", chain,
+              f"הרצף חוזר ב-{len(ids)} טרייסים ({len(ids) / total:.0%}), בממוצע {item['avg_tool_calls']} כלים לשאלה"
+              + (f", {item['avg_latency_s']} שניות" if item["avg_latency_s"] else "") + ". לדוגמה: "
+              + "; ".join(f"\"{e}\"" for e in item["examples"]), todo)
+    r.procedures = out
+
+
 def short(s: str, n: int) -> str:
     s = " ".join(str(s).split())
     return s if len(s) <= n else s[: n - 1] + "…"
@@ -524,7 +624,8 @@ CHECKS = [(1, "index", ["index"], "האינדקס כמו שהמודל רואה �
           (5, "soul", ["soul"], "SOUL"),
           (6, "knowledge", ["knowledge", "split"], "נולג' וסקילים: מידע מול פעולה"),
           (7, "context", ["context"], "קבצי הקשר"),
-          (8, "usage", ["usage"], "מה רפיקי עשה בפועל (לנגפיוז)")]
+          (8, "usage", ["usage"], "מה רפיקי עשה בפועל (לנגפיוז)"),
+          (9, "procedures", ["procedures"], "פרוצדורות סמויות (לנגפיוז)")]
 HEAD = "> קריאה בלבד: הסקריפט לא שינה כלום. כל המלצה מחכה לאישור שלך, פריט אחד בכל פעם."
 
 
@@ -564,13 +665,26 @@ def render_suite(skills, r: Report, root: Path, ran_usage: bool) -> dict[str, st
                 body += [f"- `{k}` → {', '.join(v) if v else '-'}" for k, v in km["skills"].items()] + [""]
             else:
                 body += ["לא נבדקה תיקיית נולג'בייס מחוץ לסקילים (להריץ עם `--kb <תיקייה>`).", ""]
+        if key in ("usage", "procedures") and not ran_usage:
+            body += ["**לא רצה.** להריץ עם `--langfuse` (ANALYZE.md, שלב 2).", ""]
+            files[f"check-{n}-{key}.md"] = "\n".join(body)
+            rows.append((n, title, "לא רצה", "", "", ""))
+            continue
+        if key == "procedures":
+            body += ["רצפי צעדים שרפיקי מריץ באותו סדר בהרבה שאלות. כל אחד הוא פרוצדורה שאף אחד לא כתב, "
+                     "ורפיקי ממציא אותה מחדש בכל פעם. צעד = כלי + תת-פקודה, בלי ארגומנטים.", ""]
+            for i, p_ in enumerate(r.procedures, 1):
+                body += [f"### {i}. {' → '.join(p_['steps'])}", "",
+                         f"- **טרייסים:** {p_['traces']} ({p_['share']:.0%}) · **כלים בממוצע:** {p_['avg_tool_calls']}"
+                         + (f" · **זמן בממוצע:** {p_['avg_latency_s']} שנ׳" if p_["avg_latency_s"] else "")
+                         + (f" · **חזרות מיידיות:** {p_['retries']}" if p_["retries"] else ""),
+                         "- **מה בא אחרי:** " + ", ".join(f"{k} ({v})" for k, v in p_["next"].items())
+                         + (" → **קבוע: סקריפט**" if p_["fixed"] else " → **משתנה: סקריפט + סקיל להחלטה**"),
+                         "- **שאלות לדוגמה:** " + "; ".join(f"\"{e}\"" for e in p_["examples"]), ""]
+            if not r.procedures:
+                body += ["לא נמצא רצף שחוזר מספיק פעמים.", ""]
         if key == "usage":
             u = r.usage
-            if not ran_usage:
-                body += ["**לא רצה.** להריץ עם `--langfuse` (ANALYZE.md, שלב 2).", ""]
-                files[f"check-{n}-{key}.md"] = "\n".join(body)
-                rows.append((n, title, "לא רצה", "", "", ""))
-                continue
             body += [f"**טרייסים:** {u['traces']}", "", "## קבצי ידע שנקראו (כמה טרייסים)", ""]
             body += [f"- `{f}`: {c}" for f, c in u["read_count"].most_common()] or ["- אף אחד"]
             body += ["", "## סקילים שנטענו", ""]
@@ -589,7 +703,7 @@ def render_suite(skills, r: Report, root: Path, ran_usage: bool) -> dict[str, st
             "| # | בדיקה | מצב | גבוה | בינוני | נמוך | קובץ |", "|---|---|---|---|---|---|---|"]
     summ += [f"| {n} | {t} | {st} | {h} | {m} | {lo} | `check-{n}-{CHECKS[n - 1][1]}.md` |" for n, t, st, h, m, lo in rows]
     summ += ["", f"לקריאה (חשדות על התוכן): {len(r.review)}", "",
-             "## השלב הבא", "", "ה-LLM ממשיך לפי `ANALYZE.md`: מאמת כל ממצא, מריץ את בדיקות 9–11 (שיפוט), "
+             "## השלב הבא", "", "ה-LLM ממשיך לפי `ANALYZE.md`: מאמת כל ממצא, מריץ את בדיקות 10–12 (שיפוט), "
              "מדרג לפי השפעה על תשובה מדויקת וקצרה, שואל אותך רק מה שהקבצים לא עונים עליו, וכותב `final-report.md`.", ""]
     files["00-summary.md"] = "\n".join(summ)
     if r.routing:
@@ -608,6 +722,7 @@ def main(argv=None) -> int:
     ap.add_argument("--langfuse", action="store_true",
                     help="check 8: read every trace straight from Langfuse (URL and keys from env; see LANGFUSE_MISSING)")
     ap.add_argument("--since", help="with --langfuse: only traces from this date (default: all)")
+    ap.add_argument("--min-traces", type=int, default=5, help="check 9: a step sequence must appear in this many traces")
     ap.add_argument("--traces", help=argparse.SUPPRESS)  # an lf_traces.py export, still accepted
     ap.add_argument("--json", action="store_true", help="print everything as JSON instead of writing files")
     a = ap.parse_args(argv)
@@ -633,10 +748,13 @@ def main(argv=None) -> int:
     if ran_usage:
         src = langfuse_records(a.since) if a.langfuse else a.traces
         check_usage(src, root, list(r.kb_map["files"]), names, a.explain_skill, r)
+        recs = src if isinstance(src, list) else r.records
+        check_procedures(recs, r, a.min_traces)
     data = {"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
                                           "conditions", "support")} for s in skills],
             "knowledge_map": r.kb_map, "findings": r.items, "review": r.review,
-            "usage": {k: (dict(v) if isinstance(v, collections.Counter) else v) for k, v in (r.usage or {}).items()}}
+            "usage": {k: (dict(v) if isinstance(v, collections.Counter) else v) for k, v in (r.usage or {}).items()},
+            "procedures": r.procedures}
     if a.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:

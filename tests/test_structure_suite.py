@@ -230,3 +230,41 @@ def test_langfuse_without_credentials_asks(tmp_path, capsys, monkeypatch):
     with pytest.raises(SystemExit) as e:
         cs.main(["--root", str(tmp_path), "--kb", "knowledge-base", "--langfuse", "--json"])
     assert "LANGFUSE_MISSING" in str(e.value) and "secret key" in str(e.value)
+
+
+def test_hidden_procedures(tmp_path, capsys):
+    kb_repo(tmp_path)
+    t = lambda c: {"name": "terminal", "command": c}
+    sv = {"name": "skill_view", "command": "user-question"}
+    recs = []
+    for i in range(6):        # the same 4 steps, arguments differ, one immediate retry
+        recs.append({"question": f"coupling on srv{i}?", "latency_s": 40, "tools": [
+            sv, t(f"cd /x && python3 /opt/data/skills/noc-tools/scripts/noc.py rules show {i}"),
+            t(f"python3 /opt/n/noc.py metrics 'rate(x{{host=\"srv{i}\"}}[5m])'"),
+            t(f"python3 /opt/n/noc.py metrics 'rate(y{{host=\"srv{i}\"}}[5m])'"),
+            t("python3 /opt/n/noc.py logs 'err' --size 20"), t("python3 /opt/n/noc.py jira-comment X-1")]})
+    for i, nxt in enumerate(["noc.py health", "read hermeticity.md", "noc.py rules", "oc get", "noc.py health"]):
+        recs.append({"question": f"packet loss {i}", "tools": [
+            t("noc.py topology srv"), t("noc.py kafka lag"), {"name": "read_file",
+            "command": json.dumps({"path": "/opt/noc-engineer/knowledge-base/x.md"})},
+            t(nxt) if not nxt.startswith("read") else {"name": "read_file", "command": json.dumps({"path": "/k/hermeticity.md"})}]})
+    recs.append({"question": "hi", "tools": []})
+    tr = tmp_path / "traces.jsonl"
+    tr.write_text("\n".join(json.dumps(x) for x in recs))
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base", "--traces", str(tr))
+    procs = {" → ".join(p["steps"]): p for p in out["procedures"]}
+    fixed = procs["noc.py rules → noc.py metrics → noc.py logs → noc.py jira-comment"]
+    assert fixed["traces"] == 6 and fixed["retries"] == 6 and fixed["fixed"] and fixed["avg_latency_s"] == 40
+    assert "noc.py rules → noc.py metrics → noc.py logs" not in procs       # inside the longer run: not repeated
+    branch = procs["noc.py topology → noc.py kafka → read x.md"]
+    assert branch["traces"] == 5 and not branch["fixed"]
+    assert not any("srv" in s for p in out["procedures"] for s in p["steps"])     # steps carry no arguments
+    f = [x for x in out["findings"] if x["area"] == "procedures"]
+    assert any("סקריפט אחד" in x["todo"] for x in f) and any("סקיל קצר" in x["todo"] for x in f)
+
+
+def test_procedure_steps():
+    assert cs.step_of({"name": "terminal", "command": "timeout 30s python3 -u /a/b/noc.py metrics 'q' 2>&1"}) == "noc.py metrics"
+    assert cs.step_of({"name": "terminal", "command": "curl -s http://10.0.0.1/x"}) == "curl"
+    assert cs.step_of({"name": "skill_view", "command": "x"}) == ""
+    assert cs.step_of({"name": "mcp_grafana_query", "command": "{}"}) == "mcp_grafana_query"

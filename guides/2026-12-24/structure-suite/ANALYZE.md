@@ -32,7 +32,7 @@ Look first, then ask in one batch (use the question tool if you have one; at mos
 | Time window for traces | default: all traces | the owner wants a narrower one |
 
 Also ask, once, if no earlier report answers it: **"What are the 3 most common request types Rafiki gets?"** You need
-it for checks 8 and 11.
+it for checks 8, 9 and 12.
 
 ## Stage 2. Run the suite
 
@@ -45,9 +45,9 @@ LANGFUSE_URL=<url> LANGFUSE_PUBLIC_KEY=<pk> LANGFUSE_SECRET_KEY=<sk> \
 ```
 
 - `LANGFUSE_MISSING`: a value is missing; ask for it. `LANGFUSE_ERROR ... cannot reach`: add `NO_PROXY=<host>`.
-  Any other `LANGFUSE_ERROR`: show the owner the message and run without `--langfuse` (check 8 shows "did not run").
+  Any other `LANGFUSE_ERROR`: show the owner the message and run without `--langfuse` (checks 8 and 9 show "did not run").
 - It downloads tool calls only, never the prompts. `--since 2026-12-01` narrows it.
-- Output folder (printed at the end): `00-summary.md`, `check-1-index.md` ... `check-8-usage.md`, `routing.md`,
+- Output folder (printed at the end): `00-summary.md`, `check-1-index.md` ... `check-9-procedures.md`, `routing.md`,
   `findings.json`.
 
 ## Stage 3. Analyse each check
@@ -91,18 +91,33 @@ open it: draft the index line ("- references/x.md: <when to read>").
   request a skill covers; a skill that does not fit; two skills with different instructions; skills never loaded.
   Look hardest at traces with many tool calls: they are the loops.
 
+**Check 9, hidden procedures (from Langfuse).** Each candidate is a run of steps (tool + subcommand) that Rafiki
+repeats in the same order in many traces, re-inventing a procedure nobody wrote. For each:
+- **Confirm it is one intent.** Read the example questions (and more in `routing.md`): the same kind of question?
+  If the run serves unrelated questions, it is a common building block, not a procedure; say so and move on.
+- **Fixed** (the same thing follows ≥80% of the time): design one composite command, for example
+  `noc.py diagnose coupling <server>`. Write its name, inputs, the steps it runs (the run itself), and its output
+  under the data-source contract: verdict (normal / suspicious / faulty), the evidence, what data was missing or
+  stale, and the next check. Saving: about (steps − 1) turns per such question.
+- **Varied:** a command for the fixed part, plus a short skill that says, after it, when to go where (from the
+  "what follows" counts). Never fold a decision into the script that only the model can make.
+- **Immediate retries** in the run (the same step twice in a row) point to a parameter or error message problem in
+  that step: read one trace and propose the error message fix in `noc.py`.
+- Name the skill that should call the new command (the one loaded in those traces), and what it stops doing.
+Build nothing yet: the design goes to the report, the owner decides.
+
 Then the three checks only you can do:
 
-**Check 9, placement (section 3).** Classify every paragraph of `SOUL.md`, each `SKILL.md` and each knowledge file:
+**Check 10, placement (section 3).** Classify every paragraph of `SOUL.md`, each `SKILL.md` and each knowledge file:
 identity / rule / procedure / knowledge / live data / instructions for a coding agent. Report each one not where
 section 3 puts it.
 
-**Check 10, duplicates and contradictions (sections 5.5, 6).** The same fact in two places (terms, thresholds,
+**Check 11, duplicates and contradictions (sections 5.5, 6).** The same fact in two places (terms, thresholds,
 component names, procedures, field names): quote both, same or different. Any two places that disagree: quote both.
 Every internal term: where it is defined (exactly one place), and terms used but never defined. If a project map
 exists (for example `graphify-out/GRAPH_REPORT.md`), use it to find candidates fast, then confirm in the files.
 
-**Check 11, offline routing test (for skills with few or no traces).** For each such skill, write 3 requests that
+**Check 12, offline routing test (for skills with few or no traces).** For each such skill, write 3 requests that
 should load it and 1 that belongs to a neighbour, in real wording (from the 3 request types, the knowledge base or
 `routing.md`), no customer data. Give a model only the rendered index from check 1 and the request; record which
 skill it picks. Use the endpoint Rafiki uses, after the owner names an allowed one; send no knowledge content.
@@ -114,8 +129,9 @@ Evidence is strongest when checks agree. For example: a skill with a cut descrip
 neighbour (check 2) and shows wrong first choices in `routing.md` (check 8) is a proven cause of wrong answers.
 
 Rank by harm to an accurate, short answer:
-1. Proven wrong routing or loops (check 8, 11), with its causes in checks 1–3.
-2. Contradictions (check 10): the model cannot be accurate when two files disagree.
+1. Proven wrong routing or loops (checks 8, 9, 12), with their causes in checks 1–3. A hidden procedure in many
+   traces (check 9) is usually the cheapest big win: one command replaces several turns.
+2. Contradictions (check 11): the model cannot be accurate when two files disagree.
 3. Knowledge Rafiki cannot reach, or general questions answered without it (checks 6, 8).
 4. Interpretation an action repeats every run (check 8): move it into the tool's output.
 5. Hard breakage: missing files, SOUL naming a missing skill (checks 4, 5).
@@ -137,6 +153,8 @@ Templates:
   Is the topic missing from the knowledge base, or is it in `<file>` under another name?"
 - **Repeated interpretation:** "Skill X reads `<file>` in <N>% of runs for <the threshold>. Move it into the tool's
   output (prints normal / suspicious / faulty and why)?"
+- **Hidden procedure:** "In <N> questions like "<short example>", Rafiki runs <a → b → c> (avg <K> tools, <S> s).
+  Turn it into `<command>` that returns <verdict + evidence>? (recommended) / a skill only / leave"
 - **Duplicate explanation:** "Skill X explains <topic>, which `<file>` also explains. Delete it from the skill and
   point to the file?"
 - **Contradiction:** "`<file A>` says "<a>", `<file B>` says "<b>". Which is right?"
@@ -153,7 +171,7 @@ questions.
 3. **Questions waiting for the owner,** numbered, in the stage 5 format.
 4. **The rest,** one line each.
 5. **What was fine,** and **what was not checked** (for example: check 8 did not run).
-6. Counts: findings per check, false positives dropped, routing score from check 11.
+6. Counts: findings per check, false positives dropped, routing score from check 12, procedure candidates from check 9.
 
 Then tell the owner, in a few Hebrew lines: the bottom line, the first question, and that the secret key passed
 through this chat, so he may rotate it.
@@ -162,4 +180,5 @@ through this chat, so he may rotate it.
 
 Apply only approved items, one per commit, in the owner's repo, following his git rules. Then run the suite again
 (same command), compare `00-summary.md` with the previous run, and report what changed. For routing fixes, check
-again in check 8 after a few days of real traffic, or rerun check 11 at once.
+again in check 8 after a few days of real traffic, or rerun check 12 at once. For a new composite command, check 9 should show the old run of steps
+shrinking in the following days.
