@@ -12,7 +12,7 @@ only destructive commands, because there is a safety reason: production is read-
 | `rafiki-long-run` | Alerts the team channel when a tool call or a turn runs too long | No | None | 2 |
 | `rafiki-fields` | Adds one line at the top of a large JSON result: which fields it has | Yes: the model sees one more line | Medium | 3, after 1 measures |
 | `rafiki-context` | A short context line on every turn: where the user is talking from and the time | Yes: about 30 more tokens per turn | Low | 4 |
-| `rafiki-ack` | Shows that Rafiki took a message: 👀 on the user's post and one status line ("👀 קיבלתי, מתחיל לבדוק." or "⏳ ... מסיים שאלה קודמת"), edited in place. At the end ✅/❌; the line is deleted when the answer arrives, kept as "❌ ..." or "⏹️ עצרתי" | No | None | Any time |
+| `rafiki-ack` | Shows that Rafiki took a message: 👀 on the user's post and one status line ("👀 קיבלתי, מתחיל לבדוק." or "⏳ ... מסיים שאלה קודמת"), edited in place. While Rafiki works, the same line shows the step it is running now ("⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳"), for everyone who asks it. At the end ✅/❌; the line is deleted when the answer arrives, kept as "❌ ... · צעד אחרון: ..." or "⏹️ עצרתי" | No | None | Any time |
 | `rafiki-safety-net` | Second layer behind RBAC: blocks delete, scale, drop and similar, and tells the model to recommend the command instead of running it | Yes, only on destructive commands | Low | By decision |
 
 ## Enabling
@@ -56,9 +56,21 @@ lines saying `not available in this Hermes version`.
    - Ask a second question while the first runs: "⏳ קיבלתי. מסיים שאלה קודמת בערוץ ומיד עובר אליך.", which
      becomes "👀 מתחיל לבדוק." when its turn starts.
    - `/stop` in the middle: "⏹️ עצרתי לפי בקשתך."
-6. **Only then production.**
+   - A question that needs several tools: the line changes to "⏳ מריץ noc.py ... · פעולה N · ..." as it works. It
+     changes at most every 2 seconds, shows no server names, queries or paths, and is gone when the answer arrives.
+6. **Optional: plain words for your commands.** Without this file the line shows the script and subcommand
+   (`noc.py metrics`). With it, the line shows the words you choose. Put a JSON file in the image and point to it:
+   ```json
+   {"noc.py metrics": "בודק מטריקות", "noc.py rules": "בודק את החוק", "skill:measure-hermeticity": "בודק הרמטיות",
+    "file:hermeticity.md": "קורא את מדריך ההרמטיות"}
+   ```
+   ```yaml
+   - {name: RAFIKI_ACK_LABELS, value: "/opt/noc-engineer/ack-labels.json"}
+   ```
+7. **Only then production.**
 
-**Rollback:** remove `rafiki-ack` from `RAFIKI_PLUGINS` and restart.
+**Rollback:** `RAFIKI_ACK_STEPS=0` turns off only the current-step line. To remove the whole plugin, take `rafiki-ack`
+out of `RAFIKI_PLUGINS`. Restart after either change.
 
 ## Hermes version
 
@@ -81,6 +93,7 @@ How to add an external plugin or write a new one: `../README.md`.
 | ack | `RAFIKI_ACK_START` / `RAFIKI_ACK_DONE` / `RAFIKI_ACK_FAIL` (emoji names) | eyes / white_check_mark / x |
 | ack | `RAFIKI_ACK_MESSAGES` (0 = reactions only) / `RAFIKI_ACK_KEEP_DONE` (1 = keep the line as "✅ סיימתי") | 1 / 0 |
 | ack | `RAFIKI_ACK_THREAD` (status line as a thread reply) / `RAFIKI_ACK_TIMEOUT` (seconds per call) | same as `MATTERMOST_REPLY_MODE` / 3 |
+| ack | `RAFIKI_ACK_STEPS` (0 = no current-step line) / `RAFIKI_ACK_STEP_EVERY` (seconds between edits) / `RAFIKI_ACK_LABELS` (JSON of plain words) | 1 / 2 / none |
 | safety-net | `RAFIKI_SAFETY_MODE` (`log` = only record what would be blocked) | block |
 | safety-net | `RAFIKI_SAFETY_ALLOW` (regex never blocked) / `RAFIKI_SAFETY_EXTRA` (more patterns, separated by `;;`) | empty |
 

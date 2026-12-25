@@ -6,6 +6,11 @@ Per user message:
     "👀 קיבלתי, מתחיל לבדוק."                                  (nothing else running in this channel)
     "⏳ קיבלתי. מסיים שאלה קודמת בערוץ ומיד עובר אליך."         (an earlier question is still running)
 - pre_llm_call (the turn starts): a queued message's status becomes "👀 מתחיל לבדוק."
+- pre_tool_call / post_tool_call (1.2): the same status line shows the step Rafiki is on right now, for everyone:
+    "⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳"            (one line, replaced in place, at most every 2 seconds)
+  The label is built from the call itself, with no mapping to maintain: a script and its subcommand without path or
+  arguments (no servers, queries or URLs), the guide a skill opens, the file name it reads. An optional JSON file
+  renames labels into plain words ("noc.py metrics" -> "בודק מטריקות"). Failed calls are counted on the line.
 - on_session_end (the turn ends): 👀 comes off and ✅ / ❌ goes on. The status message is deleted when the answer
   arrived (the answer is the message), and kept when the turn failed ("❌ ...") or was stopped ("⏹️ ...").
   Messages that waited in the queue and were answered in this turn get the same result.
@@ -21,11 +26,16 @@ Env (all optional):
   RAFIKI_ACK_THREAD       1 = status message as a reply in the user's thread (default: MATTERMOST_REPLY_MODE=thread)
   RAFIKI_ACK_START / RAFIKI_ACK_DONE / RAFIKI_ACK_FAIL   reaction emoji names (default eyes / white_check_mark / x)
   RAFIKI_ACK_TIMEOUT      seconds per API call (default 3)
+  RAFIKI_ACK_STEPS        0 = no current-step line, only the start/end status (default 1)
+  RAFIKI_ACK_STEP_EVERY   minimum seconds between two edits of the line (default 2)
+  RAFIKI_ACK_LABELS       path to a JSON file {"noc.py metrics": "בודק מטריקות", "skill:measure-hermeticity": "..."}
 """
 import json
 import logging
 import os
 import queue
+import re
+import shlex
 import threading
 import time
 import urllib.request
@@ -39,11 +49,24 @@ TEXT = {
     "done": "✅ סיימתי, התשובה למטה.",
     "failed": "❌ לא הצלחתי להשלים את הבדיקה. אפשר לנסות שוב, ואם זה חוזר, לפנות לצוות.",
     "stopped": "⏹️ עצרתי לפי בקשתך.",
+    "step": "⏳ {label} · פעולה {n} · {elapsed}",
+    "step_failed": " · {f} נכשלו",
+    "last_step": " · צעד אחרון: {label}",
 }
+# Core Hermes tools -> plain words. Anything else (MCP and plugin tools) shows as "מפעיל <tool>".
+TOOL_WORDS = {
+    "read_file": "קורא {file}", "search_files": "מחפש בקבצים", "skill_view": "פותח את המדריך {name}",
+    "skills_list": "בודק אילו מדריכים יש", "web_search": "מחפש ברשת", "web_extract": "קורא דף ברשת",
+    "execute_code": "מריץ קוד", "session_search": "מחפש בשיחות קודמות", "write_file": "כותב קובץ",
+    "patch": "מעדכן קובץ", "send_message": "שולח הודעה",
+}
+HIDDEN = {"todo_list", "todo", "memory", "clarify"}   # bookkeeping, not a step the user cares about
+WRAPPERS = {"python", "python3", "bash", "sh", "sudo", "env", "exec", "timeout", "nice", "uv", "uvx"}
 
 _lock = threading.Lock()
 _pending = {}            # chat_id -> [(post_id, admitted_at)]
-_status = {}             # post_id -> {"msg": status post id or None, "queued": bool}
+_status = {}             # post_id -> {"msg", "queued", "label", "n", "failed", "t0", "shown", "last_edit", "timer"}
+_sessions = {}           # session_id -> post_id of the turn running in it
 _bot_id = [None]
 _TTL = 3600              # forget a post after an hour (a turn that never ended)
 SYNC = False             # tests: run API calls inline
@@ -122,12 +145,115 @@ def _session_env(name):
         return os.environ.get(name, "")
 
 
+_labels_cache = [None, None]   # (path, dict)
+
+
+def _custom_labels():
+    path = _env("RAFIKI_ACK_LABELS", "")
+    if not path:
+        return {}
+    if _labels_cache[0] != path:
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            _labels_cache[:] = [path, {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}]
+        except Exception as e:
+            log.warning("rafiki-ack: cannot read RAFIKI_ACK_LABELS %s: %s", path, e)
+            _labels_cache[:] = [path, {}]
+    return _labels_cache[1]
+
+
+SILENT = {"cd", "export", "set", "source", ".", "echo", "true", "printf", "unset"}
+
+
+def _command_label(command):
+    """'cd x && python3 /long/path/noc.py metrics '<q>' --start -1h' -> 'noc.py metrics'. No paths, no arguments."""
+    for segment in re.split(r"\s*(?:&&|\|\||;|\|)\s*", str(command).strip()):
+        try:
+            words = shlex.split(segment)
+        except ValueError:
+            words = segment.split()
+        i = 0
+        while i < len(words) and (re.fullmatch(r"[A-Za-z_]\w*=.*", words[i]) or words[i] in WRAPPERS
+                                  or words[i].startswith("-") or re.fullmatch(r"\d+[smh]?", words[i])):
+            i += 1
+        if i >= len(words) or words[i] in SILENT:
+            continue
+        head = os.path.basename(words[i])[:40]
+        sub = words[i + 1] if i + 1 < len(words) else ""
+        return f"{head} {sub}" if re.fullmatch(r"[a-z][a-z0-9_-]{1,30}", sub) else head
+    return ""
+
+
+def _label(tool, args):
+    """What the user sees for one call. Returns '' for calls not worth a line."""
+    args = args if isinstance(args, dict) else {}
+    custom = _custom_labels()
+    if tool in HIDDEN:
+        return ""
+    if tool == "terminal":
+        key = _command_label(args.get("command", ""))
+        return custom.get(key) or (f"מריץ {key}" if key else "מריץ פקודה")
+    if tool == "skill_view":
+        name = str(args.get("name") or "")[:40]
+        if args.get("file_path"):
+            return f"קורא {os.path.basename(str(args['file_path']))[:40]}"
+        return custom.get(f"skill:{name}") or TOOL_WORDS["skill_view"].format(name=name)
+    if tool == "read_file":
+        f = os.path.basename(str(args.get("path") or args.get("file") or ""))[:40]
+        return custom.get(f"file:{f}") or TOOL_WORDS["read_file"].format(file=f)
+    if tool in TOOL_WORDS:
+        return custom.get(tool) or TOOL_WORDS[tool].format(name="", file="").strip()
+    return custom.get(tool) or f"מפעיל {tool[:40]}"
+
+
+def _elapsed(sec):
+    sec = int(sec)
+    return f"{sec} שנ׳" if sec < 60 else f"{sec // 60}:{sec % 60:02d} דק׳"
+
+
+def _step_text(st):
+    text = TEXT["step"].format(label=st["label"], n=st["n"], elapsed=_elapsed(time.time() - st["t0"]))
+    return text + (TEXT["step_failed"].format(f=st["failed"]) if st["failed"] else "")
+
+
+def _flush(post_id):
+    with _lock:
+        st = _status.get(post_id)
+        if not st or not st.get("msg") or not st.get("label"):
+            return
+        st["timer"] = None
+        text = _step_text(st)
+        if text == st.get("shown"):
+            return
+        st["shown"], st["last_edit"], msg = text, time.time(), st["msg"]
+    _api("PUT", f"posts/{msg}/patch", {"message": text})
+
+
+def _schedule(post_id):
+    """Edit soon, at most once every RAFIKI_ACK_STEP_EVERY seconds; the latest step wins."""
+    if SYNC:
+        _flush(post_id)
+        return
+    with _lock:
+        st = _status.get(post_id)
+        if not st or st.get("timer"):
+            return
+        wait = max(0.0, float(_env("RAFIKI_ACK_STEP_EVERY", "2")) - (time.time() - st.get("last_edit", 0)))
+        t = threading.Timer(wait, _run, (_flush, post_id))
+        t.daemon = True
+        st["timer"] = t
+    t.start()
+
+
 def _prune(now):
     for chat in list(_pending):
         keep = [(p, t) for p, t in _pending[chat] if now - t < _TTL]
         for p, t in _pending[chat]:
             if (p, t) not in keep:
                 _status.pop(p, None)
+                for sid in [k for k, v in _sessions.items() if v == p]:
+                    del _sessions[sid]
         if keep:
             _pending[chat] = keep
         else:
@@ -162,7 +288,8 @@ def on_admission(platform="", source=None, message_id="", **kw):
             _prune(now)
             queued = bool(_pending.get(chat))
             _pending.setdefault(chat, []).append((post, now))
-            _status[post] = {"msg": None, "queued": queued}
+            _status[post] = {"msg": None, "queued": queued, "label": "", "n": 0, "failed": 0, "t0": now,
+                             "shown": None, "last_edit": 0, "timer": None}
         _run(_start, post, chat, str(src.get("thread_id") or ""), queued)
     except Exception as e:
         log.warning("rafiki-ack: admission hook failed: %s", e)
@@ -184,12 +311,64 @@ def on_pre_llm_call(**kw):
         post = str(kw.get("message_id") or _session_env("HERMES_SESSION_MESSAGE_ID"))
         with _lock:
             st = _status.get(post)
-            if not st or not st["queued"]:
+            if not st:
+                return None
+            if kw.get("session_id"):
+                _sessions[str(kw["session_id"])] = post
+            st["t0"] = time.time()
+            if not st["queued"]:
                 return None
             st["queued"] = False
         _run(_edit, post, TEXT["running"])
     except Exception as e:
         log.warning("rafiki-ack: pre_llm_call hook failed: %s", e)
+    return None
+
+
+def _post_for(session_id):
+    post = _sessions.get(str(session_id or ""))
+    if post and post in _status:
+        return post
+    post = _session_env("HERMES_SESSION_MESSAGE_ID")   # e.g. a new session id after compression
+    if post in _status:
+        if session_id:
+            _sessions[str(session_id)] = post
+        return post
+    return None
+
+
+def on_pre_tool_call(tool_name="", args=None, session_id="", **kw):
+    """The step Rafiki is on right now. Only records and schedules: Hermes waits for this hook."""
+    try:
+        if not _on("RAFIKI_ACK_STEPS", "1") or not _on("RAFIKI_ACK_MESSAGES", "1"):
+            return None
+        label = _label(str(tool_name), args)
+        if not label:
+            return None
+        with _lock:
+            post = _post_for(session_id)
+            if not post:
+                return None
+            st = _status[post]
+            st["label"], st["n"] = label, st["n"] + 1
+        _schedule(post)
+    except Exception as e:
+        log.warning("rafiki-ack: pre_tool_call hook failed: %s", e)
+    return None   # never a directive: the tool runs as usual
+
+
+def on_post_tool_call(tool_name="", session_id="", status="ok", **kw):
+    try:
+        if str(status) != "error" or not _on("RAFIKI_ACK_STEPS", "1"):
+            return None
+        with _lock:
+            post = _post_for(session_id)
+            if not post:
+                return None
+            _status[post]["failed"] += 1
+        _schedule(post)
+    except Exception as e:
+        log.warning("rafiki-ack: post_tool_call hook failed: %s", e)
     return None
 
 
@@ -201,13 +380,19 @@ def _finish(posts, outcome):
         if emoji[outcome]:
             _react(post, emoji[outcome])
         with _lock:
-            msg = (_status.pop(post, None) or {}).get("msg")
+            st = _status.pop(post, None) or {}
+            for sid in [k for k, v in _sessions.items() if v == post]:
+                del _sessions[sid]
+        if st.get("timer"):
+            st["timer"].cancel()
+        msg = st.get("msg")
         if not msg:
             continue
         if outcome == "done" and not _on("RAFIKI_ACK_KEEP_DONE", "0"):
             _api("DELETE", f"posts/{msg}")
         else:
-            _api("PUT", f"posts/{msg}/patch", {"message": TEXT[outcome]})
+            last = TEXT["last_step"].format(label=st["label"]) if outcome == "failed" and st.get("label") else ""
+            _api("PUT", f"posts/{msg}/patch", {"message": TEXT[outcome] + last})
 
 
 def on_session_end(platform="", failed=False, interrupted=False, completed=True, **kw):
@@ -237,6 +422,7 @@ def on_session_end(platform="", failed=False, interrupted=False, completed=True,
 
 def register(ctx):
     for hook, fn in (("post_gateway_admission", on_admission), ("pre_llm_call", on_pre_llm_call),
+                     ("pre_tool_call", on_pre_tool_call), ("post_tool_call", on_post_tool_call),
                      ("on_session_end", on_session_end)):
         try:
             ctx.register_hook(hook, fn)

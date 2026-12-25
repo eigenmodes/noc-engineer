@@ -9,10 +9,12 @@ that updates in place. Every claim below was checked in the Hermes v0.22.5 sourc
   (10–20 lines for a real investigation). The list stays in the thread above every answer, because the Mattermost
   adapter cannot delete it. In a channel used all day, that buries the answers. Keep `tool_progress: "off"`, as
   `deploy/settings-lock.yaml` already says.
-- **Recommended: one line, in the status line rafiki-ack already posts.** It shows only the current step
-  (`⏳ noc.py metrics … · 4 tools · 38 s`), is replaced in place on each tool call, and is deleted when the answer
-  arrives. That adds no message to the chat. See "When to use a plugin instead" below. In customer channels the
-  line is in plain language; in team channels it shows the real command.
+- **Recommended, and built: rafiki-ack 1.2.** The status line rafiki-ack already posts now shows the current step,
+  the same for everyone who asks Rafiki: `⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳`. It is replaced in place at most
+  every 2 seconds and deleted when the answer arrives, so it adds no message to the chat. The label is built from the
+  call itself: script and subcommand, with no path and no arguments, so no servers, queries or URLs. An optional JSON
+  file renames labels into plain words. Failed calls are counted on the line. Enabling, and the JSON file:
+  `guides/2026-12-22/plugins/rafiki/README.md`.
 - The config below is kept for reference. Use it only for a short debugging session in a stage or test channel.
 
 ## The change (in `config.yaml`)
@@ -102,13 +104,13 @@ decision. Do it in the same change as the config, or the two will fight.
 | Rafiki's channels | Best option | Why |
 |---|---|---|
 | Debugging in stage | **These three lines**, for the session only | Shows every call, no code |
-| Any channel in daily use | **rafiki-ack 1.2 (plugin)**, progress left off | One line, current step only, deleted at the end: nothing left in the chat. Plain language for customers, real commands for the team, ✓/✗ with durations |
+| Daily use, everyone | **rafiki-ack 1.2 (plugin)**, progress left off | One line, current step only, deleted at the end: nothing left in the chat. No paths or arguments, failed calls counted, works for any tool with no mapping to maintain |
 
-**What the plugin would use** (verified): `pre_tool_call` gets `tool_name`, the full `args`, `session_id` and
+**What the plugin uses** (verified in the source): `pre_tool_call` gets `tool_name`, the full `args`, `session_id` and
 `tool_call_id` [`hermes_cli/plugins.py`]. `post_tool_call` adds `status`, `duration_ms`, `error_type` and
 `error_message` [`model_tools.py`]. `pre_tool_call` runs before the tool and Hermes waits for it, so the plugin must
-only queue the edit. rafiki-ack's background worker already does that. Cost: about 100 lines in an existing plugin,
-off by default, switched off with one environment variable.
+only queue the edit. rafiki-ack's background worker already does that. It links a tool call to the right status line by the session
+id it records at `pre_llm_call`. `RAFIKI_ACK_STEPS=0` turns the line off without a deploy of new code.
 
 ## Rollout and rollback
 

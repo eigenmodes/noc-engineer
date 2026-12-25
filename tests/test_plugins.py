@@ -256,3 +256,52 @@ def test_ack_ignores_other_platforms_and_never_raises(mattermost, monkeypatch):
     mod._bot_id[0] = None
     assert fire(ctx, "post_gateway_admission", platform="mattermost", source=None, message_id="p") == [None]
     assert fire(ctx, "on_session_end", platform="mattermost", chat_id="", message_id="") == [None]
+
+
+def test_ack_current_step_line(mattermost, tmp_path, monkeypatch):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c1"}, message_id="p1")
+    fire(ctx, "pre_llm_call", platform="mattermost", message_id="p1", session_id="s1")
+    cmd = "cd /x && python3 /opt/data/skills/noc-tools/scripts/noc.py metrics 'sum(rate(drops{host=\"srv7\"}[5m]))'"
+    assert fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": cmd}, session_id="s1",
+                tool_call_id="t1") == [None]
+    line = _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"]
+    assert line.startswith("⏳ מריץ noc.py metrics · פעולה 1 · ")
+    assert "srv7" not in line and "/opt" not in line                    # no arguments, no paths
+    fire(ctx, "post_tool_call", tool_name="terminal", session_id="s1", status="error", duration_ms=30000)
+    fire(ctx, "pre_tool_call", tool_name="skill_view", args={"name": "measure-hermeticity"}, session_id="s1")
+    line = _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"]
+    assert "פותח את המדריך measure-hermeticity · פעולה 2" in line and "1 נכשלו" in line
+    n = len(mattermost)
+    fire(ctx, "pre_tool_call", tool_name="todo", args={}, session_id="s1")          # bookkeeping: no edit
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": "ls"}, session_id="other")  # not ours
+    assert len(mattermost) == n
+    labels = tmp_path / "labels.json"
+    labels.write_text(json.dumps({"noc.py metrics": "בודק מטריקות"}), encoding="utf-8")
+    monkeypatch.setenv("RAFIKI_ACK_LABELS", str(labels))
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": cmd}, session_id="s1")
+    assert "⏳ בודק מטריקות · פעולה 3" in _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"]
+    fire(ctx, "on_session_end", platform="mattermost", failed=True, chat_id="c1", message_id="p1")
+    assert _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"] == mod.TEXT["failed"] + " · צעד אחרון: בודק מטריקות"
+    assert mod._sessions == {} and mod._status == {}
+
+
+def test_ack_steps_throttled_and_switch_off(mattermost, monkeypatch):
+    mod, ctx = load("rafiki-ack")                      # real background worker and timer
+    monkeypatch.setenv("RAFIKI_ACK_STEP_EVERY", "0.3")
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c1"}, message_id="p1")
+    fire(ctx, "pre_llm_call", platform="mattermost", message_id="p1", session_id="s1")
+    time.sleep(0.3)
+    for i in range(5):
+        fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": f"noc.py rules show {i}"}, session_id="s1")
+    time.sleep(0.8)
+    edits = [c[2]["message"] for c in _posts(mattermost, "PUT", "/api/v4/posts/")]
+    assert 1 <= len(edits) <= 2 and "פעולה 5" in edits[-1]           # five calls, one or two edits, latest wins
+    monkeypatch.setenv("RAFIKI_ACK_STEPS", "0")
+    n = len(mattermost)
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": "noc.py health"}, session_id="s1")
+    time.sleep(0.5)
+    assert len(mattermost) == n
+    fire(ctx, "on_session_end", platform="mattermost", completed=True, chat_id="c1", message_id="p1")
+    time.sleep(0.3)
+    assert _posts(mattermost, "DELETE", "/api/v4/posts/")              # done: the line is deleted
