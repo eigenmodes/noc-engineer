@@ -5,11 +5,15 @@ that updates in place. Every claim below was checked in the Hermes v0.22.5 sourc
 
 ## Bottom line
 
-- **For channels with only your team, it's three config lines and no code.** Hermes already shows every tool call
-  and edits one message in place on Mattermost.
-- **If customers are in Rafiki's channels, config alone is not the best option.** They would see script paths. The
-  progress message also stays in the thread after every answer, and config cannot make it differ per channel. For
-  that case, see "When to use a plugin instead" below.
+- **Config alone clutters the chat.** Hermes can show every tool call, but as a list that grows with every command
+  (10–20 lines for a real investigation). The list stays in the thread above every answer, because the Mattermost
+  adapter cannot delete it. In a channel used all day, that buries the answers. Keep `tool_progress: "off"`, as
+  `deploy/settings-lock.yaml` already says.
+- **Recommended: one line, in the status line rafiki-ack already posts.** It shows only the current step
+  (`⏳ noc.py metrics … · 4 tools · 38 s`), is replaced in place on each tool call, and is deleted when the answer
+  arrives. That adds no message to the chat. See "When to use a plugin instead" below. In customer channels the
+  line is in plain language; in team channels it shows the real command.
+- The config below is kept for reference. Use it only for a short debugging session in a stage or test channel.
 
 ## The change (in `config.yaml`)
 
@@ -97,8 +101,8 @@ decision. Do it in the same change as the config, or the two will fight.
 
 | Rafiki's channels | Best option | Why |
 |---|---|---|
-| Team only | **These three lines** | Shows exactly what runs, no code, rollback is one line |
-| Customers too | **rafiki-ack 1.2 (plugin)**, progress left off | Only a plugin can show a plain-language line in customer channels and real commands in team channels, delete the line at the end, and mark ✓/✗ with durations |
+| Debugging in stage | **These three lines**, for the session only | Shows every call, no code |
+| Any channel in daily use | **rafiki-ack 1.2 (plugin)**, progress left off | One line, current step only, deleted at the end: nothing left in the chat. Plain language for customers, real commands for the team, ✓/✗ with durations |
 
 **What the plugin would use** (verified): `pre_tool_call` gets `tool_name`, the full `args`, `session_id` and
 `tool_call_id` [`hermes_cli/plugins.py`]. `post_tool_call` adds `status`, `duration_ms`, `error_type` and
