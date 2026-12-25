@@ -1,0 +1,7 @@
+{
+  "noc.py metrics": "בודק מטריקות",
+  "noc.py logs": "בודק לוגים",
+  "noc.py rules": "בודק את החוק",
+  "skill:measure-hermeticity": "בודק הרמטיות",
+  "file:hermeticity.md": "קורא את מדריך ההרמטיות"
+}

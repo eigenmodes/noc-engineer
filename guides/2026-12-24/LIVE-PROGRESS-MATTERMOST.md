@@ -13,8 +13,8 @@ that updates in place. Every claim below was checked in the Hermes v0.22.5 sourc
   the same for everyone who asks Rafiki: `⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳`. It is replaced in place at most
   every 2 seconds and deleted when the answer arrives, so it adds no message to the chat. The label is built from the
   call itself: script and subcommand, with no path and no arguments, so no servers, queries or URLs. An optional JSON
-  file renames labels into plain words. Failed calls are counted on the line. Enabling, and the JSON file:
-  `guides/2026-12-22/plugins/rafiki/README.md`.
+  file renames labels into plain words. Failed calls are counted on the line. Files and upgrade steps from 1.1:
+  `rafiki-ack-1.2/` in this folder.
 - The config below is kept for reference. Use it only for a short debugging session in a stage or test channel.
 
 ## The change (in `config.yaml`)

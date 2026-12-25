@@ -313,3 +313,10 @@ def test_ack_labels_file_beside_plugin(mattermost, tmp_path, monkeypatch):
     (tmp_path / "labels.json").write_text(json.dumps({"skill:measure-hermeticity": "בודק הרמטיות"}), encoding="utf-8")
     monkeypatch.setattr(mod, "__file__", str(tmp_path / "__init__.py"))
     assert mod._label("skill_view", {"name": "measure-hermeticity"}) == "בודק הרמטיות"
+
+
+def test_ack_copy_in_24_12_is_identical():
+    copy = ROOT.parents[2] / "2026-12-24" / "rafiki-ack-1.2" / "rafiki-ack"
+    for f in ("__init__.py", "plugin.yaml"):
+        assert (copy / f).read_bytes() == (ROOT / "rafiki-ack" / f).read_bytes(), f
+    json.loads((copy.parent / "labels.example.json").read_text(encoding="utf-8"))
