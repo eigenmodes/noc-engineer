@@ -305,3 +305,11 @@ def test_ack_steps_throttled_and_switch_off(mattermost, monkeypatch):
     fire(ctx, "on_session_end", platform="mattermost", completed=True, chat_id="c1", message_id="p1")
     time.sleep(0.3)
     assert _posts(mattermost, "DELETE", "/api/v4/posts/")              # done: the line is deleted
+
+
+def test_ack_labels_file_beside_plugin(mattermost, tmp_path, monkeypatch):
+    mod, ctx = _ack()
+    monkeypatch.delenv("RAFIKI_ACK_LABELS", raising=False)
+    (tmp_path / "labels.json").write_text(json.dumps({"skill:measure-hermeticity": "בודק הרמטיות"}), encoding="utf-8")
+    monkeypatch.setattr(mod, "__file__", str(tmp_path / "__init__.py"))
+    assert mod._label("skill_view", {"name": "measure-hermeticity"}) == "בודק הרמטיות"

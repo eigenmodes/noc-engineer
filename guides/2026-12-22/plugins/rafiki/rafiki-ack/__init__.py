@@ -29,6 +29,7 @@ Env (all optional):
   RAFIKI_ACK_STEPS        0 = no current-step line, only the start/end status (default 1)
   RAFIKI_ACK_STEP_EVERY   minimum seconds between two edits of the line (default 2)
   RAFIKI_ACK_LABELS       path to a JSON file {"noc.py metrics": "בודק מטריקות", "skill:measure-hermeticity": "..."}
+                          (default: labels.json next to this file, if it exists; it is copied with the plugin)
 """
 import json
 import logging
@@ -149,7 +150,8 @@ _labels_cache = [None, None]   # (path, dict)
 
 
 def _custom_labels():
-    path = _env("RAFIKI_ACK_LABELS", "")
+    beside = os.path.join(os.path.dirname(os.path.abspath(__file__)), "labels.json")
+    path = _env("RAFIKI_ACK_LABELS", beside if os.path.isfile(beside) else "")
     if not path:
         return {}
     if _labels_cache[0] != path:
