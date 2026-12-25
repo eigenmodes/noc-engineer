@@ -103,7 +103,30 @@ repeats in the same order in many traces, re-inventing a procedure nobody wrote.
   "what follows" counts). Never fold a decision into the script that only the model can make.
 - **Immediate retries** in the run (the same step twice in a row) point to a parameter or error message problem in
   that step: read one trace and propose the error message fix in `noc.py`.
-- Name the skill that should call the new command (the one loaded in those traces), and what it stops doing.
+- Name the skill that should call the new command (the check lists the skills loaded in those traces), and what it
+  stops doing.
+- **`skill_manage` attempts** (if listed): Hermes' own prompt tells Rafiki to record a workflow it worked out, so
+  these are procedures it noticed itself. Read those traces: what it tried to write is a draft. In the pod it is
+  unreviewed and wiped by the next deploy, so it belongs in git, through the owner.
+
+**Check every design against Hermes' own guidance** (quote the source in the report):
+- **Skill, not a tool.** `creating-skills.md` ("Should it be a Skill or a Tool?") says to make it a skill when it can
+  be expressed as instructions, shell commands and existing tools. A tool, meaning code inside Hermes, is only for
+  auth flows, streaming, binary data, or "custom processing logic that must execute precisely every time" with
+  that kind of integration. A new `noc.py` subcommand is a skill's helper script, not a tool.
+- **Helper script.** The same guide says to "include helper scripts in `scripts/` — don't expect the LLM to write
+  parsers inline every time". Call it as `${HERMES_SKILL_DIR}/scripts/...`, use stdlib only, and have it return
+  JSON.
+- **Extend, don't add.** `hermes-agent-skill-authoring` says: "Prefer extending an existing skill over creating a
+  narrow sibling". Hermes' prompt adds: if a loaded skill "was missing steps ... update it". A hidden procedure
+  usually means the loaded skill's Procedure is missing those steps. Patch it before proposing a new skill, which
+  would be a new overlap risk in checks 1–2.
+- **Shape**, if a skill is changed or added: `## When to Use` with "Don't use for", `## Procedure` with numbered
+  steps that each have a checkable completion criterion, `## Pitfalls`, `## Verification`. The description shows
+  57 characters, trigger words first. No router skill whose body only points to other skills.
+- **Not through `skill_manage` in production.** Hermes' default is for the agent to record skills itself. Here,
+  skills come from git with review: suite → owner approval → commit → deploy.
+
 Build nothing yet: the design goes to the report, the owner decides.
 
 Then the three checks only you can do:

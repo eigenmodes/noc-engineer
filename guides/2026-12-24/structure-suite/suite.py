@@ -113,6 +113,7 @@ class Report:
         self.routing: list[str] = []
         self.procedures: list[dict] = []
         self.records: list[dict] = []
+        self.skill_manage: dict = {}
 
     def add(self, sev, area, where, what, todo):
         self.items.append({"severity": sev, "area": area, "where": where, "what": what, "todo": todo})
@@ -583,26 +584,42 @@ def check_procedures(recs: list[dict], r: Report, min_traces: int = 5):
         top, top_n = after.most_common(1)[0]
         fixed = top_n / len(ids) >= 0.8
         group = [seqs[i] for i in ids]
+        loaded = collections.Counter(str(x.get("command") or "") for t, _, _ in group for x in (t.get("tools") or [])
+                                     if str(x.get("name") or "").endswith("skill_view") and x.get("command"))
+        owner = loaded.most_common(1)[0][0] if loaded else ""
         calls = [len(t.get("tools") or []) for t, _, _ in group]
         lat = [t["latency_s"] for t, _, _ in group if isinstance(t.get("latency_s"), (int, float))]
         item = {"steps": list(g), "traces": len(ids), "share": round(len(ids) / total, 3),
                 "avg_tool_calls": round(sum(calls) / len(calls), 1), "avg_latency_s": round(sum(lat) / len(lat), 1) if lat else None,
                 "retries": sum(rep for _, _, rep in group), "next": dict(after.most_common(4)), "fixed": fixed,
+                "skills": dict(loaded.most_common(3)),
                 "examples": [short(t.get("question", ""), 90) for t, _, _ in group[:3]]}
         out.append(item)
         chain = " → ".join(g)
+        where = f"הסקיל `{owner}` (נטען בטרייסים האלה)" if owner else "הסקיל שאמור לטפל בשאלות האלה"
         if fixed:
-            todo = (f"סקריפט אחד שמריץ את {len(g)} הצעדים ומחזיר מסקנה מוכנה (תקין / חשוד / תקול, הראיה, ומה חסר)"
-                    + (f", כולל `{top}` שבא אחריהם כמעט תמיד" if top != "(answer)" else "")
-                    + f". חוסך בערך {len(g) - 1} תורות לכל שאלה כזו. סקיל קיים מפעיל אותו במקום הצעדים.")
+            todo = (f"סקריפט עזר אחד בתיקיית `scripts/` שמריץ את {len(g)} הצעדים ומחזיר מסקנה מוכנה (תקין / חשוד / תקול, "
+                    "הראיה, ומה חסר)" + (f", כולל `{top}` שבא אחריהם כמעט תמיד" if top != "(answer)" else "")
+                    + f". ב-{where}, הצעדים בסעיף Procedure הופכים לפקודה אחת. חוסך בערך {len(g) - 1} תורות לשאלה. "
+                    "לפי הרמס: להרחיב סקיל קיים ולא ליצור סקיל אח, ולוגיקה קבועה שייכת לסקריפט עזר.")
         else:
-            todo = ("סקריפט לחלק הקבוע, וסקיל קצר להחלטה שאחריו: ההמשך משתנה ("
-                    + ", ".join(f"{k}: {v}" for k, v in after.most_common(3)) + "). הסקיל אומר מתי ללכת לאן.")
+            todo = (f"סקריפט עזר לחלק הקבוע, ובסעיף Procedure של {where} צעד החלטה אחריו: ההמשך משתנה ("
+                    + ", ".join(f"{k}: {v}" for k, v in after.most_common(3)) + "). לפי הרמס: סקיל שחסרים בו צעדים מעדכנים.")
         r.add("medium" if len(ids) >= 10 or len(ids) / total >= 0.05 else "low", "procedures", chain,
               f"הרצף חוזר ב-{len(ids)} טרייסים ({len(ids) / total:.0%}), בממוצע {item['avg_tool_calls']} כלים לשאלה"
               + (f", {item['avg_latency_s']} שניות" if item["avg_latency_s"] else "") + ". לדוגמה: "
               + "; ".join(f"\"{e}\"" for e in item["examples"]), todo)
     r.procedures = out
+    # Hermes' own prompt tells it to record a workflow it worked out (skill_manage). Where it tried, it saw one too.
+    tried = collections.Counter(str(x.get("command") or "?") for t in recs for x in (t.get("tools") or [])
+                                if str(x.get("name") or "").endswith("skill_manage"))
+    r.skill_manage = dict(tried)
+    if tried:
+        r.add("medium", "procedures", "skill_manage", "רפיקי ניסה בעצמו לשמור או לתקן סקילים: "
+              + ", ".join(f"`{k}` ({v})" for k, v in tried.most_common(8))
+              + ". ההנחיה של הרמס אומרת לו לתעד תהליך שגילה, כלומר גם הוא זיהה כאן פרוצדורה.",
+              "לקרוא את הטרייסים האלה ולהעביר את מה שהוא ניסה לכתוב לסקיל בגיט, באישורך. סקיל שהבוט כתב בפוד נמחק "
+              "בדיפלוי הבא ולא עבר ביקורת.")
 
 
 def short(s: str, n: int) -> str:
@@ -680,9 +697,22 @@ def render_suite(skills, r: Report, root: Path, ran_usage: bool) -> dict[str, st
                          + (f" · **חזרות מיידיות:** {p_['retries']}" if p_["retries"] else ""),
                          "- **מה בא אחרי:** " + ", ".join(f"{k} ({v})" for k, v in p_["next"].items())
                          + (" → **קבוע: סקריפט**" if p_["fixed"] else " → **משתנה: סקריפט + סקיל להחלטה**"),
+                         "- **סקילים שנטענו בטרייסים האלה:** " + (", ".join(f"{k} ({v})" for k, v in p_["skills"].items()) or "אף אחד"),
                          "- **שאלות לדוגמה:** " + "; ".join(f"\"{e}\"" for e in p_["examples"]), ""]
             if not r.procedures:
                 body += ["לא נמצא רצף שחוזר מספיק פעמים.", ""]
+            body += ["## מול ההנחיות של הרמס", "",
+                     "- **הרמס עצמו אומר לתעד תהליך שחוזר:** \"When you work out a non-trivial workflow, record it\" "
+                     "(`agent/prompt_builder.py`). הבדיקה עושה את אותו דבר מהטרייסים, עם ביקורת ובגיט.",
+                     "- **סקיל או כלי:** סקיל כשאפשר לבטא בהוראות, פקודות וכלים קיימים. כלי (קוד בתוך הרמס) רק כשצריך "
+                     "אינטגרציה עם הרשאות, סטרימינג, או לוגיקה שחייבת לרוץ בדיוק כל פעם (`creating-skills.md`). "
+                     "פקודה חדשה ב-`noc.py` היא סקריפט עזר של סקיל, לא כלי.",
+                     "- **סקריפט עזר:** \"include helper scripts in scripts/, don't expect the LLM to write ... inline every time\", "
+                     "ומפעילים אותו דרך `${HERMES_SKILL_DIR}`.",
+                     "- **להרחיב ולא לשכפל:** \"Prefer extending an existing skill over creating a narrow sibling\". "
+                     "סקיל שחסרים בו צעדים מעדכנים (`prompt_builder.py`).",
+                     "- **מבנה:** When to Use (כולל Don't use for), Procedure עם צעדים ממוספרים שלכל אחד יש סימן סיום, "
+                     "Pitfalls, Verification. תיאור עד 57 תווים גלויים. לא סקיל שכולו הפניות לסקילים אחרים.", ""]
         if key == "usage":
             u = r.usage
             body += [f"**טרייסים:** {u['traces']}", "", "## קבצי ידע שנקראו (כמה טרייסים)", ""]
@@ -754,7 +784,7 @@ def main(argv=None) -> int:
                                           "conditions", "support")} for s in skills],
             "knowledge_map": r.kb_map, "findings": r.items, "review": r.review,
             "usage": {k: (dict(v) if isinstance(v, collections.Counter) else v) for k, v in (r.usage or {}).items()},
-            "procedures": r.procedures}
+            "procedures": r.procedures, "skill_manage": r.skill_manage}
     if a.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:

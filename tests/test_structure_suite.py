@@ -249,6 +249,7 @@ def test_hidden_procedures(tmp_path, capsys):
             "command": json.dumps({"path": "/opt/noc-engineer/knowledge-base/x.md"})},
             t(nxt) if not nxt.startswith("read") else {"name": "read_file", "command": json.dumps({"path": "/k/hermeticity.md"})}]})
     recs.append({"question": "hi", "tools": []})
+    recs.append({"question": "x", "tools": [{"name": "skill_manage", "command": "coupling-check"}] * 2})
     tr = tmp_path / "traces.jsonl"
     tr.write_text("\n".join(json.dumps(x) for x in recs))
     _, out = run(tmp_path, capsys, "--kb", "knowledge-base", "--traces", str(tr))
@@ -260,7 +261,11 @@ def test_hidden_procedures(tmp_path, capsys):
     assert branch["traces"] == 5 and not branch["fixed"]
     assert not any("srv" in s for p in out["procedures"] for s in p["steps"])     # steps carry no arguments
     f = [x for x in out["findings"] if x["area"] == "procedures"]
-    assert any("סקריפט אחד" in x["todo"] for x in f) and any("סקיל קצר" in x["todo"] for x in f)
+    assert any("סקריפט עזר אחד" in x["todo"] and "`user-question`" in x["todo"] for x in f)
+    assert any("צעד החלטה" in x["todo"] for x in f)
+    assert fixed["skills"] == {"user-question": 6}
+    assert any(x["where"] == "skill_manage" and "`coupling-check` (2)" in x["what"] for x in f)
+    assert out["skill_manage"] == {"coupling-check": 2}
 
 
 def test_procedure_steps():
