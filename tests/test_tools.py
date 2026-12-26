@@ -79,3 +79,42 @@ def test_known_hops_enforced(env, fake, tmp_path, capsys):
     p.write_text(json.dumps(GOOD))
     code, res = run(capsys, "jira-comment", "CUST-1", "--file", str(p))
     assert code == 1 and "unknown hop" in res["error"]["message"]
+
+
+def test_empty_metrics_is_not_healthy(env, fake, capsys):
+    fake({"/api/v1/query_range": lambda *a: {"status": "success", "data": {"result": []}}})
+    code, res = run(capsys, "metrics", 'rate(drops_total{host="srv7"}[5m])')
+    assert code == 0 and res["ok"] is True                      # the query worked: ok does not change
+    assert res["result"] == "empty" and res["complete"] is True
+    assert "empty is not healthy" in res["note"]
+
+
+def test_partial_metrics_from_thanos(env, fake, capsys):
+    series = [{"metric": {"instance": "s1"}, "values": [[1, "1"]]}]
+    fake({"/api/v1/query_range": lambda *a: {"status": "success", "warnings": ["store gw-2 unavailable"],
+                                             "data": {"result": series}}})
+    code, res = run(capsys, "metrics", "x")
+    assert res["result"] == "data" and res["complete"] is False
+    assert res["warnings"] == ["store gw-2 unavailable"] and "incomplete data" in res["note"]
+
+
+def test_metrics_at_empty(env, fake, capsys):
+    fake({"/api/v1/query": lambda *a: {"status": "success", "data": {"result": []}}})
+    code, res = run(capsys, "metrics-at", "x", "--at", "-1h")
+    assert res["result"] == "empty" and "empty is not healthy" in res["note"]
+
+
+def test_logs_empty_and_partial(env, fake, capsys):
+    fake({"/_search": lambda *a: {"hits": {"total": {"value": 0}, "hits": []}, "timed_out": True,
+                                  "_shards": {"total": 10, "failed": 3}}})
+    code, res = run(capsys, "logs", "level:error")
+    assert res["ok"] is True and res["result"] == "empty" and res["complete"] is False
+    assert res["warnings"] == ["the search timed out: results are partial", "3 of 10 shards failed"]
+    assert "no matching logs" in res["note"] and "incomplete data" in res["note"]
+
+
+def test_full_metrics_have_no_note(env, fake, capsys):
+    series = [{"metric": {"instance": "s1"}, "values": [[1, "1"]]}]
+    fake({"/api/v1/query_range": lambda *a: {"status": "success", "data": {"result": series}}})
+    code, res = run(capsys, "metrics", "x")
+    assert res["result"] == "data" and res["complete"] is True and "note" not in res and "warnings" not in res

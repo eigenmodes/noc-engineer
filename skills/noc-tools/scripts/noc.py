@@ -19,6 +19,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -35,6 +36,25 @@ def out(ok: bool, source: str, data=None, error=None, **extra) -> dict:
         res["data"] = {"_truncated_preview": json.dumps(data, default=str)[: MAX_OUT // 2]}
         res["truncated"] = True
         res["note"] = "result too large: aggregate the query or narrow the window"
+    return res
+
+
+EMPTY_METRICS = ("empty is not healthy: the query matched no series. Check that the metric and its labels exist "
+                 "(for example `count by (__name__)({__name__=~\"<part of name>.*\"})`) before concluding anything.")
+EMPTY_LOGS = ("no matching logs in the window. That is evidence only if the index, field names and query are right: "
+              "check one of them before saying nothing happened.")
+PARTIAL = "incomplete data: part of the source did not answer (see warnings). Say so; do not treat it as the full picture."
+
+
+def status(found: int, warnings: list, empty_note: str, note: Optional[str] = None) -> dict:
+    """Fields every data command adds next to ok/source/data, so the model can tell apart:
+    result "data" / "empty" (valid query, nothing matched), and complete true / false (a partial answer)."""
+    notes = [x for x in (note, empty_note if not found else None, PARTIAL if warnings else None) if x]
+    res = {"result": "data" if found else "empty", "complete": not warnings}
+    if warnings:
+        res["warnings"] = warnings
+    if notes:
+        res["note"] = " ".join(notes)
     return res
 
 
@@ -61,16 +81,21 @@ def _summ(series: list[dict], cap: int) -> list[dict]:
 
 def cmd_metrics(a) -> dict:
     s, e = n.window(a.start, a.end)
-    series = n.prom_range(a.promql, s, e, a.step)
+    meta: dict = {}
+    series = n.prom_range(a.promql, s, e, a.step, meta=meta)
     cap = int(n.section("prometheus").get("max_series", 50))
+    note = f"{len(series)} series, showing {cap}: aggregate (sum by / topk)" if len(series) > cap else None
     return out(True, "prometheus", {"query": a.promql, "series": _summ(series, cap)},
                time_range={"start": n.iso(s), "end": n.iso(e)}, truncated=len(series) > cap,
-               note=f"{len(series)} series, showing {cap}: aggregate (sum by / topk)" if len(series) > cap else None)
+               **status(len(series), meta.get("warnings", []), EMPTY_METRICS, note))
 
 
 def cmd_metrics_at(a) -> dict:
     at = n.parse_time(a.at, n.now())
-    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": n.prom_instant(a.promql, at)[:50]})
+    meta: dict = {}
+    rows = n.prom_instant(a.promql, at, meta=meta)
+    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": rows[:50]},
+               **status(len(rows), meta.get("warnings", []), EMPTY_METRICS))
 
 
 def cmd_logs(a) -> dict:
@@ -92,7 +117,12 @@ def cmd_logs(a) -> dict:
     if a.group_by:
         data["groups"] = [{"value": b["key"], "count": b["doc_count"], "first_seen": (b.get("first_seen") or {}).get("value_as_string")}
                           for b in (body.get("aggregations") or {}).get("by", {}).get("buckets", [])]
-    return out(True, "eck", data, time_range={"start": n.iso(s), "end": n.iso(e)})
+    shards = body.get("_shards") or {}
+    warnings = (["the search timed out: results are partial"] if body.get("timed_out") else []) + \
+               ([f"{shards.get('failed')} of {shards.get('total')} shards failed"] if shards.get("failed") else [])
+    found = data["total"] if isinstance(data["total"], int) else len(hits)
+    return out(True, "eck", data, time_range={"start": n.iso(s), "end": n.iso(e)},
+               **status(found, warnings, EMPTY_LOGS))
 
 
 def cmd_grafana_alerts(a) -> dict:

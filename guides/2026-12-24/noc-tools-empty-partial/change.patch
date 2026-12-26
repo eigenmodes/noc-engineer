@@ -1,0 +1,180 @@
+diff --git a/skills/noc-tools/SKILL.md b/skills/noc-tools/SKILL.md
+index 5ea99c7..6b1ab92 100644
+--- a/skills/noc-tools/SKILL.md
++++ b/skills/noc-tools/SKILL.md
+@@ -21,6 +21,11 @@ required_environment_variables:
+ # NOC tools
+ 
+ Run with the terminal tool. Every command prints one JSON object: `ok`, `data`, `error{code,message}`.
++`metrics`, `metrics-at` and `logs` also print:
++- `result`: `data`, or `empty` = the query worked and matched nothing. **Empty is not healthy.** Check that the
++  metric, labels or index exist before concluding anything; if you cannot, say what returned no data.
++- `complete`: `false` = part of the source did not answer (`warnings` says which). Say the data is incomplete.
++- `ok: false` = the check failed: say exactly what could not be checked, never "no problem found".
+ 
+ ```bash
+ python3 ${HERMES_SKILL_DIR}/scripts/noc.py health                              # what is configured
+diff --git a/skills/noc-tools/scripts/noc.py b/skills/noc-tools/scripts/noc.py
+index 92d210d..9142901 100644
+--- a/skills/noc-tools/scripts/noc.py
++++ b/skills/noc-tools/scripts/noc.py
+@@ -19,6 +19,7 @@ import argparse
+ import json
+ import sys
+ from pathlib import Path
++from typing import Optional
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ 
+@@ -38,6 +39,25 @@ def out(ok: bool, source: str, data=None, error=None, **extra) -> dict:
+     return res
+ 
+ 
++EMPTY_METRICS = ("empty is not healthy: the query matched no series. Check that the metric and its labels exist "
++                 "(for example `count by (__name__)({__name__=~\"<part of name>.*\"})`) before concluding anything.")
++EMPTY_LOGS = ("no matching logs in the window. That is evidence only if the index, field names and query are right: "
++              "check one of them before saying nothing happened.")
++PARTIAL = "incomplete data: part of the source did not answer (see warnings). Say so; do not treat it as the full picture."
++
++
++def status(found: int, warnings: list, empty_note: str, note: Optional[str] = None) -> dict:
++    """Fields every data command adds next to ok/source/data, so the model can tell apart:
++    result "data" / "empty" (valid query, nothing matched), and complete true / false (a partial answer)."""
++    notes = [x for x in (note, empty_note if not found else None, PARTIAL if warnings else None) if x]
++    res = {"result": "data" if found else "empty", "complete": not warnings}
++    if warnings:
++        res["warnings"] = warnings
++    if notes:
++        res["note"] = " ".join(notes)
++    return res
++
++
+ def cmd_health(a) -> dict:
+     checks = {"prometheus": ("prometheus", "url"), "elasticsearch": ("elasticsearch", "url"),
+               "grafana": ("grafana", "url"), "jira": ("jira", "url"), "jira_customer_jql": ("jira", "customer_jql")}
+@@ -61,16 +81,21 @@ def _summ(series: list[dict], cap: int) -> list[dict]:
+ 
+ def cmd_metrics(a) -> dict:
+     s, e = n.window(a.start, a.end)
+-    series = n.prom_range(a.promql, s, e, a.step)
++    meta: dict = {}
++    series = n.prom_range(a.promql, s, e, a.step, meta=meta)
+     cap = int(n.section("prometheus").get("max_series", 50))
++    note = f"{len(series)} series, showing {cap}: aggregate (sum by / topk)" if len(series) > cap else None
+     return out(True, "prometheus", {"query": a.promql, "series": _summ(series, cap)},
+                time_range={"start": n.iso(s), "end": n.iso(e)}, truncated=len(series) > cap,
+-               note=f"{len(series)} series, showing {cap}: aggregate (sum by / topk)" if len(series) > cap else None)
++               **status(len(series), meta.get("warnings", []), EMPTY_METRICS, note))
+ 
+ 
+ def cmd_metrics_at(a) -> dict:
+     at = n.parse_time(a.at, n.now())
+-    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": n.prom_instant(a.promql, at)[:50]})
++    meta: dict = {}
++    rows = n.prom_instant(a.promql, at, meta=meta)
++    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": rows[:50]},
++               **status(len(rows), meta.get("warnings", []), EMPTY_METRICS))
+ 
+ 
+ def cmd_logs(a) -> dict:
+@@ -92,7 +117,12 @@ def cmd_logs(a) -> dict:
+     if a.group_by:
+         data["groups"] = [{"value": b["key"], "count": b["doc_count"], "first_seen": (b.get("first_seen") or {}).get("value_as_string")}
+                           for b in (body.get("aggregations") or {}).get("by", {}).get("buckets", [])]
+-    return out(True, "eck", data, time_range={"start": n.iso(s), "end": n.iso(e)})
++    shards = body.get("_shards") or {}
++    warnings = (["the search timed out: results are partial"] if body.get("timed_out") else []) + \
++               ([f"{shards.get('failed')} of {shards.get('total')} shards failed"] if shards.get("failed") else [])
++    found = data["total"] if isinstance(data["total"], int) else len(hits)
++    return out(True, "eck", data, time_range={"start": n.iso(s), "end": n.iso(e)},
++               **status(found, warnings, EMPTY_LOGS))
+ 
+ 
+ def cmd_grafana_alerts(a) -> dict:
+diff --git a/skills/noc-tools/scripts/noclib.py b/skills/noc-tools/scripts/noclib.py
+index 1ebea5f..69d4655 100644
+--- a/skills/noc-tools/scripts/noclib.py
++++ b/skills/noc-tools/scripts/noclib.py
+@@ -189,16 +189,25 @@ def _num(v: Any) -> Optional[float]:
+         return None
+ 
+ 
+-def prom_instant(query: str, at: Optional[datetime] = None) -> list[dict]:
++def prom_warnings(body: dict, meta: Optional[dict]) -> None:
++    """Thanos/Prometheus put a partial response (a store or replica that did not answer) in "warnings", next to a
++    "success" status. Hand them to the caller so incomplete data is never shown as complete."""
++    if meta is not None:
++        meta["warnings"] = [str(w)[:300] for w in (body.get("warnings") or [])][:10]
++
++
++def prom_instant(query: str, at: Optional[datetime] = None, meta: Optional[dict] = None) -> list[dict]:
+     url = need("prometheus", "url").rstrip("/")
+     body = HTTP.request("GET", f"{url}/api/v1/query", {"query": query, "time": (at or now()).timestamp()},
+                         headers=bearer(section("prometheus").get("token")))
+     if not isinstance(body, dict) or body.get("status") != "success":
+         raise NocError("bad_query", f"prometheus rejected the query: {body.get('error') if isinstance(body, dict) else body}")
++    prom_warnings(body, meta)
+     return [{"labels": r.get("metric", {}), "value": _num(r["value"][1])} for r in body["data"]["result"]]
+ 
+ 
+-def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] = None) -> list[dict]:
++def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] = None,
++               meta: Optional[dict] = None) -> list[dict]:
+     url = need("prometheus", "url").rstrip("/")
+     step = step or max(15, int((end - start).total_seconds() // 120))
+     body = HTTP.request("GET", f"{url}/api/v1/query_range",
+@@ -206,6 +215,7 @@ def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] =
+                         headers=bearer(section("prometheus").get("token")))
+     if not isinstance(body, dict) or body.get("status") != "success":
+         raise NocError("bad_query", f"prometheus rejected the query: {body.get('error') if isinstance(body, dict) else body}")
++    prom_warnings(body, meta)
+     return [{"labels": r.get("metric", {}), "values": [[int(t), _num(v)] for t, v in r["values"]]}
+             for r in body["data"]["result"]]
+ 
+diff --git a/tests/test_tools.py b/tests/test_tools.py
+index b6392aa..79bcf23 100644
+--- a/tests/test_tools.py
++++ b/tests/test_tools.py
+@@ -79,3 +79,42 @@ def test_known_hops_enforced(env, fake, tmp_path, capsys):
+     p.write_text(json.dumps(GOOD))
+     code, res = run(capsys, "jira-comment", "CUST-1", "--file", str(p))
+     assert code == 1 and "unknown hop" in res["error"]["message"]
++
++
++def test_empty_metrics_is_not_healthy(env, fake, capsys):
++    fake({"/api/v1/query_range": lambda *a: {"status": "success", "data": {"result": []}}})
++    code, res = run(capsys, "metrics", 'rate(drops_total{host="srv7"}[5m])')
++    assert code == 0 and res["ok"] is True                      # the query worked: ok does not change
++    assert res["result"] == "empty" and res["complete"] is True
++    assert "empty is not healthy" in res["note"]
++
++
++def test_partial_metrics_from_thanos(env, fake, capsys):
++    series = [{"metric": {"instance": "s1"}, "values": [[1, "1"]]}]
++    fake({"/api/v1/query_range": lambda *a: {"status": "success", "warnings": ["store gw-2 unavailable"],
++                                             "data": {"result": series}}})
++    code, res = run(capsys, "metrics", "x")
++    assert res["result"] == "data" and res["complete"] is False
++    assert res["warnings"] == ["store gw-2 unavailable"] and "incomplete data" in res["note"]
++
++
++def test_metrics_at_empty(env, fake, capsys):
++    fake({"/api/v1/query": lambda *a: {"status": "success", "data": {"result": []}}})
++    code, res = run(capsys, "metrics-at", "x", "--at", "-1h")
++    assert res["result"] == "empty" and "empty is not healthy" in res["note"]
++
++
++def test_logs_empty_and_partial(env, fake, capsys):
++    fake({"/_search": lambda *a: {"hits": {"total": {"value": 0}, "hits": []}, "timed_out": True,
++                                  "_shards": {"total": 10, "failed": 3}}})
++    code, res = run(capsys, "logs", "level:error")
++    assert res["ok"] is True and res["result"] == "empty" and res["complete"] is False
++    assert res["warnings"] == ["the search timed out: results are partial", "3 of 10 shards failed"]
++    assert "no matching logs" in res["note"] and "incomplete data" in res["note"]
++
++
++def test_full_metrics_have_no_note(env, fake, capsys):
++    series = [{"metric": {"instance": "s1"}, "values": [[1, "1"]]}]
++    fake({"/api/v1/query_range": lambda *a: {"status": "success", "data": {"result": series}}})
++    code, res = run(capsys, "metrics", "x")
++    assert res["result"] == "data" and res["complete"] is True and "note" not in res and "warnings" not in res

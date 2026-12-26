@@ -21,6 +21,11 @@ required_environment_variables:
 # NOC tools
 
 Run with the terminal tool. Every command prints one JSON object: `ok`, `data`, `error{code,message}`.
+`metrics`, `metrics-at` and `logs` also print:
+- `result`: `data`, or `empty` = the query worked and matched nothing. **Empty is not healthy.** Check that the
+  metric, labels or index exist before concluding anything; if you cannot, say what returned no data.
+- `complete`: `false` = part of the source did not answer (`warnings` says which). Say the data is incomplete.
+- `ok: false` = the check failed: say exactly what could not be checked, never "no problem found".
 
 ```bash
 python3 ${HERMES_SKILL_DIR}/scripts/noc.py health                              # what is configured

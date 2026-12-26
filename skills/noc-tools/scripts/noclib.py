@@ -189,16 +189,25 @@ def _num(v: Any) -> Optional[float]:
         return None
 
 
-def prom_instant(query: str, at: Optional[datetime] = None) -> list[dict]:
+def prom_warnings(body: dict, meta: Optional[dict]) -> None:
+    """Thanos/Prometheus put a partial response (a store or replica that did not answer) in "warnings", next to a
+    "success" status. Hand them to the caller so incomplete data is never shown as complete."""
+    if meta is not None:
+        meta["warnings"] = [str(w)[:300] for w in (body.get("warnings") or [])][:10]
+
+
+def prom_instant(query: str, at: Optional[datetime] = None, meta: Optional[dict] = None) -> list[dict]:
     url = need("prometheus", "url").rstrip("/")
     body = HTTP.request("GET", f"{url}/api/v1/query", {"query": query, "time": (at or now()).timestamp()},
                         headers=bearer(section("prometheus").get("token")))
     if not isinstance(body, dict) or body.get("status") != "success":
         raise NocError("bad_query", f"prometheus rejected the query: {body.get('error') if isinstance(body, dict) else body}")
+    prom_warnings(body, meta)
     return [{"labels": r.get("metric", {}), "value": _num(r["value"][1])} for r in body["data"]["result"]]
 
 
-def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] = None) -> list[dict]:
+def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] = None,
+               meta: Optional[dict] = None) -> list[dict]:
     url = need("prometheus", "url").rstrip("/")
     step = step or max(15, int((end - start).total_seconds() // 120))
     body = HTTP.request("GET", f"{url}/api/v1/query_range",
@@ -206,6 +215,7 @@ def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] =
                         headers=bearer(section("prometheus").get("token")))
     if not isinstance(body, dict) or body.get("status") != "success":
         raise NocError("bad_query", f"prometheus rejected the query: {body.get('error') if isinstance(body, dict) else body}")
+    prom_warnings(body, meta)
     return [{"labels": r.get("metric", {}), "values": [[int(t), _num(v)] for t, v in r["values"]]}
             for r in body["data"]["result"]]
 
