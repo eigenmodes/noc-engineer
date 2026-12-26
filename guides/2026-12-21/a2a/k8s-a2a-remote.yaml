@@ -36,5 +36,12 @@ spec:
       ports:
         - port: 9900
           protocol: TCP
-# Note: if the namespace already has a default-deny or other ingress policies, this one only ADDS port 9900
-# from the peer. It does not affect Mattermost or the API server (8642, localhost only).
+# Note: a NetworkPolicy that selects a pod makes ALL ingress to that pod denied unless some policy allows it.
+# - If other ingress policies already select Rafiki's pod (or the namespace has default-deny), this one only ADDS
+#   port 9900 from the peer.
+# - If NO policy selects Rafiki's pod today, applying this one blocks every other inbound connection to it:
+#   for example Prometheus scraping the pod, or a Route/Service on another port. Check first:
+#     oc -n $NS get networkpolicy -o wide
+#   and add a rule for each inbound flow you still need before applying.
+# Unaffected either way: Mattermost (Rafiki connects out), outbound calls, the API server (8642 on localhost) and
+# oc port-forward.
