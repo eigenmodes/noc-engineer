@@ -11,7 +11,8 @@ that updates in place. Every claim below was checked in the Hermes v0.22.5 sourc
   `deploy/settings-lock.yaml` already says.
 - **Recommended, and built: rafiki-ack 1.2.** The status line rafiki-ack already posts now shows the current step,
   the same for everyone who asks Rafiki: `⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳`. It is replaced in place at most
-  every 2 seconds and deleted when the answer arrives, so it adds no message to the chat. The label is built from the
+  every 2 seconds, its clock keeps moving during a long step, and at the end it becomes one line with the total run
+  time (`✅ הסתיים · 6 פעולות · 52 שנ׳`). That is one short post per question, and none for a plain answer. The label is built from the
   call itself: script and subcommand, with no path and no arguments, so no servers, queries or URLs. An optional JSON
   file renames labels into plain words. Failed calls are counted on the line. Files and upgrade steps from 1.1:
   `rafiki-ack-1.2/` in this folder.
@@ -104,7 +105,7 @@ decision. Do it in the same change as the config, or the two will fight.
 | Rafiki's channels | Best option | Why |
 |---|---|---|
 | Debugging in stage | **These three lines**, for the session only | Shows every call, no code |
-| Daily use, everyone | **rafiki-ack 1.2 (plugin)**, progress left off | One line, current step only, deleted at the end: nothing left in the chat. No paths or arguments, failed calls counted, works for any tool with no mapping to maintain |
+| Daily use, everyone | **rafiki-ack 1.2 (plugin)**, progress left off | One line, current step only, live clock, total run time at the end. No paths or arguments, failed calls counted, works for any tool with no mapping to maintain |
 
 **What the plugin uses** (verified in the source): `pre_tool_call` gets `tool_name`, the full `args`, `session_id` and
 `tool_call_id` [`hermes_cli/plugins.py`]. `post_tool_call` adds `status`, `duration_ms`, `error_type` and

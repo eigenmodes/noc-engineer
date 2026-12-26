@@ -7,7 +7,9 @@ Per user message:
     "⏳ קיבלתי. מסיים שאלה קודמת בערוץ ומיד עובר אליך."         (an earlier question is still running)
 - pre_llm_call (the turn starts): a queued message's status becomes "👀 מתחיל לבדוק."
 - pre_tool_call / post_tool_call (1.2): the same status line shows the step Rafiki is on right now, for everyone:
-    "⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳"            (one line, replaced in place, at most every 2 seconds)
+    "⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳"            (one line, replaced in place, at most every 2 seconds;
+  the clock keeps moving every 10 seconds while one step runs long). At the end, when tools ran, the line becomes
+  "✅ הסתיים · 6 פעולות · 52 שנ׳" (total run time) instead of being deleted.
   The label is built from the call itself, with no mapping to maintain: a script and its subcommand without path or
   arguments (no servers, queries or URLs), the guide a skill opens, the file name it reads. An optional JSON file
   renames labels into plain words ("noc.py metrics" -> "בודק מטריקות"). Failed calls are counted on the line.
@@ -28,6 +30,9 @@ Env (all optional):
   RAFIKI_ACK_TIMEOUT      seconds per API call (default 3)
   RAFIKI_ACK_STEPS        0 = no current-step line, only the start/end status (default 1)
   RAFIKI_ACK_STEP_EVERY   minimum seconds between two edits of the line (default 2)
+  RAFIKI_ACK_TICK         seconds between clock updates while one step runs long (default 10; 0 = off)
+  RAFIKI_ACK_SUMMARY      1 = at the end keep one line "✅ הסתיים · N פעולות · 52 שנ׳" instead of deleting the status
+                          (only when tools ran; default 1). Failed runs always keep their line, with totals.
   RAFIKI_ACK_LABELS       path to a JSON file {"noc.py metrics": "בודק מטריקות", "skill:measure-hermeticity": "..."}
                           (default: labels.json next to this file, if it exists; it is copied with the plugin)
 """
@@ -53,6 +58,8 @@ TEXT = {
     "step": "⏳ {label} · פעולה {n} · {elapsed}",
     "step_failed": " · {f} נכשלו",
     "last_step": " · צעד אחרון: {label}",
+    "summary": "✅ הסתיים · {n} פעולות · {elapsed}",
+    "totals": " · {n} פעולות · {elapsed}",
 }
 # Core Hermes tools -> plain words. Anything else (MCP and plugin tools) shows as "מפעיל <tool>".
 TOOL_WORDS = {
@@ -232,6 +239,35 @@ def _flush(post_id):
     _api("PUT", f"posts/{msg}/patch", {"message": text})
 
 
+_ticker = [None]
+
+
+def _tick_loop():
+    """One thread for every running question: refresh the clock on the status line while a long step runs."""
+    while True:
+        time.sleep(1)
+        try:
+            every = float(_env("RAFIKI_ACK_TICK", "10"))
+            if every <= 0 or not _on("RAFIKI_ACK_STEPS", "1"):
+                continue
+            now = time.time()
+            with _lock:
+                due = [p for p, st in _status.items() if st.get("msg") and st.get("label") and not st.get("timer")
+                       and now - st.get("last_edit", 0) >= every]
+            for p in due:
+                _run(_flush, p)
+        except Exception as e:   # the ticker must never die
+            log.warning("rafiki-ack: ticker: %s", e)
+
+
+def _start_ticker():
+    if SYNC:
+        return
+    if _ticker[0] is None or not _ticker[0].is_alive():
+        _ticker[0] = threading.Thread(target=_tick_loop, daemon=True, name="rafiki-ack-tick")
+        _ticker[0].start()
+
+
 def _schedule(post_id):
     """Edit soon, at most once every RAFIKI_ACK_STEP_EVERY seconds; the latest step wins."""
     if SYNC:
@@ -390,11 +426,16 @@ def _finish(posts, outcome):
         msg = st.get("msg")
         if not msg:
             continue
-        if outcome == "done" and not _on("RAFIKI_ACK_KEEP_DONE", "0"):
+        n, took = st.get("n", 0), _elapsed(time.time() - st.get("t0", time.time()))
+        failed = TEXT["step_failed"].format(f=st["failed"]) if st.get("failed") else ""
+        if outcome == "done" and n and _on("RAFIKI_ACK_SUMMARY", "1"):
+            _api("PUT", f"posts/{msg}/patch", {"message": TEXT["summary"].format(n=n, elapsed=took) + failed})
+        elif outcome == "done" and not _on("RAFIKI_ACK_KEEP_DONE", "0"):
             _api("DELETE", f"posts/{msg}")
         else:
             last = TEXT["last_step"].format(label=st["label"]) if outcome == "failed" and st.get("label") else ""
-            _api("PUT", f"posts/{msg}/patch", {"message": TEXT[outcome] + last})
+            totals = TEXT["totals"].format(n=n, elapsed=took) + failed if n and outcome != "done" else ""
+            _api("PUT", f"posts/{msg}/patch", {"message": TEXT[outcome] + totals + last})
 
 
 def on_session_end(platform="", failed=False, interrupted=False, completed=True, **kw):
@@ -423,6 +464,7 @@ def on_session_end(platform="", failed=False, interrupted=False, completed=True,
 
 
 def register(ctx):
+    _start_ticker()
     for hook, fn in (("post_gateway_admission", on_admission), ("pre_llm_call", on_pre_llm_call),
                      ("pre_tool_call", on_pre_tool_call), ("post_tool_call", on_post_tool_call),
                      ("on_session_end", on_session_end)):

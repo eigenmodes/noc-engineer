@@ -282,7 +282,8 @@ def test_ack_current_step_line(mattermost, tmp_path, monkeypatch):
     fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": cmd}, session_id="s1")
     assert "⏳ בודק מטריקות · פעולה 3" in _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"]
     fire(ctx, "on_session_end", platform="mattermost", failed=True, chat_id="c1", message_id="p1")
-    assert _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"] == mod.TEXT["failed"] + " · צעד אחרון: בודק מטריקות"
+    last = _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"]
+    assert last.startswith(mod.TEXT["failed"] + " · 3 פעולות · ") and " · 1 נכשלו · צעד אחרון: בודק מטריקות" in last
     assert mod._sessions == {} and mod._status == {}
 
 
@@ -304,7 +305,8 @@ def test_ack_steps_throttled_and_switch_off(mattermost, monkeypatch):
     assert len(mattermost) == n
     fire(ctx, "on_session_end", platform="mattermost", completed=True, chat_id="c1", message_id="p1")
     time.sleep(0.3)
-    assert _posts(mattermost, "DELETE", "/api/v4/posts/")              # done: the line is deleted
+    assert _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"].startswith("✅ הסתיים · 5 פעולות · ")
+    assert not _posts(mattermost, "DELETE", "/api/v4/posts/")         # tools ran: the total stays, one line
 
 
 def test_ack_labels_file_beside_plugin(mattermost, tmp_path, monkeypatch):
@@ -320,3 +322,27 @@ def test_ack_copy_in_24_12_is_identical():
     for f in ("__init__.py", "plugin.yaml"):
         assert (copy / f).read_bytes() == (ROOT / "rafiki-ack" / f).read_bytes(), f
     json.loads((copy.parent / "labels.example.json").read_text(encoding="utf-8"))
+
+
+def test_ack_clock_ticks_and_summary_switch(mattermost, monkeypatch):
+    mod, ctx = load("rafiki-ack")
+    monkeypatch.setenv("RAFIKI_ACK_TICK", "0.5")
+    monkeypatch.setenv("RAFIKI_ACK_STEP_EVERY", "0.1")
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c1"}, message_id="p1")
+    fire(ctx, "pre_llm_call", platform="mattermost", message_id="p1", session_id="s1")
+    time.sleep(0.3)
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": "noc.py logs 'x'"}, session_id="s1")
+    time.sleep(3.2)                                                    # one long step, no new tool call
+    lines = [c[2]["message"] for c in _posts(mattermost, "PUT", "/api/v4/posts/") if "מריץ noc.py logs" in c[2]["message"]]
+    assert len(set(lines)) >= 2                                        # the clock moved without a new step
+    monkeypatch.setenv("RAFIKI_ACK_SUMMARY", "0")
+    fire(ctx, "on_session_end", platform="mattermost", completed=True, chat_id="c1", message_id="p1")
+    time.sleep(0.4)
+    assert _posts(mattermost, "DELETE", "/api/v4/posts/")              # summary off: deleted as in 1.1
+
+
+def test_ack_no_tools_no_summary(mattermost):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c1"}, message_id="p1")
+    fire(ctx, "on_session_end", platform="mattermost", completed=True, chat_id="c1", message_id="p1")
+    assert _posts(mattermost, "DELETE", "/api/v4/posts/")              # a plain answer leaves nothing behind

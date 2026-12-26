@@ -1,8 +1,9 @@
 # rafiki-ack 1.2: upgrade from 1.1
 
 What 1.2 adds: Rafiki's status line in Mattermost shows the step it is running now, the same for everyone who asks it:
-`⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳`. The line is replaced in place at most every 2 seconds and deleted when
-the answer arrives. It shows no paths, arguments, server names or queries. Why this design and not Hermes'
+`⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳`. The line is replaced in place at most every 2 seconds, and the
+clock keeps moving every 10 seconds while one step runs long. At the end it becomes one line with the total run
+time, `✅ הסתיים · 6 פעולות · 52 שנ׳`, when tools ran. A plain answer leaves nothing behind.
 `tool_progress`: `../LIVE-PROGRESS-MATTERMOST.md`.
 
 Files here:
@@ -50,7 +51,8 @@ There are no new required settings and no change to `k8s.yaml`.
 7. **Check in stage:**
    - A simple question still gets 👀, then "👀 קיבלתי, מתחיל לבדוק.", then ✅ with the line gone.
    - A question that needs several tools: the line changes to "⏳ מריץ ... · פעולה N · ...", at most every 2 seconds.
-     It shows no server names, queries or paths, and is gone when the answer arrives.
+     It shows no server names, queries or paths. During one long command the clock still moves, every 10
+     seconds. When the answer arrives, the line becomes "✅ הסתיים · N פעולות · <total time>".
    - A failed run ends with "❌ ... · צעד אחרון: ...".
    - The answer comes as fast as before.
 8. **Production.**
@@ -58,6 +60,8 @@ There are no new required settings and no change to `k8s.yaml`.
 **Rollback:** `RAFIKI_ACK_STEPS=0` and a restart give exactly 1.1's behaviour on the new image. Or deploy the
 previous image.
 
-Settings, all optional: `RAFIKI_ACK_STEPS` (0 = no step line, default 1), `RAFIKI_ACK_STEP_EVERY` (seconds between
+Settings, all optional: `RAFIKI_ACK_TICK` (seconds between clock updates during a long step, default 10, 0 = off),
+`RAFIKI_ACK_SUMMARY` (0 = delete the line at the end instead of the total-time line, default 1),
+`RAFIKI_ACK_STEPS` (0 = no step line, default 1), `RAFIKI_ACK_STEP_EVERY` (seconds between
 edits, default 2), `RAFIKI_ACK_LABELS` (path to the labels JSON; default `labels.json` next to the plugin). The 1.1
 settings are unchanged: `guides/2026-12-22/plugins/rafiki/README.md`.

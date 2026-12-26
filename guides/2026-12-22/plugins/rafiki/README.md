@@ -71,7 +71,8 @@ There are no new required settings and no change to `k8s.yaml`.
 7. **Check in stage:**
    - A simple question still gets 👀, then "👀 קיבלתי, מתחיל לבדוק.", then ✅ with the line gone.
    - A question that needs several tools: the line changes to "⏳ מריץ ... · פעולה N · ...", at most every 2 seconds.
-     It shows no server names, queries or paths, and is gone when the answer arrives.
+     It shows no server names, queries or paths. During one long command the clock still moves, every 10
+     seconds. When the answer arrives, the line becomes "✅ הסתיים · N פעולות · <total time>".
    - A failed run ends with "❌ ... · צעד אחרון: ...".
    - The answer comes as fast as before.
 8. **Production.**
@@ -104,7 +105,8 @@ previous image.
      becomes "👀 מתחיל לבדוק." when its turn starts.
    - `/stop` in the middle: "⏹️ עצרתי לפי בקשתך."
    - A question that needs several tools: the line changes to "⏳ מריץ noc.py ... · פעולה N · ..." as it works. It
-     changes at most every 2 seconds, shows no server names, queries or paths, and is gone when the answer arrives.
+     changes at most every 2 seconds, shows no server names, queries or paths, keeps its clock moving during a long
+     command, and ends as "✅ הסתיים · N פעולות · <total time>".
 6. **Optional: plain words for your commands.** Without this file the line shows the script and subcommand
    (`noc.py metrics`). With it, the line shows the words you choose. Put a JSON file in the image and point to it:
    ```json
@@ -140,6 +142,7 @@ How to add an external plugin or write a new one: `../README.md`.
 | ack | `RAFIKI_ACK_START` / `RAFIKI_ACK_DONE` / `RAFIKI_ACK_FAIL` (emoji names) | eyes / white_check_mark / x |
 | ack | `RAFIKI_ACK_MESSAGES` (0 = reactions only) / `RAFIKI_ACK_KEEP_DONE` (1 = keep the line as "✅ סיימתי") | 1 / 0 |
 | ack | `RAFIKI_ACK_THREAD` (status line as a thread reply) / `RAFIKI_ACK_TIMEOUT` (seconds per call) | same as `MATTERMOST_REPLY_MODE` / 3 |
+| ack | `RAFIKI_ACK_TICK` (clock updates during a long step, 0 = off) / `RAFIKI_ACK_SUMMARY` (0 = delete the line at the end instead of the total-time line) | 10 / 1 |
 | ack | `RAFIKI_ACK_STEPS` (0 = no current-step line) / `RAFIKI_ACK_STEP_EVERY` (seconds between edits) / `RAFIKI_ACK_LABELS` (JSON of plain words) | 1 / 2 / none |
 | safety-net | `RAFIKI_SAFETY_MODE` (`log` = only record what would be blocked) | block |
 | safety-net | `RAFIKI_SAFETY_ALLOW` (regex never blocked) / `RAFIKI_SAFETY_EXTRA` (more patterns, separated by `;;`) | empty |
