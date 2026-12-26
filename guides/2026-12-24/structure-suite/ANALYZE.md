@@ -69,6 +69,13 @@ description, the procedure and real requests in `routing.md`.
 open it: draft the index line ("- references/x.md: <when to read>").
 
 **Check 5, SOUL.** Commands and paths belong in skills. A skill named in SOUL that does not exist is a hard error.
+**The accuracy rules** are the ones that stop bluffing, and they belong in SOUL because SOUL is loaded every turn:
+cite evidence; never invent values, hosts, metrics or results; a failed or empty source is not evidence that things
+are fine; say "don't know" and give the next check; for a general question, read the knowledge file first and say
+"not documented" if the topic is not there (this one may live in the skill that answers general questions). The
+script finds them by keywords, so confirm each one by reading: a rule that is present but buried in a long
+paragraph, or that contradicts another line, counts as missing. Propose each missing rule as one English line under
+`## Rules`, and keep SOUL to one screen.
 
 **Check 6, knowledge = information, skill = actions.** Use the reference map:
 - A knowledge file no skill points to: which skill needs it, at which step? If none does, is it obsolete? (ask)
@@ -83,6 +90,11 @@ open it: draft the index line ("- references/x.md: <when to read>").
 
 **Check 8, usage (the strongest evidence).** Counts are in the check file; one line per trace in `routing.md`.
 - **Zero knowledge reads** in many traces: first suspect the `file` toolset (`read_file`) or the path in the pod.
+- **Answers with specifics and no evidence** (the bluff list): for each, open the trace. Did a number, host, metric,
+  time or cause in the answer come from anywhere? Classify each as **invented** (from nowhere), **from earlier in
+  the same conversation** (fine, if the earlier turn had evidence), or **false alarm** (for example, the number was
+  only an example). Each invented one is a top finding. Find its cause: an accuracy rule missing from SOUL, a skill
+  whose Procedure lets it answer before running a tool, or a general question with no knowledge file to read.
 - **General questions answered without knowledge:** for each example, is the topic missing from the knowledge base,
   or is it there but no skill line says when to read it?
 - **A file an action skill reads almost every time:** what it reads there (a threshold, an interpretation) belongs
@@ -152,13 +164,15 @@ Evidence is strongest when checks agree. For example: a skill with a cut descrip
 neighbour (check 2) and shows wrong first choices in `routing.md` (check 8) is a proven cause of wrong answers.
 
 Rank by harm to an accurate, short answer:
-1. Proven wrong routing or loops (checks 8, 9, 12), with their causes in checks 1–3. A hidden procedure in many
+1. Invented specifics in real answers (check 8, bluff list) and missing accuracy rules (check 5): an inaccurate
+   answer is worse than a slow one.
+2. Proven wrong routing or loops (checks 8, 9, 12), with their causes in checks 1–3. A hidden procedure in many
    traces (check 9) is usually the cheapest big win: one command replaces several turns.
-2. Contradictions (check 11): the model cannot be accurate when two files disagree.
-3. Knowledge Rafiki cannot reach, or general questions answered without it (checks 6, 8).
-4. Interpretation an action repeats every run (check 8): move it into the tool's output.
-5. Hard breakage: missing files, SOUL naming a missing skill (checks 4, 5).
-6. Everything else, briefly.
+3. Contradictions (check 11): the model cannot be accurate when two files disagree.
+4. Knowledge Rafiki cannot reach, or general questions answered without it (checks 6, 8).
+5. Interpretation an action repeats every run (check 8): move it into the tool's output.
+6. Hard breakage: missing files, SOUL naming a missing skill (checks 4, 5).
+7. Everything else, briefly.
 
 Pick the **top 5** for the report. The rest go to a short list.
 
@@ -181,6 +195,8 @@ Templates:
 - **Duplicate explanation:** "Skill X explains <topic>, which `<file>` also explains. Delete it from the skill and
   point to the file?"
 - **Contradiction:** "`<file A>` says "<a>", `<file B>` says "<b>". Which is right?"
+- **Invented answer:** "In "<short question>" Rafiki answered "<the specific>" with no tool and no knowledge read.
+  Add the rule "<missing rule>" to SOUL / make step 1 of `<skill>` run `<tool>` first? (recommended) / it was fine"
 - **Context (once):** the 3 most common request types; which skill is meant for general questions.
 
 Do not ask what you can check, do not ask for approval of a whole list at once, do not ask open "what do you think"

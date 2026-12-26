@@ -19,7 +19,9 @@ The checks (sections refer to ../HERMES-INFORMATION-ARCHITECTURE.md):
   3 body       missing "When to Use" / "Don't use for", SKILL.md over 200 lines                     (5.4)
   4 links      related_skills that do not exist, reference/script files named but missing, reference files no
                SKILL.md says when to open, scripts without ${HERMES_SKILL_DIR}                     (2.4, 6)
-  5 soul       size, skills named in SOUL that do not exist, skills a routing table leaves out, paths and commands (4)
+  5 soul       size, skills named in SOUL that do not exist, skills a routing table leaves out, paths and commands;
+               the accuracy rules: cite evidence, never invent, a failed source is not "fine", say "don't know",
+               knowledge first for general questions (with --kb; may be in the --explain-skill instead)  (4)
   6 knowledge  knowledge = information, skill = actions on it, for every skill (with --kb): each knowledge file is
                reached by a skill, broken knowledge paths, files too big to load for one fact, the same heading in
                two files, files under skills/ outside any skill, skills with no action, a table-of-contents file
@@ -27,7 +29,8 @@ The checks (sections refer to ../HERMES-INFORMATION-ARCHITECTURE.md):
   7 context    CLAUDE.md / AGENTS.md / .hermes.md that Hermes would load if this is the bot's directory (2.1)
   8 usage      with --langfuse: every trace read from the API (tool calls only; credentials from env, never stored):
                skills loaded, knowledge read, general questions answered without knowledge, knowledge never read,
-               a file an action skill reads almost every time, deep reads; routing.md has one line per trace (6a)
+               a file an action skill reads almost every time, deep reads; answers with specifics (numbers, hosts,
+               metrics, times, a cause) and no evidence at all (bluff); routing.md has one line per trace (6a)
   9 procedures with --langfuse: hidden procedures, the same run of 3-6 steps (tool + subcommand) in the same order in
                many traces; fixed continuation -> one composite command, varied -> command + a short decision skill
 """
@@ -114,6 +117,8 @@ class Report:
         self.procedures: list[dict] = []
         self.records: list[dict] = []
         self.skill_manage: dict = {}
+        self.bluff: list[dict] = []
+        self.kb_reads: dict = {}
 
     def add(self, sev, area, where, what, todo):
         self.items.append({"severity": sev, "area": area, "where": where, "what": what, "todo": todo})
@@ -200,6 +205,42 @@ def check_links(skills, r: Report):
                 r.add("low", "links", label, f"`{m.group(1)}` בלי `${{HERMES_SKILL_DIR}}`.",
                       f"לכתוב `${{HERMES_SKILL_DIR}}/{m.group(1)}`, כדי שהנתיב יעבוד מכל תיקיית עבודה.")
                 break
+
+
+ACCURACY_RULES = [
+    ("evidence", "כל טענה עם ראיה: כלי, שאילתה, חלון זמן (או קובץ הידע)",
+     r"evidence|cite|source of every|ראי[הות]|לצטט|מקור לכל", "Every claim cites evidence: tool, query, time window."),
+    ("no_invent", "לא להמציא ערכים, שמות מטריקות, שרתים או תוצאות",
+     r"never invent|do not invent|don'?t invent|make up|fabricat|hallucinat|אל תמציא|לא להמציא|אסור להמציא",
+     "Never invent values, metric names, hosts or results."),
+    ("failed_source", "מקור שנכשל או ריק הוא לא הוכחה שהכול תקין: אומרים מה לא נבדק",
+     r"fails?\b|failed|unavailable|not_configured|could not be checked|couldn'?t check|נכשל|לא זמין|לא נבדק|לא הצלחתי לבדוק",
+     "If a tool fails, returns nothing or is unavailable, that is not evidence that things are fine: say exactly what "
+     "could not be checked."),
+    ("dont_know", "כשאין ראיה מספיקה אומרים \"לא יודע\" ונותנים את הבדיקה הבאה",
+     r"don'?t know|do not know|say so|cannot locate|can'?t locate|not enough evidence|לא יודע|אין לי מספיק|תגיד שאין",
+     "When the evidence is not enough, say so and give the single most useful next check."),
+    ("knowledge_first", "שאלה כללית או צורך בהסבר: קודם קוראים את קובץ הידע, ואם הנושא לא שם אומרים שהוא לא מתועד",
+     r"knowledge|knowledge-base|נולג|קובץ הידע|references/",
+     "For a general question or an explanation, read the knowledge file first; if the topic is not there, say it is not "
+     "documented instead of answering from general knowledge."),
+]
+
+
+def check_accuracy_rules(soul: Path, kb_dirs: list[str], skills, explain: str | None, r: Report):
+    """The few hard rules that stop Rafiki from bluffing must be in SOUL (loaded every turn). The knowledge rule may
+    live in the skill that answers general questions instead."""
+    text = soul.read_text(encoding="utf-8", errors="replace") if soul.exists() else ""
+    explain_text = next((s["body"] for s in skills if (s["name"] or s["folder"]) == explain), "") if explain else ""
+    for key, he, pattern, line in ACCURACY_RULES:
+        if key == "knowledge_first" and not kb_dirs:
+            continue
+        where = text + ("\n" + explain_text if key == "knowledge_first" else "")
+        if not re.search(pattern, where, re.I):
+            r.add("high" if key in ("no_invent", "failed_source") else "medium", "soul", "SOUL.md",
+                  f"חסר כלל דיוק: {he}.",
+                  f"להוסיף ל-`## Rules` שורה אחת (באנגלית, כמו שאר ה-SOUL): \"{line}\""
+                  + (f" אפשר גם בסקיל `{explain}`." if key == "knowledge_first" and explain else ""))
 
 
 def check_soul(soul: Path, skills, r: Report):
@@ -437,7 +478,8 @@ def langfuse_records(since: str | None) -> list[dict]:
         for n, tr in enumerate(api.pages("/api/public/traces", dict(q, orderBy="timestamp.asc"), 10**9), 1):
             question = lf.text_of(tr.get("input"))[:500]
             recs[tr["id"]] = {"id": tr["id"], "question": question, "kind": lf.classify(question, tr), "tools": [],
-                              "url": tr.get("htmlPath"), "latency_s": tr.get("latency")}
+                              "url": tr.get("htmlPath"), "latency_s": tr.get("latency"),
+                              "answer": lf.text_of(tr.get("output"))[:4000]}
             if n % 1000 == 0:
                 print(f"  {n} traces...", file=sys.stderr)
         oq = {"fromStartTime": lf.iso(since)} if since else {}
@@ -478,6 +520,7 @@ def check_usage(source, root: Path, kb_files: list[str], skill_names: set[str], 
         reads = {f for f in kb_files for x in tools
                  if f in str(x.get("command", "")) or names[f] in unique and names[f] in str(x.get("command", ""))}
         rows.append({"t": t, "loaded": loaded, "reads": reads})
+    r.kb_reads = {x["t"].get("id"): x["reads"] for x in rows if x["t"].get("id")}
     u = {"traces": len(rows), "read_count": collections.Counter(f for x in rows for f in x["reads"]),
          "skill_count": collections.Counter(n for x in rows for n in x["loaded"])}
     r.usage = u
@@ -546,6 +589,51 @@ def step_of(tool: dict) -> str:
             path = cmd
         return f"read {Path(str(path)).name}" if path else "read_file"
     return base[:40]
+
+
+NO_EVIDENCE_TOOLS = {"skill_view", "skills_list", "todo", "todo_list", "memory", "clarify", "session_search"}
+SPECIFIC = [
+    ("number", r"\b\d+(?:[.,]\d+)?\s?(?:%|ms|s|sec|GB|MB|Gbps|Mbps|pps|kpps|שנ׳|דק׳)(?!\w)"),
+    ("ip", r"\b\d{1,3}(?:\.\d{1,3}){3}\b"),
+    ("host", r"\b[a-z][a-z-]{1,20}\d{1,4}[a-z]?\b"),
+    ("metric", r"\b[a-z]+(?:_[a-z0-9]+){1,}_(?:total|seconds|bytes|count|ratio|errors|drops)\b"),
+    ("time", r"\b\d{1,2}:\d{2}(?::\d{2})?\b"),
+    ("cause", r"root cause|the cause is|caused by|שורש הבעיה|הסיבה היא|נגרם בגלל"),
+]
+UNSURE = r"don'?t know|not documented|could not (?:be )?check|couldn'?t check|לא יודע|לא מתועד|לא הצלחתי לבדוק|אין לי מידע"
+
+
+def check_bluff(recs: list[dict], kb_reads: dict, r: Report):
+    """Answers that state specifics (numbers, hosts, IPs, metrics, times, a cause) in a trace with no evidence at all:
+    no data tool ran and no knowledge file was read. Specifics the user wrote in the question do not count."""
+    hits = []
+    for t in recs:
+        ans = str(t.get("answer") or "")
+        if not ans or t.get("kind") == "automated" or re.search(UNSURE, ans, re.I):
+            continue
+        tools = [x for x in t.get("tools") or [] if str(x.get("name") or "").split(":")[-1].split(".")[-1]
+                 not in NO_EVIDENCE_TOOLS]
+        if tools or kb_reads.get(t.get("id")):
+            continue
+        q = str(t.get("question") or "").lower()
+        found = []
+        for kind, pat in SPECIFIC:
+            for m in re.finditer(pat, ans, re.I):
+                tok = m.group(0)
+                if tok.lower() not in q and (kind, tok) not in found:
+                    found.append((kind, tok))
+        if len(found) >= 2 or any(k == "cause" for k, _ in found):
+            hits.append((t, found))
+    r.bluff = [{"question": short(t.get("question", ""), 90), "specifics": [tok for _, tok in f][:6],
+                "url": t.get("url")} for t, f in hits]
+    if hits:
+        share = len(hits) / (len(recs) or 1)
+        ex = "; ".join(f"\"{short(t.get('question', ''), 60)}\" → {', '.join(tok for _, tok in f[:3])}" for t, f in hits[:3])
+        r.add("high" if share >= 0.05 else "medium", "usage", "answers",
+              f"{len(hits)} תשובות ({share:.0%}) נותנות פרטים (מספרים, שרתים, מטריקות, שעות או סיבה) בלי שום ראיה: "
+              f"לא רץ אף כלי ולא נקרא אף קובץ ידע. לדוגמה: {ex}",
+              "לקרוא את הטרייסים (רשימה מלאה ב-`check-8-usage.md`). אם הפרטים מומצאים: לבדוק שכלל \"לא להמציא\" "
+              "קיים ב-SOUL (בדיקה 5), ושהסקיל שנטען אומר להריץ כלי לפני שעונים.")
 
 
 def check_procedures(recs: list[dict], r: Report, min_traces: int = 5):
@@ -719,6 +807,9 @@ def render_suite(skills, r: Report, root: Path, ran_usage: bool) -> dict[str, st
             body += [f"- `{f}`: {c}" for f, c in u["read_count"].most_common()] or ["- אף אחד"]
             body += ["", "## סקילים שנטענו", ""]
             body += [f"- `{k}`: {c}" for k, c in u["skill_count"].most_common()] or ["- אף אחד"]
+            body += ["", "## תשובות עם פרטים בלי ראיה (חשד להמצאה)", ""]
+            body += [f"- \"{b['question']}\" → {', '.join(b['specifics'])}" + (f" · {b['url']}" if b.get("url") else "")
+                     for b in r.bluff] or ["- אין"]
             body += ["", "שורה לכל טרייס: `routing.md`.", ""]
         body += ["## ממצאים", ""] + findings_md(items)
         if key == "knowledge" and r.review:
@@ -769,6 +860,7 @@ def main(argv=None) -> int:
     check_body(skills, r, overlapping)
     check_links(skills, r)
     check_soul(root / a.soul, skills, r)
+    check_accuracy_rules(root / a.soul, a.kb, skills, a.explain_skill, r)
     check_knowledge(root, a.kb, skills, r, skills_dir)
     check_context(root, r)
     r.kb_map = kb_map(root, a.kb, skills, r)
@@ -779,12 +871,13 @@ def main(argv=None) -> int:
         src = langfuse_records(a.since) if a.langfuse else a.traces
         check_usage(src, root, list(r.kb_map["files"]), names, a.explain_skill, r)
         recs = src if isinstance(src, list) else r.records
+        check_bluff(recs, r.kb_reads, r)
         check_procedures(recs, r, a.min_traces)
     data = {"skills": [{k: s[k] for k in ("name", "category", "description", "shown", "body_lines",
                                           "conditions", "support")} for s in skills],
             "knowledge_map": r.kb_map, "findings": r.items, "review": r.review,
             "usage": {k: (dict(v) if isinstance(v, collections.Counter) else v) for k, v in (r.usage or {}).items()},
-            "procedures": r.procedures, "skill_manage": r.skill_manage}
+            "procedures": r.procedures, "skill_manage": r.skill_manage, "bluff": r.bluff}
     if a.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:

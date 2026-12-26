@@ -61,10 +61,19 @@ def test_findings(tmp_path, capsys):
     assert shown["long-one"].endswith("...") and len(shown["long-one"]) == 60
 
 
+GOOD_SOUL = """# Rafiki
+## Rules
+- Every claim cites evidence: tool, query, time window.
+- Never invent values, metric names, hosts or results.
+- If a tool fails or returns nothing, say exactly what could not be checked.
+- When the evidence is not enough, say so and give the next check.
+"""
+
+
 def test_clean_repo_and_report(tmp_path, capsys):
     skill(tmp_path, "noc-env", "NOC data path and where to look for a fault.",
           "## When to Use\n- references/terms.md: an internal term\n", files=[("references/terms.md", "## Coupling\n")])
-    (tmp_path / "SOUL.md").write_text("# Rafiki\nShort.\n")
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
     code, out = run(tmp_path, capsys)
     assert code == 0 and out["findings"] == []
     out_dir = tmp_path.parent / "out-clean"
@@ -273,3 +282,39 @@ def test_procedure_steps():
     assert cs.step_of({"name": "terminal", "command": "curl -s http://10.0.0.1/x"}) == "curl"
     assert cs.step_of({"name": "skill_view", "command": "x"}) == ""
     assert cs.step_of({"name": "mcp_grafana_query", "command": "{}"}) == "mcp_grafana_query"
+
+
+def test_accuracy_rules_in_soul(tmp_path, capsys):
+    kb_repo(tmp_path)
+    (tmp_path / "SOUL.md").write_text("# Rafiki\n## Rules\n- Every claim cites evidence.\n")
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base")
+    miss = {x["what"]: x for x in out["findings"] if x["area"] == "soul" and "כלל דיוק" in x["what"]}
+    assert len(miss) == 4                                                        # evidence is there
+    assert sum(x["severity"] == "high" for x in miss.values()) == 2             # never invent, failed source
+    assert any("Never invent" in x["todo"] for x in miss.values())
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base", "--explain-skill", "user-question")
+    assert not any("כלל דיוק" in x["what"] for x in out["findings"])           # knowledge rule found in user-question
+
+
+def test_bluff_detector(tmp_path, capsys):
+    kb_repo(tmp_path)
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    t = lambda c: {"name": "terminal", "command": c}
+    recs = [
+        {"id": "1", "question": "why is srv7 dropping?", "answer": "Drops on srv7 reached 12% at 14:05, root cause is the "
+         "kafka lag on kafka3.", "tools": [{"name": "skill_view", "command": "user-question"}]},          # bluff
+        {"id": "2", "question": "why is srv8 dropping?", "answer": "Drops reached 12% at 14:05.",
+         "tools": [t("noc.py metrics x")]},                                                               # has evidence
+        {"id": "3", "question": "what is hermeticity?", "answer": "Hermeticity means 100% of rules ... 3 checks",
+         "tools": [{"name": "read_file", "command": json.dumps({"path": "/opt/noc-engineer/knowledge-base/hermeticity.md"})}]},
+        {"id": "4", "question": "status of srv9?", "answer": "I could not check srv9: metrics unavailable.", "tools": []},
+        {"id": "5", "question": "hi", "answer": "Hello! How can I help?", "tools": []},
+    ]
+    tr = tmp_path / "traces.jsonl"
+    tr.write_text("\n".join(json.dumps(x) for x in recs))
+    _, out = run(tmp_path, capsys, "--kb", "knowledge-base", "--traces", str(tr))
+    assert [b["question"] for b in out["bluff"]] == ["why is srv7 dropping?"]
+    assert "srv7" not in out["bluff"][0]["specifics"] and "kafka3" in out["bluff"][0]["specifics"]
+    f = [x for x in out["findings"] if x["where"] == "answers"]
+    assert f and f[0]["severity"] == "high" and "1 תשובות (20%)" in f[0]["what"]
