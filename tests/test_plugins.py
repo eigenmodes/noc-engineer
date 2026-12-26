@@ -193,8 +193,17 @@ def _ack():
     return mod, ctx
 
 
+BIDI = dict.fromkeys(map(ord, "\u2066\u2067\u2069"))
+
+
 def _posts(calls, method, prefix):
-    return [c for c in calls if c[0] == method and c[1].startswith(prefix)]
+    """Calls to Mattermost, with the bidi isolates taken out of messages so tests read the plain text."""
+    out = []
+    for c in calls:
+        if c[0] == method and c[1].startswith(prefix):
+            body = dict(c[2], message=c[2]["message"].translate(BIDI)) if isinstance(c[2], dict) and "message" in c[2] else c[2]
+            out.append((c[0], c[1], body, *c[3:]))
+    return out
 
 
 def test_ack_eyes_status_then_check(mattermost):
@@ -231,7 +240,7 @@ def test_ack_queue_failed_and_stopped(mattermost):
     n = len(mattermost)
     fire(ctx, "on_session_end", platform="mattermost", interrupted=True, chat_id="c1", message_id="p3")
     assert [c[0] for c in mattermost[n:]] == ["DELETE", "PUT"]             # /stop: 👀 off, no mark, "stopped"
-    assert mattermost[-1][2] == {"message": mod.TEXT["stopped"]}
+    assert mattermost[-1][2] == {"message": mod._rtl(mod.TEXT["stopped"])}
 
 
 def test_ack_reactions_only_and_thread(mattermost, monkeypatch):
@@ -346,3 +355,14 @@ def test_ack_no_tools_no_summary(mattermost):
     fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c1"}, message_id="p1")
     fire(ctx, "on_session_end", platform="mattermost", completed=True, chat_id="c1", message_id="p1")
     assert _posts(mattermost, "DELETE", "/api/v4/posts/")              # a plain answer leaves nothing behind
+
+
+def test_ack_hebrew_lines_are_rtl_isolated(mattermost):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c1"}, message_id="p1")
+    fire(ctx, "pre_llm_call", platform="mattermost", message_id="p1", session_id="s1")
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": "python3 /x/noc.py metrics 'q'"}, session_id="s1")
+    raw = [c[2]["message"] for c in mattermost if c[0] in ("POST", "PUT") and isinstance(c[2], dict) and "message" in c[2]]
+    assert all(m.startswith("\u2067") and m.endswith("\u2069") for m in raw)          # the whole line is RTL
+    assert "\u2066noc.py metrics\u2069" in raw[-1]                                     # the English run is LTR
+    assert mod._rtl(mod._rtl("קורא hermeticity.md")) == mod._rtl("קורא hermeticity.md")  # never wrapped twice

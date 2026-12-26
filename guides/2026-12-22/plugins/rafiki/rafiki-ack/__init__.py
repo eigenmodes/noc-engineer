@@ -90,8 +90,21 @@ def _on(name, default):
     return _env(name, default) == "1"
 
 
+RLI, LRI, PDI = "\u2067", "\u2066", "\u2069"
+LATIN = re.compile(r"[A-Za-z][A-Za-z0-9_.\-/]*(?: [A-Za-z0-9_.\-/]+)*")
+
+
+def _rtl(text):
+    """Hebrew status lines with English tokens (noc.py metrics, file names) stay in order in Mattermost, whatever
+    the client's direction: the whole line is an RTL isolate, each English run an LTR isolate inside it."""
+    text = str(text).replace(RLI, "").replace(LRI, "").replace(PDI, "")
+    return RLI + LATIN.sub(lambda m: LRI + m.group(0) + PDI, text) + PDI
+
+
 def _api(method, path, payload=None):
     """One Mattermost API call. Returns parsed JSON or None. Never raises."""
+    if isinstance(payload, dict) and isinstance(payload.get("message"), str):
+        payload = dict(payload, message=_rtl(payload["message"]))
     base, token = _env("MATTERMOST_URL", "").rstrip("/"), _env("MATTERMOST_TOKEN", "")
     if not base or not token:
         return None

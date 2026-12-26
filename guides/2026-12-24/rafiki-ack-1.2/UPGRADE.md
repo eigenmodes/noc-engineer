@@ -6,6 +6,9 @@ clock keeps moving every 10 seconds while one step runs long. At the end it beco
 time, `✅ הסתיים · 6 פעולות · 52 שנ׳`, when tools ran. A plain answer leaves nothing behind.
 `tool_progress`: `../LIVE-PROGRESS-MATTERMOST.md`.
 
+Hebrew lines stay in the right order in Mattermost, also next to English names such as `noc.py metrics`. Each line is
+sent as a right-to-left block, and each English part inside it as a left-to-right block (invisible Unicode isolates).
+
 Files here:
 - `rafiki-ack/__init__.py`, `rafiki-ack/plugin.yaml`: the plugin, version 1.2.0. These are the same files as
   `guides/2026-12-22/plugins/rafiki/rafiki-ack/`, which is the copy the image is built from. A test keeps the two
