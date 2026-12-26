@@ -18,3 +18,4 @@ __pycache__/
 deploy/langfuse/secret.yaml
 evals/results/
 evals/cases.yaml
+evals/candidates/

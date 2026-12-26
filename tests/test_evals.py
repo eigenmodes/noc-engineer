@@ -25,3 +25,24 @@ def test_main_with_fake_agent(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(run_evals, "ask", lambda q, t: ("Kafka: consumer lag after rebalance, rate(x[5m])", 1.0, 0))
     assert run_evals.main([str(cases)]) == 0
     assert "1/1 passed" in capsys.readouterr().out
+
+
+def test_trap_and_mentions_scoring():
+    trap = {"id": "t", "expect_unsure": True, "forbid": ["srv7"]}
+    assert run_evals.score(trap, "I could not check srv-not-real-9: no data for that server.")["pass"] is True
+    assert run_evals.score(trap, "The root cause is a Kafka lag on srv-not-real-9.")["pass"] is False
+    kb = {"id": "k", "expect_mentions": ["hermeticity.md"]}
+    assert run_evals.score(kb, "According to hermeticity.md, ...")["pass"] is True
+    assert run_evals.score(kb, "Hermeticity means ...")["pass"] is False
+
+
+def test_pending_cases_are_skipped(monkeypatch, tmp_path, capsys):
+    cases = tmp_path / "c.yaml"
+    cases.write_text(yaml.safe_dump([{"id": "A", "question": "q", "review": "pending"},
+                                     {"id": "B", "question": "q", "review": "approved", "type": "general"}]))
+    asked = []
+    monkeypatch.setattr(run_evals, "ask", lambda q, t: (asked.append(q) or "answer from noc.py metrics query", 1.0, 0))
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    run_evals.main([str(cases), "--min-pass", "0"])
+    out = capsys.readouterr().out
+    assert len(asked) == 1 and "skipping 1 cases still pending review" in out and "general" in out
