@@ -82,7 +82,8 @@ Known limits:
 - Hermes fires `on_session_end` just before it delivers the answer, so ✅ can appear a moment early.
 - After a gateway restart, messages Hermes replays skip admission, so an old 👀 from before the restart stays.
 - With Hermes' default `busy_input_mode: interrupt`, a new message in the same session stops the running one, which
-  then shows "⏹️ הבדיקה נעצרה." even though nobody typed `/stop`. `deploy/settings-lock.yaml` recommends `queue`.
+  then shows "⏹️ הבדיקה נעצרה." even though nobody typed `/stop`. This repo's `config.yaml` sets `queue` (required in
+  `deploy/settings-lock.yaml`); check the work repo has it too.
 
 **Rollback:** `RAFIKI_ACK_STEPS=0` and a restart turn the step line off (the line keeps only the start and end texts).
 The 1.2.1 fixes above stay; for exactly 1.1, deploy the previous image.

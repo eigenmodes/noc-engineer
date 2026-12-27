@@ -17,7 +17,7 @@ settings:
 
   - key: display.busy_input_mode
     value: queue
-    status: recommended
+    status: required
     why: Default 'interrupt' lets a second message in the same session redirect the running answer.
 
   - key: cron.max_parallel_jobs
