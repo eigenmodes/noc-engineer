@@ -24,8 +24,9 @@ LANGFUSE_URL=<url> LANGFUSE_PUBLIC_KEY=<pk> LANGFUSE_SECRET_KEY=<sk> \
 ```
 
 It reads every trace (`--since` narrows it), skips automated runs (cron, Grafana and Jira triggers, earlier eval
-runs), strips greetings, and gives a short follow-up question the earlier turns of its session as `context` (or
-drops it). It guesses one of six types for each question:
+runs), strips greetings, and gives a follow-up question the earlier turns of its session as `context` (a follow-up
+with no earlier turn is dropped). Add `--exclude-user <Langfuse userId of the eval test user>` so the eval runs
+never come back as candidates. It guesses one of six types for each question:
 - fault: "יש לי תקלה בשרת x"
 - coupling: "יש לי בעיית צימוד בשרת x"
 - drop: "יש לי ירידה בתוצר x"
@@ -72,8 +73,12 @@ the expectation. Then ask one question with options, your recommendation first:
 - Questions on data that has aged out of retention: drop them; replay can no longer see the data.
 
 Writing expectations:
-- Every case needs at least one of `expect_hop`, `expect_root_cause`, `expect_mentions`, `expect_unsure`. A case with
-  none, or an `expect_mentions` word that already appears in the question, is invalid and is not run.
+- Every case needs at least one of `expect_hop`, `expect_root_cause`, `expect_mentions`, `expect_unsure`, as lists.
+  A case with none, or with an expected word that already appears in the question (any key), is invalid and is not
+  run: an answer that only repeats the question would pass.
+- `expect_root_cause` with several items needs all of them; a partial cause is a fail.
+- A hop counts only when the answer asserts it: not negated ("not kafka", "kafka is fine", "ולא בקפקא") and not one
+  item in a list of candidates ("possible: NIC, kafka, DB").
 - `|` separates accepted alternatives: `expect_root_cause: "ring buffer|NIC drops|באפר"`. Write the words the team
   really uses, in Hebrew and English.
 
@@ -83,16 +88,29 @@ Mark each case `review: approved` (or delete it) and move it to `evals/cases.yam
 
 ```bash
 EVAL_ENV=stage EVAL_MM_URL=<stage mattermost> EVAL_MM_TOKEN=<test user token> EVAL_MM_CHANNEL=<test channel id> \
-  EVAL_MM_BOT=<rafiki user id> python3 evals/run_evals.py evals/cases.yaml --via mattermost --repeat 3 --min-pass 0
+  EVAL_MM_BOT=<rafiki user id or username> python3 evals/run_evals.py evals/cases.yaml --via mattermost --repeat 3 --min-pass 0
 ```
 
-- `--via mattermost` posts each question in a stage test channel and reads Rafiki's real reply: the same path users
-  get (gateway, plugins, memory, Mattermost platform prompt). Ask the owner for the test channel and a test user
-  token; never the production channel.
+- `--via mattermost` posts each question in a stage test channel and reads Rafiki's real reply in that question's
+  thread: the same path users get (gateway, plugins, Mattermost platform prompt). Ask the owner for the test
+  channel and a test user token; never the production channel.
+- **Thread replies are required** (`MATTERMOST_REPLY_MODE=thread` on stage). If Rafiki answers at the channel root,
+  the run stops: answers could not be matched to questions, and every case would share one session.
+- A case is done when rafiki-ack puts ✅/❌ on the question. Without rafiki-ack, after 120 seconds with no change in
+  the thread (`EVAL_MM_QUIET`); status-line edits count as change, so text streamed before the first tool is never
+  taken for the answer.
+- **Runs must not learn from each other.** Stage keeps memory and `session_search`, so a repeat can read an earlier
+  eval answer ("srv8312 does not exist"). Best: a separate stage profile for evals with memory and `session_search`
+  off. At least: do not compare runs whose memory differs. Ask the owner which.
 - `--via oneshot` (`hermes chat --oneshot` on an isolated copy of `HERMES_HOME`) is only for a quick check: it runs
-  as the CLI platform with one-shot skill guidance, so its results do not stand for production.
-- `--repeat 3`: each case runs 3 times and the majority decides; cases that disagree are marked unstable. A source
-  that did not answer is retried once and reported as `infra_error`, not counted.
+  as the CLI platform with one-shot skill guidance, so its results do not stand for production. It runs in an empty
+  folder, so no `AGENTS.md`/`CLAUDE.md` gets into the prompt.
+- `--repeat 3`: each case runs 3 times; a case passes only when most of the attempted runs pass. Runs that disagree
+  are marked unstable. A network failure is retried once; a case without a majority shows `UNKNOWN` and is run
+  again. **No answer within `--timeout` is a FAIL**, never an infrastructure error: a Rafiki that hangs or loops
+  must not raise the pass rate.
+- Results record the backend; `--compare` refuses to compare a one-shot run with a Mattermost run.
+- The stage guard is `EVAL_ENV=stage` only: check yourself that `EVAL_MM_URL` and the channel are stage.
 - Traps pass only if the answer says it could not check or does not know and claims no cause.
 
 It prints pass/fail per case and per type, and the results file it wrote: that file is the baseline. After every

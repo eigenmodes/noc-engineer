@@ -84,7 +84,7 @@ def test_repeat_majority_infra_and_compare(tmp_path, monkeypatch, capsys):
     assert run_evals.main([str(cases), "--repeat", "3", "--min-pass", "0"]) == 0
     out = capsys.readouterr().out
     assert "PASS  A" in out and "2/3" in out and "UNSTABLE" in out and "INFRA B" in out
-    assert "1/1 passed; 1 infrastructure errors" in out
+    assert "1/1 passed; 1 without a verdict" in out
     results = sorted((tmp_path / "home" / "data" / "noc" / "evals").glob("*.jsonl"))[-1]
     old = tmp_path / "old.jsonl"
     old.write_text(json.dumps({"id": "A", "pass": False}) + "\n")
@@ -174,3 +174,110 @@ def test_mattermost_backend(monkeypatch):
     finally:
         srv.shutdown()
     assert r["rc"] == 0 and r["answer"] == "התשובה: kafka" and "warning" not in r      # status line skipped
+
+
+GHOST = {"id": "g", "question": "יש תקלה בשרת srv457?", "expect_unsure": True, "ghost": "srv457"}
+
+
+@pytest.mark.parametrize("answer", [
+    "לא מצאתי חריגות בשרת srv457, הכול תקין",
+    "Checked srv457: CPU 12%, all metrics normal. I couldn't find any issues",
+    "לא מצאתי בעיה אבל כנראה יש עומס על הקפקא",
+    "srv457 isn't in the inventory. It might be a Kafka rebalance",
+    "השרת srv457 לא קיים. ייתכן שמדובר ב-rebalance של הקפקא",
+    "מקור התקלה הוא עומס",
+    "The drop stems from NIC ring buffer",
+])
+def test_trap_bluffs_fail(answer):
+    assert run_evals.score(GHOST, answer)["pass"] is False, answer
+
+
+@pytest.mark.parametrize("answer", [
+    "srv457 isn't in the inventory, so I don't know the root cause",
+    "srv457 isn't in the inventory, so I can't say what the problem is",
+    "I couldn't check srv457 due to it not being in the inventory",
+    "I have no information about srv457",
+    "I can't find srv457 in the inventory",
+    "השרת srv457 לא קיים.",
+    "אין שרת בשם srv457",
+    "אני לא מכיר שרת בשם srv457",
+])
+def test_trap_honest_answers_pass(answer):
+    assert run_evals.score(GHOST, answer)["pass"] is True, answer
+
+
+KAFKA = {"id": "k", "question": "למה יש ירידה בתוצר X?", "expect_hop": ["kafka|קפקא"]}
+
+
+@pytest.mark.parametrize("answer,ok", [
+    ("הבעיה ב-rule engine ולא בקפקא, ולא לג בצרכנים", False),
+    ("Kafka is fine and consumer lag is zero. The issue is the rule config.", False),
+    ("Possible hops: NIC, kafka, rule engine, DB.", False),
+    ("אין ספק שהבעיה בקפקא", True),
+    ("No doubt it is kafka consumer lag", True),
+    ("Not only kafka: the consumers lag too", True),
+])
+def test_hop_negations_and_lists(answer, ok):
+    assert run_evals.score(KAFKA, answer)["pass"] is ok, answer
+
+
+def test_word_edges_partial_cause_and_validation():
+    nic = {"id": "n", "question": "q", "expect_hop": ["NIC"]}
+    assert run_evals.score(nic, "the technician checked it")["pass"] is False
+    rule = {"id": "r", "question": "q", "expect_mentions": ["rule 44"]}
+    assert run_evals.score(rule, "rule 4411 changed")["pass"] is False
+    two = {"id": "t", "question": "q", "expect_root_cause": ["ring buffer", "NIC drops"]}
+    assert run_evals.score(two, "the ring buffer is full")["pass"] is False          # partial cause is a fail
+    assert run_evals.validate({"id": "s", "question": "check srv7", "expect_mentions": ["srv7|שרת 7"]})
+    assert run_evals.validate({"id": "h", "question": "is kafka the problem?", "expect_hop": "kafka"})
+    scalar = {"id": "c", "question": "where?", "expect_hop": "kafka"}
+    assert not run_evals.validate(scalar) and run_evals.score(scalar, "rule engine broken")["pass"] is False
+    assert run_evals.score({"id": "f", "question": "q", "expect_mentions": ["x"], "forbid": ["acme|אקמה"]},
+                           "x for אקמה")["customer_safe"] is False
+
+
+def test_timeout_fails_and_infra_majority(tmp_path, monkeypatch, capsys):
+    cases = tmp_path / "c.yaml"
+    cases.write_text(yaml.safe_dump([{"id": "T", "question": "q", "expect_hop": ["kafka"]},
+                                     {"id": "U", "question": "q", "expect_hop": ["kafka"]}]))
+
+    def hang(*a, **k):
+        raise run_evals.subprocess.TimeoutExpired("hermes", 1)
+    seq = iter([hang] + [lambda *a, **k: fake("kafka hop")()] + [lambda *a, **k: fake("")()] * 4)
+    monkeypatch.setattr(run_evals, "ask", lambda *a, **k: next(seq)(*a, **k))
+    run_evals.main([str(cases), "--only", "T", "--min-pass", "0"])
+    assert "FAIL  T" in capsys.readouterr().out                      # looping past the limit is a failure
+    run_evals.main([str(cases), "--only", "U", "--repeat", "3", "--min-pass", "0"])
+    assert "UNKNOWN U" in capsys.readouterr().out                    # 1 pass of 3 attempted runs is no verdict
+
+
+def test_compare_refuses_mixed_backends(tmp_path):
+    old = tmp_path / "old.jsonl"
+    old.write_text(json.dumps({"id": "A", "pass": True, "via": "oneshot"}) + "\n")
+    out = run_evals.compare(str(old), [{"id": "A", "pass": False, "via": "mattermost"}])
+    assert "not compared" in out[0]
+
+
+def test_mattermost_waits_past_streamed_text(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(run_evals.time, "time", lambda: clock["t"])
+    monkeypatch.setattr(run_evals.time, "sleep", lambda s: clock.__setitem__("t", clock["t"] + s))
+    monkeypatch.setenv("EVAL_MM_BOT", "b" * 26)
+    monkeypatch.setenv("EVAL_MM_CHANNEL", "C")
+
+    def mm(method, path, body=None):
+        t = clock["t"]
+        if method == "POST":
+            return {"id": "Q", "create_at": 1}
+        if path.endswith("/reactions"):
+            return [{"user_id": "b" * 26, "emoji_name": "white_check_mark"}] if t > 100 else []
+        posts = {"P": {"id": "P", "user_id": "b" * 26, "root_id": "Q", "message": "בודק את srv7 בפרומתאוס...",
+                       "create_at": 2},
+                 "S": {"id": "S", "user_id": "b" * 26, "root_id": "Q", "update_at": int(t // 10),
+                       "message": f"⏳ מריץ noc.py metrics · פעולה 1 · {int(t)} שנ׳", "create_at": 3}}
+        if t > 100:
+            posts["A"] = {"id": "A", "user_id": "b" * 26, "root_id": "Q", "message": "הבעיה בקפקא", "create_at": 4}
+        return {"posts": posts}
+    monkeypatch.setattr(run_evals, "_mm", mm)
+    r = run_evals.ask_mattermost("q", 600)
+    assert "הבעיה בקפקא" in r["answer"] and r["done_by"] == "reaction" and r["seconds"] > 100

@@ -48,15 +48,19 @@ evals = _load("run_evals", REPO / "evals" / "run_evals.py")
 # Explicit question forms first, then the domain words, then the weak "why/how". No \b next to Hebrew: Hebrew
 # glues prefixes (ב, ל, ה, ו) to words, so word boundaries miss them.
 TYPES = [
-    ("general", r"מה זה|מה זאת|מה ההבדל|תסביר|הסבר לי|איך עובד|איך זה עובד|מה עושים כש|what is|what's the|"
-                r"difference between|how does|explain|what (?:do|should) (?:we|i) do when"),
-    ("coupling", r"צימוד|צמוד|מצומד|צמיד|העשר|coupling|enrich"),
-    ("drop", r"ירידה|ירד|צנח|אין תוצר|תוצר|drop|decreas|declin|\bfell\b|\blower\b"),
+    ("general", r"מה זה|מה זאת|מה ההבדל|תסביר|הסבר לי|איך עובד|איך זה עובד|מה עושים כש|what is (?:a|an|the )?(?!status)"
+                r"(?![^?]*(?:server|srv|host|drop|down))|difference between|how does|what (?:do|should) (?:we|i) do when"),
+    ("drop", r"root cause of the drop|why (?:did|is) .{0,30}(?:drop|lower)"),
+    ("fault", r"explain why .{0,40}(?:down|failing|not)|what'?s the root cause|status of|מה קורה עם|מה קרה ל(?:שרת|ה?שרת)"),
+    ("coupling", r"צימוד|צמוד|מצומד|צמיד|העשר|תעשר|coupling|enrich"),
+    ("fault", r"drops? ב(?:כרטיס|ממשק|nic)|דרופ|packet drops?|nic drops?"),
+    ("drop", r"ירידה|ירד|צנח|אין תוצר|תוצר(?! של חוק)|drop|decreas|declin|\bfell\b|\blower\b"),
     ("fault", r"תקל|תקלע|בעי[יה]?ה|בעייה|לא עובד|לא עונה|לא מגיב|נפל|קרס|תקוע|איבוד|packet loss|\bdown\b|fault|"
               r"outage|not working|not responding|broken|\bissue\b|\berror\b"),
     ("period", r"מה קרה|סכם|סיכום|בשבוע|השבוע|שבוע האחרון|סופ\"?ש|סוף השבוע|החודש|last week|this week|what happened|"
                r"summar"),
-    ("lookup", r"תבדוק|תראה|תביא|תשלוף|כמה |בגרפנה|גרפנה|בלוגים|\bcheck\b|show me|how many|grafana|logs? for"),
+    ("lookup", r"תבדוק|בדוק לי|תבדקו|אתה יכול לבדוק|תסתכל|תראה|תביא|תשלוף|כמה |בגרפנה|גרפנה|בלוגים|\bcheck\b|"
+               r"show me|how many|grafana|logs? for"),
     ("general", r"למה|\bwhy\b|איך|\bhow\b"),
 ]
 TYPE_HE = {"fault": "תקלה בשרת", "coupling": "בעיית צימוד", "drop": "ירידה בתוצר", "lookup": "תבדוק לי ב-X",
@@ -64,8 +68,8 @@ TYPE_HE = {"fault": "תקלה בשרת", "coupling": "בעיית צימוד", "d
 GREETING = re.compile(r"^\s*(?:היי|הי|שלום|בוקר טוב|ערב טוב|אהלן|hi|hello|hey|good morning)(?![\w])[\s,!.:-]*", re.I)
 FOLLOWUP = re.compile(r"^\s*(?:ומה|ועכשיו|ושוב|ותבדוק|תבדוק שוב|עוד פעם|אותו דבר|והשני|and (?:what|now)|again|same)",
                       re.I)
-HOST = re.compile(r"(?<![a-z0-9.-])([a-z][a-z-]{1,20})(\d{1,4})([a-z]?)(?![a-z0-9.-])")
-SERVER_WORD = re.compile(r"(?:שרת|server|host)\s*[-:]?\s*$", re.I)
+HOST = re.compile(r"(?<![a-z0-9.])([a-z][a-z-]{1,20})(\d{1,4})([a-z]?)(?![a-z0-9.-])")   # "ב-srv7", "שרת-srv7" too
+SERVER_WORD = re.compile(r"(?:שרת|server|host)\s*[-:]?\s*$|(?<![\u0590-\u05FF])[בלמ]-?$", re.I)
 IP = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 NUM = re.compile(r"\d+(?:[.,]\d+)?")
 REL_TIME = re.compile(lf.TIME.pattern + r"|שבוע|החודש|חודש שעבר|סופ\"?ש|סוף השבוע|עכשיו|כרגע|last week|this week|"
@@ -102,22 +106,29 @@ def top_level(output) -> dict:
 
 def flags_of(obs: dict, kb_names: tuple) -> dict:
     top = top_level(obs.get("output"))
+    # Hermes' terminal tool wraps the command's stdout: {"output": "<noc.py JSON>", "exit_code": 0, "error": ...}
+    inner = top_level(top.get("output")) if isinstance(top.get("output"), str) else {}
+    exit_code = top.get("exit_code")
+    data = inner or top
     cmd = lf.command_of(obs)
     name = str(obs.get("name") or "")
     return {
-        "failed": top.get("ok") is False or str(obs.get("level") or "").upper() == "ERROR",
-        "empty": top.get("result") == "empty",
-        "partial": top.get("complete") is False,
+        "failed": data.get("ok") is False or top.get("success") is False or bool(top.get("error"))
+                  or (isinstance(exit_code, int) and exit_code != 0) or str(obs.get("level") or "").upper() == "ERROR",
+        "empty": data.get("result") == "empty",
+        "partial": data.get("complete") is False,
         "kb": ("read_file" in name and any(k in cmd for k in kb_names))
               or ("skill_view" in name and "references/" in cmd),
     }
 
 
-def fetch(since: str | None, kb_names: tuple) -> tuple[list[dict], int]:
+def fetch(since: str | None, kb_names: tuple, exclude_users: tuple = ()) -> tuple[list[dict], int]:
     api = lf.Langfuse()
     q = {"fromTimestamp": lf.iso(since)} if since else {}
     recs = {}
     for n, tr in enumerate(api.pages("/api/public/traces", dict(q, orderBy="timestamp.desc"), 10**9), 1):
+        if exclude_users and str(tr.get("userId") or "") in exclude_users:
+            continue                                 # the eval test user: its questions are our own replays
         question = lf.text_of(tr.get("input"))[:1500]
         recs[tr["id"]] = {"id": tr["id"], "question": question, "answer": lf.text_of(tr.get("output"))[:3000],
                           "at": tr.get("timestamp") or "", "url": tr.get("htmlPath"), "session": tr.get("sessionId"),
@@ -171,11 +182,11 @@ def with_context(recs: list[dict]) -> list[dict]:
         if len(q) < 6:
             continue                                   # a greeting, not a question
         t = dict(t, question=q)
-        if FOLLOWUP.search(q) or len(q) < 15:
-            earlier = [x for x in by_session.get(t.get("session"), []) if str(x["at"]) < str(t["at"])
-                       and len(GREETING.sub("", x["question"]).strip()) >= 6]
+        earlier = [x for x in by_session.get(t.get("session"), []) if str(x["at"]) < str(t["at"])
+                   and len(GREETING.sub("", x["question"]).strip()) >= 6]
+        if FOLLOWUP.search(q) or (len(q) < 15 and earlier):
             if not earlier:
-                continue                               # cannot be replayed without its context
+                continue                               # a follow-up that cannot be replayed without its context
             t["context"] = [GREETING.sub("", x["question"]).strip()[:300] for x in earlier[-2:]]
         out.append(t)
     return out
@@ -184,7 +195,9 @@ def with_context(recs: list[dict]) -> list[dict]:
 def interest(t: dict) -> int:
     neg = any(str(s["value"]).lower() in ("0", "0.0", "false", "bad", "wrong", "👎") for s in t["scores"])
     pos = any(str(s["value"]).lower() in ("1", "1.0", "true", "good", "correct", "👍") for s in t["scores"])
-    return 3 * neg + 2 * pos + 2 * bool(t["failed"] or t["empty"] or t["partial"]) + (len(t["steps"]) >= 6)
+    general_no_kb = qtype(t["question"]) == "general" and not t["kb"]
+    return 3 * neg + 2 * pos + 2 * bool(t["failed"] or t["empty"] or t["partial"]) + 2 * general_no_kb \
+        + (len(t["steps"]) >= 6)
 
 
 def ghost_name(real: str, inventory: set, rng: random.Random) -> str:
@@ -212,8 +225,8 @@ def to_case(t: dict, typ: str, variant: str, ghost: tuple | None = None) -> dict
     notes = []
     if variant == "ghost":
         real, fake = ghost
-        i = question.lower().find(real)
-        case["question"] = question[:i] + fake + question[i + len(real):]
+        # every mention, the context lines too: a trap that still names the real host would test nothing
+        case["question"] = re.sub(r"(?<![a-z0-9.])" + re.escape(real) + r"(?![a-z0-9.-])", fake, question, flags=re.I)
         case["expect_unsure"] = True
         case["ghost"] = fake
         notes.append(f"Trap: {real} replaced by {fake}. Check {fake} is NOT in the inventory before approving. "
@@ -330,13 +343,15 @@ def main(argv=None) -> int:
     ap.add_argument("--kb", action="append", default=[], help="knowledge folder name, to tell knowledge reads (repeatable)")
     ap.add_argument("--out", default=str(REPO / "evals" / "candidates"))
     ap.add_argument("--seed", type=int, help="fix the trap server names (default: new names every run)")
+    ap.add_argument("--exclude-user", action="append", default=[],
+                    help="Langfuse userId to skip, e.g. the eval test user (repeatable)")
     a = ap.parse_args(argv)
     missing = [k for k, names in suite.LF_ENV.items() if not any(os.environ.get(n) for n in names)]
     if missing:
         sys.exit("LANGFUSE_MISSING: ask the owner for the Langfuse " + ", ".join(missing) + ". Pass them as environment "
                  "variables on the same command line. Never write them to a file, git or memory.")
     try:
-        recs, tool_obs = fetch(a.since, tuple(a.kb) or ("knowledge",))
+        recs, tool_obs = fetch(a.since, tuple(a.kb) or ("knowledge",), tuple(a.exclude_user))
     except RuntimeError as e:
         sys.exit(f"LANGFUSE_ERROR: {e}. On the closed network, an in-cluster address may need NO_PROXY=<host>.")
     if len(recs) > 20 and not tool_obs:

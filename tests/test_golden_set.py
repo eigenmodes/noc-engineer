@@ -128,3 +128,22 @@ def test_missing_credentials(monkeypatch, tmp_path):
     with pytest.raises(SystemExit) as e:
         g.main(["--out", str(tmp_path)])
     assert "LANGFUSE_MISSING" in str(e.value)
+
+
+def test_terminal_wrapped_noc_output_and_exit_codes():
+    wrap = lambda inner, code=0: {"name": "terminal", "input": {"command": "noc.py metrics x"},
+                                  "output": json.dumps({"output": json.dumps(inner), "exit_code": code, "error": None})}
+    f = g.flags_of(wrap({"ok": True, "result": "empty", "complete": False}), ("knowledge",))
+    assert f["empty"] and f["partial"] and not f["failed"]
+    assert g.flags_of(wrap({"ok": False}), ("knowledge",))["failed"]
+    assert g.flags_of({"name": "terminal", "output": json.dumps({"output": "", "exit_code": 2})}, ())["failed"]
+
+
+def test_ghost_replaces_every_mention_and_short_first_turns_stay():
+    t = {"id": "abcdefgh", "question": "srv457 לא מגיב, תבדוק את שרת srv457", "at": "1", "url": None,
+         "answer": "", "steps": [], "failed": 0, "empty": 0, "partial": 0, "kb": 0, "scores": [],
+         "context": ["srv457 שוב איטי"]}
+    case = g.to_case(t, "fault", "ghost", ("srv457", "srv8312"))
+    assert "srv457" not in case["question"] and case["question"].count("srv8312") == 3
+    first = {"id": "x", "question": "srv7 נפל", "at": "1", "session": "s1"}
+    assert [r["question"] for r in g.with_context([first])] == ["srv7 נפל"]
