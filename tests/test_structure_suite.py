@@ -79,7 +79,8 @@ def test_clean_repo_and_report(tmp_path, capsys):
     out_dir = tmp_path.parent / "out-clean"
     assert cs.main(["--root", str(tmp_path), "--out", str(out_dir)]) == 0
     names = sorted(p.name for p in out_dir.iterdir())
-    assert names == ["00-summary.md"] + [f"check-{n}-{k}.md" for n, k, *_ in cs.CHECKS] + ["findings.json"]
+    assert names == [".gitignore", "00-summary.md"] + [f"check-{n}-{k}.md" for n, k, *_ in cs.CHECKS] + ["findings.json"]
+    assert (out_dir / ".gitignore").read_text() == "*\n"
     assert "- noc-env: NOC data path and where to look for a fault." in (out_dir / "check-1-index.md").read_text()
     assert "לא רצה" in (out_dir / "check-8-usage.md").read_text()
     assert "ANALYZE.md" in (out_dir / "00-summary.md").read_text()
@@ -318,3 +319,148 @@ def test_bluff_detector(tmp_path, capsys):
     assert "srv7" not in out["bluff"][0]["specifics"] and "kafka3" in out["bluff"][0]["specifics"]
     f = [x for x in out["findings"] if x["where"] == "answers"]
     assert f and f[0]["severity"] == "high" and "1 תשובות (20%)" in f[0]["what"]
+
+
+def raw_skill(root, rel, text):
+    d = root / "skills" / rel
+    d.mkdir(parents=True)
+    (d / "SKILL.md").write_text(text, encoding="utf-8")
+    return d
+
+
+def test_parsing_and_discovery_like_hermes(tmp_path, capsys):
+    raw_skill(tmp_path, "top", "\ufeff---\nname: top\ndescription: Logs: search and count errors\n---\n## When to Use\nx\n")
+    raw_skill(tmp_path, "noc/multi", "---\nname: multi\ndescription: |\n  Line one\n  line two\n---\n## When to Use\nx\n")
+    raw_skill(tmp_path, "noc/noname", "---\ndescription: No name here, folder name is used\n---\n## When to Use\nx\n")
+    raw_skill(tmp_path, ".archive/old", "---\nname: old\ndescription: archived\n---\n")
+    real = raw_skill(tmp_path.parent / "elsewhere", "linked", "---\nname: linked\ndescription: Linked skill\n---\n## When to Use\n")
+    (tmp_path / "skills" / "linked").symlink_to(real, target_is_directory=True)
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    _, out = run(tmp_path, capsys)
+    sk = {s["name"]: s for s in out["skills"]}
+    assert set(sk) == {"top", "multi", "noname", "linked"}                    # .archive skipped, symlink followed
+    assert sk["top"]["description"] == "Logs: search and count errors"        # BOM, colon: still parsed
+    assert sk["top"]["category"] == "top" and sk["multi"]["category"] == "noc"
+    f = out["findings"]
+    assert any(x["where"] == "multi" and "ירידת שורה" in x["what"] for x in f)
+    assert any(x["where"].endswith("noname/SKILL.md") and x["severity"] == "low" for x in f)
+
+
+def test_cron_only_skill_is_low(tmp_path, capsys):
+    skill(tmp_path, "nightly-report", "Build the nightly report of every anomaly scan and post it to the channel.")
+    (tmp_path / "cron").mkdir()
+    (tmp_path / "cron" / "nightly.json").write_text(json.dumps({"skills": ["nightly-report"], "prompt": "run"}))
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    _, out = run(tmp_path, capsys)
+    idx = [x for x in out["findings"] if x["where"] == "nightly-report"]
+    assert idx and all(x["severity"] == "low" for x in idx)
+
+
+def test_accuracy_rules_need_their_meaning(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path.", "## When to Use\n- x\n")
+    (tmp_path / "SOUL.md").write_text("# Rafiki\nWe keep an evidence locker. Failover is automatic when a node fails.\n"
+                                      "Stay `read-only` at all times.\n")
+    _, out = run(tmp_path, capsys)
+    miss = [x["what"] for x in out["findings"] if "כלל דיוק" in x["what"]]
+    assert len(miss) == 4                                  # key words alone do not pass
+    assert not any("read-only" in x["what"] for x in out["findings"] if x["area"] == "soul")   # not a routing line
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    _, out = run(tmp_path, capsys)
+    assert any("נמצא בשורה" in x["what"] and "Never invent" in x["what"] for x in out["review"])
+
+
+def test_bluff_detector_edges(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path.", "## When to Use\n- default ring size 4096 on srv-edge1\n")
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    failed = {"name": "terminal", "command": "noc.py metrics x", "failed": True}
+    recs = [
+        {"id": "a", "question": "drops?", "answer": "Drops on edge7 hit 12% at 14:05.", "tools": [failed]},     # failed tool
+        {"id": "b", "question": "עומס?", "answer": "העומס בשרת edge4 הגיע ל-ב95% בשעה 10:30.", "tools": []},     # Hebrew
+        {"id": "c", "question": "x?", "answer": "I don't know the ring. Drops on edge2 were 40% at 09:10.", "tools": []},
+        {"id": "d", "question": "ring?", "answer": "Default ring size 4096 on srv-edge1.",
+         "tools": [{"name": "skill_view", "command": "noc-env"}]},                                                # from the skill
+        {"id": "e", "question": "proto?", "answer": "It uses HTTP2 and IPv4 over TLS13.", "tools": []},            # not hosts
+        {"id": "f", "question": "why?", "answer": "The root cause is a bad config.", "tools": []},                # cause alone
+    ]
+    tr = tmp_path / "traces.jsonl"
+    tr.write_text("\n".join(json.dumps(x) for x in recs))
+    _, out = run(tmp_path, capsys, "--traces", str(tr))
+    assert sorted(b["question"] for b in out["bluff"]) == ["drops?", "x?", "עומס?"]
+    c = next(b for b in out["bluff"] if b["question"] == "x?")
+    assert "edge2" in c["specifics"]
+
+
+def test_knowledge_reach_and_image(tmp_path, capsys):
+    skill(tmp_path, "user-question", "Answer general questions.", "## When to Use\n- read kb/README.md first\n",
+          files=[("references/glossary.md", "## Terms\n")])
+    kb = tmp_path / "kb"
+    (kb / "net").mkdir(parents=True)
+    (kb / "README.md").write_text("- net/README.md: network topics\n")
+    (kb / "net" / "README.md").write_text("- loss.md: packet loss\n")
+    (kb / "net" / "loss.md").write_text("## Loss\n")
+    (kb / "net" / "notes.md").write_text("## Notes\n")
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    (tmp_path / "Dockerfile").write_text("FROM x\nCOPY skills /opt/skills\n")
+    _, out = run(tmp_path, capsys, "--kb", "kb")
+    high = [x["where"] for x in out["findings"] if x["area"] == "knowledge" and x["severity"] == "high"]
+    assert "kb" in high                                       # the image never gets the folder
+    assert "kb/net/notes.md" in high and "kb/net/loss.md" not in high       # reached through the nested index
+    (tmp_path / "Dockerfile").write_text("FROM x\nCOPY . /opt/app\n")
+    _, out = run(tmp_path, capsys, "--kb", "kb")
+    assert "kb" not in [x["where"] for x in out["findings"] if x["severity"] == "high"]
+
+
+def test_usage_counts_skill_reference_reads_and_no_kb(tmp_path, capsys):
+    skill(tmp_path, "user-question", "Answer general questions.", "## When to Use\n- references/glossary.md: terms\n",
+          files=[("references/glossary.md", "## Terms\n")])
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    recs = [{"id": str(i), "question": "what is x?", "kind": "general",
+             "tools": [{"name": "skill_view", "command": "user-question references/glossary.md"}]} for i in range(10)]
+    tr = tmp_path / "traces.jsonl"
+    tr.write_text("\n".join(json.dumps(x) for x in recs))
+    _, out = run(tmp_path, capsys, "--traces", str(tr))
+    assert out["usage"]["read_count"] == {"user-question/references/glossary.md": 10}
+    assert not any(x["severity"] == "high" and x["area"] == "usage" for x in out["findings"])
+
+
+def test_links_ignore_urls_and_other_skills(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path.", "## When to Use\nsee https://x.io/scripts/a.js and ../other/references/b.md\n")
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    _, out = run(tmp_path, capsys)
+    assert not [x for x in out["findings"] if x["area"] == "links"]
+
+
+def test_step_names_more_shapes():
+    assert cs.step_of({"name": "terminal", "command": "bash -c 'cd /x && python3 noc.py rules show 1'"}) == "noc.py rules"
+    assert cs.step_of({"name": "terminal", "command": "uv run /a/noc.py metrics q"}) == "noc.py metrics"
+    assert cs.step_of({"name": "terminal", "command": "cd /x\npython3 noc.py logs q"}) == "noc.py logs"
+    assert cs.step_of({"name": "execute_code", "command": "import os; os.system('rm -rf /')"}) == "execute_code"
+
+
+def test_loops_and_merged_runs(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path.", "## When to Use\n- x\n")
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    t = lambda c: {"name": "terminal", "command": c}
+    loop = [t("noc.py metrics a"), t("noc.py logs b")] * 4
+    recs = [{"id": f"l{i}", "question": f"stuck {i}", "tools": loop} for i in range(3)]
+    chain = ["noc.py rules", "noc.py metrics", "noc.py logs", "noc.py topology", "noc.py kafka", "noc.py health", "oc get"]
+    recs += [{"id": f"c{i}", "question": f"long {i}", "tools": [t(c + " x") for c in chain]} for i in range(6)]
+    tr = tmp_path / "traces.jsonl"
+    tr.write_text("\n".join(json.dumps(x) for x in recs))
+    _, out = run(tmp_path, capsys, "--traces", str(tr))
+    assert any(x["where"] == "loops" and "3 טרייסים" in x["what"] for x in out["findings"])
+    longest = max(out["procedures"], key=lambda p: len(p["steps"]))
+    assert longest["steps"] == [c.split()[0] + " " + c.split()[1] if " " in c else c for c in chain]   # 7 steps, one run
+    assert longest["traces"] == 6
+
+
+def test_context_files_one_type_and_subfolders(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path.", "## When to Use\n- x\n")
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    (tmp_path / "AGENTS.md").write_text("a")
+    (tmp_path / "CLAUDE.md").write_text("c")
+    (tmp_path / "skills" / "AGENTS.md").write_text("dev notes")
+    _, out = run(tmp_path, capsys)
+    ctx = [x for x in out["findings"] if x["area"] == "context"]
+    assert ctx[0]["where"] == "AGENTS.md" and "CLAUDE.md" in ctx[0]["what"]
+    assert any(x["where"] == "skills/AGENTS.md" for x in ctx)
