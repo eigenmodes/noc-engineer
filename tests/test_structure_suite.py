@@ -291,7 +291,7 @@ def test_accuracy_rules_in_soul(tmp_path, capsys):
     _, out = run(tmp_path, capsys, "--kb", "knowledge-base")
     miss = {x["what"]: x for x in out["findings"] if x["area"] == "soul" and "כלל דיוק" in x["what"]}
     assert len(miss) == 4                                                        # evidence is there
-    assert sum(x["severity"] == "high" for x in miss.values()) == 2             # never invent, failed source
+    assert all(x["severity"] == "medium" for x in miss.values())                # a regex miss is for the LLM to confirm
     assert any("Never invent" in x["todo"] for x in miss.values())
     (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
     _, out = run(tmp_path, capsys, "--kb", "knowledge-base", "--explain-skill", "user-question")
@@ -366,7 +366,7 @@ def test_accuracy_rules_need_their_meaning(tmp_path, capsys):
     assert not any("read-only" in x["what"] for x in out["findings"] if x["area"] == "soul")   # not a routing line
     (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
     _, out = run(tmp_path, capsys)
-    assert any("נמצא בשורה" in x["what"] and "Never invent" in x["what"] for x in out["review"])
+    assert any("שורות מועמדות" in x["what"] and "Never invent" in x["what"] for x in out["review"])
 
 
 def test_bluff_detector_edges(tmp_path, capsys):
@@ -464,3 +464,64 @@ def test_context_files_one_type_and_subfolders(tmp_path, capsys):
     ctx = [x for x in out["findings"] if x["area"] == "context"]
     assert ctx[0]["where"] == "AGENTS.md" and "CLAUDE.md" in ctx[0]["what"]
     assert any(x["where"] == "skills/AGENTS.md" for x in ctx)
+
+
+
+def test_round2_suite_edges(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path.", "## When to Use\n- x\n")
+    raw_skill(tmp_path, "noc/empty-name", "---\nname:\ndescription: x\n---\n## When to Use\n")
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL + "- loss -> noc-envv\n- read kb/README.md first\n"
+                                      "- Never make things up.\n")
+    kb = tmp_path / "kb"
+    kb.mkdir()
+    (kb / "README.md").write_text("- ip.md: addressing\n")
+    (kb / "ip.md").write_text("## IP\n")
+    (kb / "thresholds.md").write_text("## T\n")
+    (tmp_path / "Dockerfile").write_text('FROM a AS build\nCOPY . /src\nFROM b\nCOPY ["kb", \\\n "/opt/kb"]\n')
+    recs = [{"id": "1", "question": "loss?", "answer": "Loss is 37% on srv12 since ב10:30.",
+             "tools": [{"name": "read_file", "command": json.dumps({"path": "/opt/kb/ip.md"})}]},
+            {"id": "2", "question": "x?", "answer": "ב40% מהזמן בשרת edge7 ו-ב10:30 היה איבוד.", "tools": [
+                {"name": "terminal", "command": "noc.py metrics q", "output": json.dumps({"output": "", "exit_code": 7})}]},
+            {"id": "3", "question": "nic?", "answer": "eth0 and bond0 flap; root cause is srv9.", "tools": []}]
+    tr = tmp_path / "t.jsonl"
+    tr.write_text("\n".join(json.dumps(x) for x in recs))
+    _, out = run(tmp_path, capsys, "--kb", "kb", "--traces", str(tr))
+    f = out["findings"]
+    assert any("None" in x["what"] and x["where"].endswith("empty-name/SKILL.md") for x in f)
+    assert any("noc-envv" in x["what"] and "noc-env" in x["what"] and x["severity"] == "high" for x in f)
+    high_kb = [x["where"] for x in f if x["area"] == "knowledge" and x["severity"] == "high"]
+    assert "kb" not in high_kb                                   # JSON form with continuation in the final stage
+    assert "kb/ip.md" not in high_kb and "kb/README.md" not in high_kb      # reached from SOUL through the index
+    assert "kb/thresholds.md" in high_kb
+    bluffs = sorted(b["question"] for b in out["bluff"])
+    assert bluffs == ["loss?", "x?"]                             # a read is not a measurement; exit 7 is no evidence
+    assert not any("make things up" in x["what"] for x in f if "כלל דיוק" in x["what"])
+
+
+def test_suite_crash_exits_3(tmp_path):
+    import subprocess
+    import sys
+    skill(tmp_path, "noc-env", "NOC data path.", "## When to Use\n- x\n")
+    (tmp_path / "SOUL.md").mkdir()
+    r = subprocess.run([sys.executable, str(cs.__file__), "--root", str(tmp_path), "--json"], capture_output=True, text=True)
+    assert r.returncode in (0, 1)                                # SOUL as a folder is a finding, not a crash
+
+
+def test_procedure_merge_needs_contiguous_runs_and_loop_edges(tmp_path, capsys):
+    skill(tmp_path, "noc-env", "NOC data path.", "## When to Use\n- x\n")
+    (tmp_path / "SOUL.md").write_text(GOOD_SOUL)
+    t = lambda c: {"name": "terminal", "command": c}
+    A = ["noc.py rules", "noc.py metrics", "noc.py logs", "noc.py topology"]
+    B = ["noc.py logs", "noc.py topology", "noc.py kafka", "oc get"]
+    recs = [{"id": f"a{i}", "question": f"q{i}", "tools": [t(c + " x") for c in A] + [t("noc.py health x")]
+             + [t(c + " x") for c in B]} for i in range(6)]
+    recs += [{"id": f"r{i}", "question": f"retry {i}", "tools": [t("noc.py metrics q")] * 15} for i in range(3)]
+    hosts = [t("noc.py metrics a"), t("noc.py logs a")] * 3
+    recs += [{"id": f"h{i}", "question": f"three hosts {i}", "tools": hosts} for i in range(3)]
+    tr = tmp_path / "t.jsonl"
+    tr.write_text("\n".join(json.dumps(x) for x in recs))
+    _, out = run(tmp_path, capsys, "--traces", str(tr))
+    runs = [p["steps"] for p in out["procedures"]]
+    assert not any(r[:4] == A and r[-4:] == B and len(r) == 6 for r in runs)      # not glued without the step between
+    loop = next(x for x in out["findings"] if x["where"] == "loops")
+    assert "3 טרייסים" in loop["what"] and "retry" in loop["what"] and "three hosts" not in loop["what"]

@@ -11,7 +11,8 @@ Run it from the bot's repo root (the folder with SOUL.md and skills/), then foll
 Writes one file per check into --out (default guides/2026-12-22/checks/out/structure-<date>/; a .gitignore with *
 is written into the folder, so nothing in it reaches git):
   00-summary.md, check-1-index.md ... check-8-usage.md, routing.md (with --langfuse), findings.json
-Exit code: 0 no high findings, 1 high findings, 2 cannot read the repo, LANGFUSE_MISSING/ERROR: see the message.
+Exit code: 0 no high findings, 1 high findings, 2 cannot read the repo, 3 the suite crashed (SUITE_CRASH),
+LANGFUSE_MISSING/ERROR: see the message.
 
 The checks (sections refer to ../HERMES-INFORMATION-ARCHITECTURE.md):
   1 index      the skills index as the model sees it: up to 60 characters shown whole, longer cut to 57 + "..."
@@ -104,13 +105,28 @@ def hermes_desc(fm: dict) -> str:
 def skill_files(skills_dir: Path) -> list[Path]:
     """agent/skill_utils.py iter_skill_index_files: os.walk with symlinks followed; excluded folders and the support
     folders of a skill root are never searched."""
-    found = []
+    found, real = [], set()
     for base, dirs, files in os.walk(str(skills_dir), followlinks=True):
         has_skill = "SKILL.md" in files
-        dirs[:] = [d for d in dirs if d not in EXCLUDED and not (has_skill and d in SUPPORT)]
+        dirs[:] = [d for d in dirs if d not in EXCLUDED and not (has_skill and d in SUPPORT)
+                   and os.path.realpath(os.path.join(base, d)) not in real]   # a symlink loop is walked once
+        real.add(os.path.realpath(base))
         if has_skill:
             found.append(Path(base) / "SKILL.md")
-    return sorted(found)
+    seen, out = set(), []
+    for f in sorted(found, key=lambda p: (len(p.parts), str(p))):   # the same files twice (a symlinked copy): once
+        rp = os.path.realpath(f)
+        if rp not in seen:
+            seen.add(rp)
+            out.append(f)
+    return sorted(out)
+
+
+def split_tags(v) -> list:
+    """Hermes' _parse_tags: a list, or a comma-separated string."""
+    if isinstance(v, str):
+        return [x.strip() for x in v.strip("[]").split(",") if x.strip()]
+    return [str(x).strip() for x in v if str(x).strip()] if isinstance(v, (list, tuple)) else []
 
 
 def as_list(v) -> list:
@@ -130,10 +146,19 @@ def load_skills(skills_dir: Path) -> list[dict]:
     for f in skill_files(skills_dir):
         rel = f.relative_to(skills_dir)
         try:
-            text = f.read_text(encoding="utf-8", errors="replace")
+            raw = f.read_bytes()
         except OSError:
             continue
-        fm, body = frontmatter(text)
+        try:                          # Hermes reads utf-8-sig strictly: a bad byte gives an empty description
+            text, bad_bytes = raw.decode("utf-8-sig"), False
+        except UnicodeDecodeError:
+            text, bad_bytes = raw.decode("utf-8", errors="replace"), True
+        try:
+            fm, body = frontmatter(text)
+        except Exception:             # Hermes catches everything here; so do we
+            fm, body = {}, text
+        if bad_bytes:
+            fm = {}
         desc = hermes_desc(fm)
         meta = fm.get("metadata") if isinstance(fm.get("metadata"), dict) else {}
         hermes = meta.get("hermes") if isinstance(meta.get("hermes"), dict) else {}
@@ -143,9 +168,10 @@ def load_skills(skills_dir: Path) -> list[dict]:
         folder = f.parent.name
         out.append({
             "path": str(f), "dir": f.parent, "folder": folder, "category": category,
-            "name": str(fm.get("name") or folder), "has_name": bool(fm.get("name")),
+            "name": str(fm.get("name", folder)), "has_name": bool(fm.get("name")), "bad_bytes": bad_bytes,
             "description": desc, "shown": shown(desc), "body": body, "text": text,
-            "body_lines": body.count("\n"), "related": as_list(hermes.get("related_skills")),
+            "body_lines": body.count("\n"),
+            "related": split_tags(hermes.get("related_skills") if "related_skills" in hermes else fm.get("related_skills")),
             "conditions": {k: hermes.get(k) for k in ("requires_toolsets", "requires_tools", "fallback_for_toolsets",
                                                       "fallback_for_tools", "session_platforms") if hermes.get(k)},
             "support": {d: sorted(str(p.relative_to(f.parent)) for p in (f.parent / d).rglob("*") if p.is_file())
@@ -155,17 +181,26 @@ def load_skills(skills_dir: Path) -> list[dict]:
     return out
 
 
+def read_text(p: Path) -> str:
+    try:
+        return p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
+    except OSError:
+        return ""
+
+
 def mark_cron(root: Path, skills, soul: Path) -> None:
     """Skills only cron jobs load by name (cron/*.json: "skill" / "skills"): not named in SOUL and not named by
     another skill. Users never route to them, so index and body findings about them are low."""
-    soul_text = soul.read_text(encoding="utf-8", errors="replace") if soul.is_file() else ""
+    soul_text = read_text(soul)
     named = set()
     for f in sorted((root / "cron").glob("*.json")) if (root / "cron").is_dir() else []:
         try:
             data = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        for job in data if isinstance(data, list) else data.get("jobs", [data]) if isinstance(data, dict) else []:
+        jobs = data if isinstance(data, list) else (data.get("jobs") if "jobs" in data else [data]) \
+            if isinstance(data, dict) else []
+        for job in jobs or []:
             if isinstance(job, dict):
                 named |= set(as_list(job.get("skills"))) | set(as_list(job.get("skill")))
     for s in skills:
@@ -202,7 +237,13 @@ def check_index(skills, r: Report):
     for s in skills:
         label = s["name"]
         note = CRON_NOTE if s["cron"] else ""
-        if not s["has_name"]:
+        if s["bad_bytes"]:
+            r.add(sev(s, "high"), "index", s["path"], "הקובץ לא UTF-8 תקין. הרמס נכשל בקריאה, והסקיל מופיע באינדקס בלי תיאור.",
+                  "לשמור את הקובץ מחדש כ-UTF-8.")
+        if s["name"] in ("", "None"):
+            r.add(sev(s, "high"), "index", s["path"], "`name:` קיים אבל ריק: הרמס מציג את הסקיל בשם \"None\".",
+                  "למלא `name` זהה לשם התיקייה, או למחוק את השורה.")
+        elif not s["has_name"]:
             r.add("low", "index", s["path"], "אין `name` ב-frontmatter. הרמס משתמש בשם התיקייה, אז זה עובד.",
                   "להוסיף `name` זהה לשם התיקייה, לבהירות.")
         elif s["name"] != s["folder"]:
@@ -220,6 +261,11 @@ def check_index(skills, r: Report):
             r.add(sev(s, "medium"), "index", label, "בתיאור יש ירידת שורה (`|` ב-YAML). הרמס לא מאחד שורות, "
                   "אז שורת האינדקס נשברת באמצע." + note, "לכתוב את התיאור בשורה אחת.")
         names.setdefault(label, []).append(s["path"])
+    folders = collections.Counter(s["folder"] for s in skills)
+    for s in skills:
+        if s["name"] != s["folder"] and folders.get(s["name"]):
+            r.add("high", "index", s["path"], f"`name: {s['name']}` הוא גם שם התיקייה של סקיל אחר. הרמס מסמן את שניהם "
+                  "כדו-משמעיים ומציג אותם בנתיב היחסי במקום בשם.", "לתת לכל סקיל שם ייחודי, זהה לתיקייה שלו.")
     for name, paths in names.items():
         if len(paths) > 1:
             r.add("high", "index", name, f"אותו שם בכמה סקילים: {', '.join(paths)}. הרמס מציג כל אחד בנתיב היחסי שלו, "
@@ -277,8 +323,11 @@ def check_links(skills, r: Report):
                 r.add("medium", "links", label, f"מוזכר `{ref}`, והקובץ לא קיים.", "לתקן את הנתיב או ליצור את הקובץ.")
         for f in s["support"].get("references", []):
             if Path(f).name not in s["text"]:
-                r.add("medium", "links", label, f"`{f}` קיים, אבל ה-SKILL.md לא אומר מתי לפתוח אותו.",
-                      f"להוסיף שורת אינדקס: \"- {f}: <מתי לקרוא אותו>\". הרמס מראה למודל שהקובץ קיים, לא מתי הוא צריך אותו.")
+                listed = f.count("/") == 1 and f.endswith(".md")       # linked_files: references/*.md, top level only
+                r.add("medium", "links", label, f"`{f}` קיים, אבל ה-SKILL.md לא אומר מתי לפתוח אותו."
+                      + ("" if listed else " הרמס גם לא מציג אותו ב-linked_files (רק references/*.md ברמה העליונה)."),
+                      f"להוסיף שורת אינדקס: \"- {f}: <מתי לקרוא אותו>\"."
+                      + (" הרמס מראה למודל שהקובץ קיים, לא מתי הוא צריך אותו." if listed else ""))
         for m in re.finditer(r"(?<![\w$}/])(scripts/[\w./-]+\.(?:py|sh))", s["body"]):
             line = s["body"][max(0, s["body"].rfind("\n", 0, m.start())):s["body"].find("\n", m.end())]
             if "HERMES_SKILL_DIR" not in line:
@@ -293,10 +342,11 @@ ACCURACY_RULES = [   # each pattern needs the rule's meaning on one line, not ju
      r".{0,60}\b(?:cite|evidence|source)|(?:ראי[הות]|מקור).{0,40}(?:לכל|טענה|תשובה)|(?:לכל|כל) (?:טענה|תשובה).{0,40}(?:ראי|מקור)",
      "Every claim cites evidence: tool, query, time window."),
     ("no_invent", "לא להמציא ערכים, שמות מטריקות, שרתים או תוצאות",
-     r"(?:never|not|don'?t|no)\b.{0,15}\b(?:invent|make up|fabricat|guess)|(?:אל|לא|אסור|אין)\s?(?:ל?המציא|תמציא|לנחש|תנחש)",
+     r"(?:never|not|don'?t|no)\b.{0,15}\b(?:invent|make (?:\w+ )?up|fabricat|guess)|(?:אל|לא|אסור|אין)(?:\s?לך)?\s?(?:ל?המציא|תמציא|לנחש|תנחש)",
      "Never invent values, metric names, hosts or results."),
     ("failed_source", "מקור שנכשל או ריק הוא לא הוכחה שהכול תקין: אומרים מה לא נבדק",
-     r"(?:fail|unavailable|empty|returns? nothing|no data|not_configured).{0,80}(?:not (?:evidence|proof)|never .{0,20}(?:fine|healthy|ok)"
+     r"(?:fail|error|unavailable|empty|returns? nothing|no data|not_configured).{0,80}(?:not (?:evidence|proof)|"
+     r"(?:does not|doesn'?t) (?:prove|mean|show)|never .{0,20}(?:fine|healthy|ok)"
      r"|say (?:exactly )?what|could not be checked)|(?:נכשל|לא זמין|ריק|אין נתונים).{0,60}(?:לא (?:הוכחה|ראיה)|לא נבדק|לומר מה|תקין)",
      "If a tool fails, returns nothing or is unavailable, that is not evidence that things are fine: say exactly what "
      "could not be checked."),
@@ -317,37 +367,48 @@ ACCURACY_RULES = [   # each pattern needs the rule's meaning on one line, not ju
 def check_accuracy_rules(soul: Path, kb_dirs: list[str], skills, explain: str | None, r: Report):
     """The few hard rules that stop Rafiki from bluffing must be in SOUL (loaded every turn). The knowledge rule may
     live in the skill that answers general questions instead."""
-    text = soul.read_text(encoding="utf-8", errors="replace") if soul.exists() else ""
+    text = read_text(soul)
     explain_text = next((s["body"] for s in skills if (s["name"] or s["folder"]) == explain), "") if explain else ""
     for key, he, pattern, line in ACCURACY_RULES:
         if key == "knowledge_first" and not kb_dirs:
             continue
         where = text + ("\n" + explain_text if key == "knowledge_first" else "")
-        hit = next((ln for ln in where.splitlines() if re.search(pattern, ln, re.I)), None)
-        if hit:   # found by a pattern: the LLM confirms the line really says it (ANALYZE.md)
-            r.review.append({"where": "SOUL.md" if hit in text else explain, "what": f"כלל דיוק \"{he}\" נמצא בשורה: "
-                             f"\"{short(hit.strip(), 140)}\". לוודא שהיא באמת אומרת את זה."})
+        hits = [ln for ln in where.splitlines() if re.search(pattern, ln, re.I)]
+        if hits:   # found by a pattern: the LLM reads every candidate and confirms one really says it (ANALYZE.md)
+            r.review.append({"where": "SOUL.md" if hits[0] in text else explain, "what": f"כלל דיוק \"{he}\", שורות "
+                             "מועמדות: " + " | ".join(f"\"{short(h.strip(), 110)}\"" for h in hits[:4])
+                             + ". לוודא שאחת מהן באמת אומרת את זה (ולא את ההפך)."})
             continue
-        r.add("high" if key in ("no_invent", "failed_source") else "medium", "soul", "SOUL.md",
-              f"חסר כלל דיוק: {he}.",
+        r.add("medium", "soul", "SOUL.md",
+              f"חסר כלל דיוק (לפי תבנית; ה-LLM מאשר בקריאה): {he}.",
               f"להוסיף ל-`## Rules` שורה אחת (באנגלית, כמו שאר ה-SOUL): \"{line}\""
               + (f" אפשר גם בסקיל `{explain}`." if key == "knowledge_first" and explain else ""))
 
 
 def check_soul(soul: Path, skills, r: Report):
-    if not soul.exists():
-        r.add("medium", "soul", str(soul), "אין SOUL.md.", "ליצור SOUL של מסך אחד: זהות, טון, מה עושים כשלא יודעים, כללים קשיחים מעטים.")
+    if not soul.is_file():
+        r.add("medium", "soul", str(soul), "אין SOUL.md (או שהוא לא קובץ).", "ליצור SOUL של מסך אחד: זהות, טון, מה עושים כשלא יודעים, כללים קשיחים מעטים.")
         return
-    text = soul.read_text(encoding="utf-8", errors="replace")
+    text = read_text(soul)
     lines = text.count("\n") + 1
     if lines > SOUL_MAX_LINES:
         r.add("medium", "soul", "SOUL.md", f"{lines} שורות ({len(text)} תווים). SOUL נכנס לכל תור.",
               "להשאיר מסך אחד. נהלים לסקילים, ידע ל-`references/`.")
     names = {s["name"] or s["folder"] for s in skills}
     routing = [ln for ln in text.splitlines() if re.search(r"->|→|=>|\|.*\||\b(?:use|load|skill)\b|סקיל|תטען|השתמש", ln, re.I)]
-    named = set(re.findall(r"`([a-z0-9][a-z0-9-]+)`", "\n".join(routing)))
-    for n in sorted(x for x in named if "-" in x and x not in names):
-        r.add("high", "soul", "SOUL.md", f"SOUL מפנה לסקיל `{n}`, שלא קיים.", "לתקן את השם או למחוק את השורה.")
+    import difflib
+    joined = "\n".join(routing)
+    named = set(re.findall(r"`([a-z0-9][a-z0-9-]+)`", joined))
+    arrows = set(re.findall(r"(?:->|→|=>)\s*([a-z][a-z0-9-]+)", joined))
+    for n in sorted((named | arrows) - names):
+        close = difflib.get_close_matches(n, list(names), n=1, cutoff=0.8)
+        if close:
+            r.add("high", "soul", "SOUL.md", f"SOUL מפנה ל-`{n}`, שלא קיים. כנראה התכוונו ל-`{close[0]}`.",
+                  "לתקן את השם.")
+        elif n in arrows or "-" in n:
+            r.add("low", "soul", "SOUL.md", f"בשורת ניתוב מופיע `{n}`, שאינו שם של סקיל.",
+                  "אם זה אמור להיות סקיל: לתקן את השם. אחרת אין מה לעשות.")
+    named = {n for n in named | arrows if n in names}
     in_soul = named & names
     if len(in_soul) >= 2:
         for n in sorted(names - in_soul):
@@ -382,20 +443,36 @@ def dockerfile_copies(root: Path, d: str) -> bool | None:
              if f.is_file()]
     if not files:
         return None
-    d = str(Path(d)).rstrip("/")
+    import fnmatch
+    d = Path(d).as_posix().strip("/")
     for f in files:
-        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
-            m = re.match(r"\s*(?:COPY|ADD)\s+(?:--\S+\s+)*(.+)", line, re.I)
+        text = re.sub(r"\\\s*\n", " ", read_text(f))           # line continuations
+        stages = re.split(r"(?im)^\s*FROM\s", text)
+        final = stages[-1]                                        # only the last stage ends up in the image
+        copies_from_stage = False
+        for line in final.splitlines():
+            m = re.match(r"\s*(?:COPY|ADD)\s+((?:--\S+\s+)*)(.+)", line, re.I)
             if not m:
                 continue
-            srcs = m.group(1).split()[:-1]
-            if any(x in (".", "./", "*") or x.rstrip("/") == d or d.startswith(x.rstrip("/") + "/") for x in srcs):
-                return True
+            if "--from" in m.group(1):
+                copies_from_stage = True
+                continue
+            rest = m.group(2).strip()
+            try:
+                args = json.loads(rest) if rest.startswith("[") else shlex.split(rest)
+            except ValueError:
+                args = rest.split()
+            for x in [Path(a).as_posix().strip("/") or "." for a in args[:-1]]:
+                x = "." if x in (".", "*") else x.removeprefix("./")
+                if x == "." or x == d or d.startswith(x + "/") or fnmatch.fnmatch(d, x):
+                    return True
+        if copies_from_stage:
+            return None                                           # copied from a build stage: cannot tell here
     return False
 
 
-def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report, skills_dir: Path):
-    reached = kb_reach(root, kb_dirs, skills)
+def check_knowledge(root: Path, kb_dirs: list[str], skills, r: Report, skills_dir: Path, soul_text: str = ""):
+    reached = kb_reach(root, kb_dirs, skills, soul_text)
     files = []
     skill_dirs = [s["dir"] for s in skills]
     for f in sorted(skills_dir.rglob("*")):
@@ -473,7 +550,7 @@ def kb_map(root: Path, kb_dirs: list[str], skills, r: Report) -> dict:
         hits = []
         for f in kb_files:
             rel = str(f.relative_to(root))
-            if rel in s["text"] or refs.get(rel) and refs[rel] in s["text"]:
+            if bounded(rel, s["text"]) or refs.get(rel) and bounded(refs[rel], s["text"]):
                 hits.append(rel)
                 result["files"][rel].append(label)
         result["skills"][label] = hits
@@ -566,13 +643,21 @@ def short_refs(root: Path, files: list[Path]) -> dict[str, str]:
     return out
 
 
-def kb_reach(root: Path, kb_dirs: list[str], skills) -> set[str]:
+def bounded(name: str, text: str) -> bool:
+    """name appears in text as a whole path/file name: 'sip.md' is not 'ip.md', 'references/thresholds.md' is not
+    a knowledge folder's 'thresholds.md'."""
+    before = r"(?<![\w.-])" if "/" in name else r"(?<![\w./-])"     # a path may sit inside a longer absolute path
+    return bool(re.search(before + re.escape(name) + r"(?![\w-])", text))
+
+
+def kb_reach(root: Path, kb_dirs: list[str], skills, soul_text: str = "") -> set[str]:
     """Knowledge files Rafiki can reach: named in a SKILL.md, or listed in an index it reaches (indexes are followed
     down: a reached sub-folder index makes its own files reachable)."""
     files = [f for d in kb_dirs if (root / d).is_dir() for f in sorted((root / d).rglob("*")) if f.is_file()]
     refs = short_refs(root, files)
-    named = lambda f, text: str(f.relative_to(root)) in text or (refs.get(str(f.relative_to(root))) or "\0") in text
-    reached, texts = set(), ["\n".join(s["text"] for s in skills)]
+    named = lambda f, text: bool(re.search(r"(?<![\w.-])" + re.escape(str(f.relative_to(root))) + r"(?![\w-])", text)) \
+        or (refs.get(str(f.relative_to(root))) and bounded(refs[str(f.relative_to(root))], text))
+    reached, texts = set(), ["\n".join(s["text"] for s in skills) + "\n" + soul_text]
     while texts:
         text = texts.pop()
         for f in files:
@@ -644,26 +729,40 @@ def langfuse_records(since: str | None) -> list[dict]:
     return list(recs.values())
 
 
-def obs_failed(o: dict) -> bool:
-    """A tool call that did not return data: level ERROR, or a top-level ok: false / result error in its JSON output."""
-    if str(o.get("level") or "").upper() == "ERROR":
+def _json(v):
+    if isinstance(v, str) and v.lstrip().startswith("{"):
+        try:
+            return json.loads(v)
+        except ValueError:
+            return None
+    return v if isinstance(v, dict) else None
+
+
+def failed_output(out) -> bool:
+    """Hermes' own error shapes and noc.py's: {"error": ..., "success": false}; the terminal wrapper
+    {"output": "<stdout>", "exit_code": N, "error": ...} with a non-zero exit or noc.py's ok: false inside."""
+    top = _json(out)
+    if not isinstance(top, dict):
+        return False
+    code = top.get("exit_code")
+    if top.get("success") is False or top.get("ok") is False or (isinstance(code, int) and code != 0):
         return True
-    out = o.get("output")
-    if isinstance(out, str) and out.lstrip().startswith("{"):
-        try:
-            out = json.loads(out)
-        except ValueError:
-            return False
-    if isinstance(out, dict) and isinstance(out.get("output"), str) and out["output"].lstrip().startswith("{"):
-        try:
-            out = json.loads(out["output"])
-        except ValueError:
-            pass
-    return isinstance(out, dict) and (out.get("ok") is False or str(out.get("status") or "").lower() in ("error", "failed"))
+    if top.get("error") and not top.get("output"):
+        return True
+    if str(top.get("status") or "").lower() in ("error", "failed"):
+        return True
+    inner = _json(top.get("output"))
+    return isinstance(inner, dict) and inner.get("ok") is False
+
+
+def obs_failed(o: dict) -> bool:
+    return str(o.get("level") or "").upper() == "ERROR" or failed_output(o.get("output"))
 
 
 def tool_failed(x: dict) -> bool:
-    return bool(x.get("failed")) or str(x.get("status") or "").lower() in ("error", "failed", "timeout", "cancelled")
+    """Records from --langfuse carry "failed"; an lf_traces.py export carries level_error / error_code."""
+    return bool(x.get("failed") or x.get("level_error") or x.get("error_code")) \
+        or str(x.get("status") or "ok").lower() not in ("ok", "success", "") or failed_output(x.get("output"))
 
 
 def read_matchers(root: Path, kb_files: list[str], skills) -> dict[str, list[str]]:
@@ -687,7 +786,7 @@ def check_usage(source, root: Path, kb_files: list[str], skill_names: set[str], 
     if isinstance(source, str):
         try:
             with open(source, encoding="utf-8") as fh:
-                recs = [json.loads(line) for line in fh if line.strip()]
+                recs = [x for x in (json.loads(line) for line in fh if line.strip()) if isinstance(x, dict)]
         except (OSError, ValueError) as e:
             r.add("medium", "usage", path, f"לא הצלחתי לקרוא את קובץ הטרייסים: {e}", "להריץ עם `--langfuse` במקום.")
             return
@@ -700,7 +799,7 @@ def check_usage(source, root: Path, kb_files: list[str], skill_names: set[str], 
         loaded = {str(x.get("command", "")).split(" ")[0] for x in tools if "skill_view" in str(x.get("name", ""))} & skill_names
         cmds = "\n".join(str(x.get("command", "")) for x in tools if not str(x.get("name", "")).endswith("skill_view")
                          or " " in str(x.get("command", "")))
-        reads = {f for f, needles in matchers.items() if any(nd in cmds for nd in needles)}
+        reads = {f for f, needles in matchers.items() if any(bounded(nd, cmds) for nd in needles)}
         rows.append({"t": t, "loaded": loaded, "reads": reads})
     r.kb_reads = {x["t"].get("id"): x["reads"] for x in rows if x["t"].get("id")}
     u = {"traces": len(rows), "read_count": collections.Counter(f for x in rows for f in x["reads"]),
@@ -713,7 +812,9 @@ def check_usage(source, root: Path, kb_files: list[str], skill_names: set[str], 
     if all_files and not u["read_count"] and len(rows) >= 10:
         r.add("high", "usage", path, f"ב-{len(rows)} טרייסים רפיקי לא קרא אף קובץ ידע.",
               "לבדוק שה-toolset `file` (read_file) פעיל בבוט ושהנתיב בסקילים הוא הנתיב בפוד. בלי זה הנולג'בייס לא קיים עבורו.")
-    general = [x for x in rows if (explain and explain in x["loaded"] or x["t"].get("kind") == "general") and not x["reads"]]
+    greeting = re.compile(r"^\s*(?:היי|הי|שלום|בוקר טוב|ערב טוב|תודה|אהלן|hi|hello|hey|thanks?|thank you)\b[\s!.,]*$", re.I)
+    general = [x for x in rows if (explain and explain in x["loaded"] or x["t"].get("kind") == "general")
+               and not x["reads"] and not greeting.match(str(x["t"].get("question") or ""))]
     if general:
         ex = "; ".join(f"\"{short(x['t'].get('question', ''), 60)}\"" for x in general[:3])
         r.add("medium", "usage", explain or "general", f"{len(general)} שאלות כלליות נענו בלי לקרוא קובץ ידע (תשובה מהזיכרון של המודל). "
@@ -798,17 +899,21 @@ def step_of(tool: dict) -> str:
 
 
 NO_EVIDENCE_TOOLS = {"skill_view", "skills_list", "todo", "todo_list", "memory", "clarify", "session_search"}
-NUM = r"(?<![\w.])"   # no \b: a Hebrew prefix letter (ב40%) touches the number
+# reads give text, not measurements: a specific counts as evidenced only if that text contains it
+READ_TOOLS = {"read_file", "search_files", "web_extract", "web_search"}
+NUM = r"(?<![A-Za-z0-9.])"   # not \b and not \w: a Hebrew prefix letter (ב40%) touches the number
 SPECIFIC = [   # (kind, pattern, flags)
-    ("number", NUM + r"\d+(?:[.,]\d+)?\s?(?:%|ms|sec|s|GB|MB|Gbps|Mbps|pps|kpps|שנ׳|שניות|דק׳|דקות|אחוז)(?![A-Za-z])", re.I),
+    ("number", NUM + r"\d+(?:[.,]\d+)?\s?(?:%|ms|sec|s|minutes?|mins?|hours?|GB|MB|Gbps|Mbps|pps|kpps|שנ׳|שניות|דק׳|דקות|"
+               r"שעות|אחוז)(?![A-Za-z])", re.I),
     ("ip", NUM + r"\d{1,3}(?:\.\d{1,3}){3}(?![\d.])", 0),
-    ("host", r"(?<![\w.-])[a-z][a-z-]{1,20}\d{1,4}[a-z]?(?![\w-])", 0),     # lower case only: SRV, IPv4, HTTP2 are not hosts
+    ("host", r"(?<![A-Za-z0-9.-])[a-z][a-z-]{1,20}\d{1,4}[a-z]?(?![\w-])", 0),  # lower case only: SRV, IPv4 are not hosts
     ("metric", r"\b[a-z]+(?:_[a-z0-9]+){1,}_(?:total|seconds|bytes|count|ratio|errors|drops)\b", 0),
     ("time", NUM + r"\d{1,2}:\d{2}(?::\d{2})?(?!\d)", 0),
     ("cause", r"root cause|the cause is|caused by|שורש הבעיה|הסיבה היא|נגרם (?:בגלל|מ)", re.I),
 ]
 NOT_HOSTS = re.compile(r"^(?:ipv|utf|sha|md|base|http|tls|ssl|x|k|rhel|centos|ubuntu|debian|python|py|node|java|es|gpt|"
-                       r"claude|llama|qwen|win|arm|amd|cve|iso|rfc|tcp|udp|h|v|p|q|t|ver|step|phase|day|week|top)\d")
+                       r"claude|llama|qwen|win|arm|amd|cve|iso|rfc|tcp|udp|h|v|p|q|t|ver|step|phase|day|week|top|"
+                       r"eth|bond|ens|enp|eno|lo|wlan|br|vlan|log|sda|nvme)\d")
 UNSURE = r"don'?t know|not documented|could not (?:be )?check|couldn'?t check|לא יודע|לא מתועד|לא הצלחתי לבדוק|אין לי מידע"
 
 
@@ -823,8 +928,8 @@ def check_bluff(recs: list[dict], kb_reads: dict, r: Report, root: Path | None =
         if not ans or t.get("kind") == "automated":
             continue
         tools = t.get("tools") or []
-        data = [x for x in tools if str(x.get("name") or "").split(":")[-1].split(".")[-1] not in NO_EVIDENCE_TOOLS
-                and not tool_failed(x)]
+        base = lambda x: str(x.get("name") or "").split(":")[-1].split(".")[-1]
+        data = [x for x in tools if base(x) not in NO_EVIDENCE_TOOLS | READ_TOOLS and not tool_failed(x)]
         if data:
             continue
         seen = str(t.get("question") or "").lower()
@@ -848,7 +953,7 @@ def check_bluff(recs: list[dict], kb_reads: dict, r: Report, root: Path | None =
                     continue
                 if tok.lower() not in seen and (kind, tok) not in found:
                     found.append((kind, tok))
-        if len(found) >= 2:   # a cause alone is a claim to read, not proof of a bluff
+        if sum(k != "cause" for k, _ in found) >= 2:   # a cause is listed, but it never makes the count on its own
             hits.append((t, found))
     r.bluff = [{"question": short(t.get("question", ""), 90), "specifics": [tok for _, tok in f][:6],
                 "url": t.get("url")} for t, f in hits]
@@ -867,16 +972,22 @@ def check_procedures(recs: list[dict], r: Report, min_traces: int = 5):
     Fixed continuation -> one composite command; varied continuation -> a command for the fixed part + a short skill."""
     seqs, loops = [], []
     for t in recs:
-        steps, repeats = [], 0
+        steps, repeats, streak, worst_streak = [], 0, 1, (None, 0)
         for x in t.get("tools") or []:
             st = step_of(x)
             if not st:
                 continue
             if steps and steps[-1] == st:
                 repeats += 1          # the same step again at once: a retry, counted, not part of the pattern
+                streak += 1
+                if streak > worst_streak[1]:
+                    worst_streak = (st, streak)
                 continue
+            streak = 1
             steps.append(st)
         steps, looped = collapse_loops(steps)
+        if worst_streak[1] >= LOOP_LAPS and (not looped or worst_streak[1] > looped[1]):
+            looped = ((worst_streak[0],), worst_streak[1])
         if looped:
             loops.append((t, looped))
         seqs.append((t, steps, repeats))
@@ -885,7 +996,7 @@ def check_procedures(recs: list[dict], r: Report, min_traces: int = 5):
         for n in range(3, 7):
             for i in range(len(steps) - n + 1):
                 g = tuple(steps[i:i + n])
-                if len(set(g)) == n:   # a run that repeats a step inside itself is a loop, not a procedure
+                if len(set(g)) >= 2:      # loops were collapsed above; a step visited twice is still a procedure
                     support[g].add(idx)
     cands = {g: ids for g, ids in support.items() if len(ids) >= min_traces}
     # keep only maximal runs. A longer run that holds g with nearly the same traces always has a one-step extension
@@ -895,12 +1006,16 @@ def check_procedures(recs: list[dict], r: Report, min_traces: int = 5):
         for g in (h[:-1], h[1:]):
             if len(g) >= 3 and g in cands and len(hid) >= 0.8 * len(cands[g]):
                 dominated.add(g)
-    keep = merge_runs({g: ids for g, ids in cands.items() if g not in dominated})
+    def holders(run: tuple) -> set:
+        n = len(run)
+        return {i for i, (_, st, _) in enumerate(seqs) if any(tuple(st[j:j + n]) == run for j in range(len(st) - n + 1))}
+    keep = merge_runs({g: ids for g, ids in cands.items() if g not in dominated}, holders)
     total = len(recs) or 1
     if loops:
         ex = "; ".join(f"\"{short(t.get('question', ''), 60)}\" (`{' > '.join(b)}` x{n})" for t, (b, n) in loops[:3])
         r.add("medium" if len(loops) >= 3 else "low", "procedures", "loops",
-              f"ב-{len(loops)} טרייסים רפיקי חזר על אותו רצף של 2–3 צעדים 3 פעמים או יותר ברצף: כנראה נתקע בלולאה. "
+              f"ב-{len(loops)} טרייסים רפיקי חזר על אותו צעד, או על אותו רצף של 2–3 צעדים, {LOOP_LAPS} פעמים או יותר "
+              "ברצף: אולי נתקע בלולאה, ואולי עבר על כמה שרתים. "
               f"לדוגמה: {ex}", "לקרוא את הטרייסים. אם הכלי מחזיר משהו שרפיקי לא מבין (ריק, שגיאה), לתקן את הפלט או את "
               "הסקיל. שומר הלולאות של הרמס תופס רק חזרה זהה (אותם ארגומנטים ואותה תוצאה), אז לולאה כזו עוברת אותו: "
               "לשקול `agent.max_turns` ו-`agent.run_budget_seconds` (HERMES-INFORMATION-ARCHITECTURE.md, 7a).")
@@ -957,9 +1072,12 @@ def check_procedures(recs: list[dict], r: Report, min_traces: int = 5):
               "בדיפלוי הבא ולא עבר ביקורת.")
 
 
+LOOP_LAPS = 4   # 3 laps is often one check on 3 servers; 4+ is worth reading
+
+
 def collapse_loops(steps: list[str]) -> tuple[list[str], tuple | None]:
-    """A block of 2-3 steps repeated 3+ times in a row (A B A B A B) -> one copy. Returns the steps and the worst
-    (block, times) found, or None."""
+    """A block of 2-3 steps repeated LOOP_LAPS+ times in a row (A B A B A B A B) -> one copy. Returns the steps and
+    the worst (block, times) found, or None."""
     out, worst, i = [], None, 0
     while i < len(steps):
         for n in (2, 3):
@@ -967,7 +1085,7 @@ def collapse_loops(steps: list[str]) -> tuple[list[str], tuple | None]:
             times = 1
             while len(block) == n and steps[i + times * n:i + (times + 1) * n] == block:
                 times += 1
-            if times >= 3:
+            if times >= LOOP_LAPS:
                 out += block
                 i += times * n
                 if not worst or times > worst[1]:
@@ -979,8 +1097,9 @@ def collapse_loops(steps: list[str]) -> tuple[list[str], tuple | None]:
     return out, worst
 
 
-def merge_runs(runs: dict) -> dict:
-    """Two kept runs that overlap by 2+ steps (A B C D and C D E F) in nearly the same traces are one procedure."""
+def merge_runs(runs: dict, holders=None) -> dict:
+    """Two kept runs that overlap by 2+ steps (A B C D and C D E F) are one procedure when nearly the same traces hold
+    the merged run itself, contiguous. Otherwise both parts stay."""
     runs = dict(runs)
     changed = True
     while changed:
@@ -991,13 +1110,12 @@ def merge_runs(runs: dict) -> dict:
                 continue
             for k in range(min(len(a), len(b)) - 1, 1, -1):
                 if a[-k:] == b[:k]:
-                    both = runs[a] & runs[b]
+                    merged = a + b[k:]
+                    both = holders(merged) if holders else runs[a] & runs[b]
                     if len(both) >= 0.8 * max(len(runs[a]), len(runs[b])):
-                        merged = a + b[k:]
-                        if len(set(merged)) == len(merged):
-                            runs[merged] = both
-                            del runs[a], runs[b]
-                            changed = True
+                        runs[merged] = both
+                        del runs[a], runs[b]
+                        changed = True
                     break
             if changed:
                 break
@@ -1021,7 +1139,11 @@ def check_context(root: Path, r: Report):
     .hermes.md/HERMES.md (walks up to the git root) > AGENTS.md chain (AGENTS.override.md wins per folder) >
     CLAUDE.md (cwd only) > .cursorrules (cwd only). subdirectory_hints.py also appends AGENTS/CLAUDE/.cursorrules
     from a sub-folder to a tool result the first time a tool touches that folder."""
-    present = [(label, n) for label, names in CONTEXT_ORDER for n in names if (root / n).is_file()]
+    present = [(label, n) for label, names in CONTEXT_ORDER for n in names
+               if (root / n).is_file() and read_text(root / n).strip()]          # Hermes skips empty files
+    if not any(l == ".cursorrules" for l, _ in present) and any(read_text(f).strip() for f in
+                                                                 sorted((root / ".cursor" / "rules").glob("*.mdc"))):
+        present.append((".cursorrules", ".cursor/rules/*.mdc"))
     if present:
         win = present[0]
         rest = [n for label, n in present[1:] if label != win[0]]
@@ -1181,7 +1303,7 @@ def main(argv=None) -> int:
     check_links(skills, r)
     check_soul(root / a.soul, skills, r)
     check_accuracy_rules(root / a.soul, a.kb, skills, a.explain_skill, r)
-    check_knowledge(root, a.kb, skills, r, skills_dir)
+    check_knowledge(root, a.kb, skills, r, skills_dir, read_text(root / a.soul))
     check_context(root, r)
     r.kb_map = kb_map(root, a.kb, skills, r)
     names = {s_["name"] or s_["folder"] for s_ in skills}
@@ -1215,4 +1337,10 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception as e:   # 1 means "high findings": a crash must not look like a result
+        print(f"SUITE_CRASH: {type(e).__name__}: {e}", file=sys.stderr)
+        sys.exit(3)

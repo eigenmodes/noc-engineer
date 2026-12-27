@@ -44,13 +44,15 @@ run them if you cannot):
 hermes prompt-size --platform mattermost --json     # skills index and system prompt size as Mattermost sees them
 hermes config get auxiliary.background_review.enabled   # true (the default): Hermes edits skills/memory after turns
 hermes config get agent.max_turns                    # empty = unlimited; the loop guard catches only exact repeats
-diff -r /opt/noc-engineer/skills "$HERMES_HOME/skills" | head    # live skills that drifted from the image
-grep -h "BLOCKED" "$HERMES_HOME"/logs/*.log | tail -5   # a context file or SOUL that the injection scan blocked
+python3 /opt/noc-engineer/check_skills.py          # where each live skill comes from: git / MODIFIED / bundled / agent
+grep -hi "context file .* blocked" "$HERMES_HOME"/logs/*.log | tail -5   # SOUL or a context file the scan blocked
 pwd                                                  # the bot's working directory: decides check 7
 ```
 
-- **Skills drifted** (diff not empty) while `background_review` is on: the live skills are not git. Analyse git,
-  and list the drifted files as a finding; the fix is the owner's decision (section 7 of the architecture guide).
+- **Skills drifted** (`check_skills.py` shows `MODIFIED` or `agent`) while `background_review` is on: the live skills
+  are not git. Analyse git, and list the drifted skills as a finding; the fix is the owner's decision (section 7 of
+  the architecture guide). `bundled` skills are Hermes' own: they are in the index too, so read their descriptions
+  in the `prompt-size` output for overlap with yours (check 2 sees only git).
 - **BLOCKED on SOUL.md:** SOUL is not loaded at all, so every SOUL finding is moot until that is fixed. Top finding.
 
 ## Stage 2. Run the suite
@@ -93,8 +95,10 @@ open it: draft the index line ("- references/x.md: <when to read>").
 cite evidence; never invent values, hosts, metrics or results; a failed or empty source is not evidence that things
 are fine; say "don't know" and give the next check; for a general question, read the knowledge file first and say
 "not documented" if the topic is not there (this one may live in the skill that answers general questions). The
-script finds them by patterns and lists the line it matched under "for reading" (`לקריאה`). Confirm each by
-reading that line: a rule that is buried in a long paragraph, or that another line contradicts, counts as missing. Propose each missing rule as one English line under
+script finds them by patterns and lists every candidate line under "for reading" (`לקריאה`); a rule no pattern
+found is a medium finding, not a verdict. Read the candidates and SOUL itself: a candidate that says the opposite
+("if a tool fails, all is fine"), a rule buried in a long paragraph, or one another line contradicts counts as missing;
+a rule in words no pattern knows counts as present. Propose each missing rule as one English line under
 `## Rules`, and keep SOUL to one screen.
 
 **Check 6, knowledge = information, skill = actions.** Use the reference map:
