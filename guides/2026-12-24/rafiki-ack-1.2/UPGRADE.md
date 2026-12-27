@@ -1,4 +1,4 @@
-# rafiki-ack 1.2: upgrade from 1.1
+# rafiki-ack 1.2.1: upgrade from 1.1 or 1.2.0
 
 What 1.2 adds: Rafiki's status line in Mattermost shows the step it is running now, the same for everyone who asks it:
 `⏳ מריץ noc.py metrics · פעולה 4 · 38 שנ׳`. The line is replaced in place at most every 2 seconds, and the
@@ -10,7 +10,7 @@ Hebrew lines stay in the right order in Mattermost, also next to English names s
 sent as a right-to-left block, and each English part inside it as a left-to-right block (invisible Unicode isolates).
 
 Files here:
-- `rafiki-ack/__init__.py`, `rafiki-ack/plugin.yaml`: the plugin, version 1.2.0. These are the same files as
+- `rafiki-ack/__init__.py`, `rafiki-ack/plugin.yaml`: the plugin, version 1.2.1. These are the same files as
   `guides/2026-12-22/plugins/rafiki/rafiki-ack/`, which is the copy the image is built from. A test keeps the two
   identical.
 - `labels.example.json`: optional plain-word labels.
@@ -23,20 +23,21 @@ There are no new required settings and no change to `k8s.yaml`.
 1. **Find the installed copy and its version:**
    ```bash
    grep -rl --include=plugin.yaml "^name: rafiki-ack" .        # the plugin folder in the work repo
-   grep version <folder>/plugin.yaml                            # expect "1.1.0"
+   grep version <folder>/plugin.yaml                            # "1.1.0" or "1.2.0"
    ```
 2. **Check that nobody changed 1.1 locally.** If they did, the upgrade must not overwrite those changes:
    ```bash
    sha256sum <folder>/__init__.py
-   # unchanged 1.1 = 5aa078adfad55ebb6f6a9dcf66c7331e48daeb49e072fd80ecd2432d3dddf6ea
+   # unchanged 1.1   = 5aa078adfad55ebb6f6a9dcf66c7331e48daeb49e072fd80ecd2432d3dddf6ea
+   # unchanged 1.2.0 = 3c2056e98a018bd18bf346ce492f9ed3a136abf59bc0cd505f96ab92c028b763
    ```
    - **Same hash:** safe to replace.
    - **Different hash:** stop. Show the owner the diff between the local file and the new one, and carry over each
      local change only with his approval.
 3. **Replace two files** in that folder with the ones in `rafiki-ack/` next to this file:
-   `__init__.py` and `plugin.yaml` (version `1.2.0`). If the work repo keeps the plugin at this same path, copying the
+   `__init__.py` and `plugin.yaml` (version `1.2.1`). If the work repo keeps the plugin at this same path, copying the
    `guides/` folder already did it: just check the version. Nothing else changes. `RAFIKI_PLUGINS` already lists
-   `rafiki-ack`, and the two new hooks (`pre_tool_call`, `post_tool_call`) register by themselves.
+   `rafiki-ack`, and the new hooks (`pre_tool_call`, `post_tool_call`, `agent_loop_stopped`) register by themselves.
 4. **Optional: plain words.** Copy `labels.example.json` to `labels.json` next to `__init__.py` and edit it. It is found automatically, and the Dockerfile
    and `start.sh` copy it with the plugin. Without it, the line shows `noc.py metrics` and similar.
    ```json
@@ -47,7 +48,7 @@ There are no new required settings and no change to `k8s.yaml`.
 6. **New image, then stage.** `start.sh` deletes and re-copies every plugin in `RAFIKI_PLUGINS` at each start, so a
    restart on the new image installs 1.2. There is nothing to remove by hand. In the pod:
    ```bash
-   grep version $HERMES_HOME/plugins/rafiki-ack/plugin.yaml     # "1.2.0"
+   grep version $HERMES_HOME/plugins/rafiki-ack/plugin.yaml     # "1.2.1"
    hermes plugins list | grep rafiki-ack                         # enabled
    grep rafiki-ack $HERMES_HOME/logs/agent.log | tail           # no "not available in this Hermes version"
    ```
@@ -57,8 +58,18 @@ There are no new required settings and no change to `k8s.yaml`.
      It shows no server names, queries or paths. During one long command the clock still moves, every 10
      seconds. When the answer arrives, the line becomes "✅ הסתיים · N פעולות · <total time>".
    - A failed run ends with "❌ ... · צעד אחרון: ...".
+   - Two threads in the same channel at once: each status line follows its own question.
+   - `/stop` during a run: the line becomes "⏹️ הבדיקה נעצרה." and stops changing.
    - The answer comes as fast as before.
 8. **Production.**
+
+What 1.2.1 fixes in 1.2.0:
+- Questions are tracked per Hermes session, not per channel, so two threads never finish each other's status.
+- A plugin reload stops the old copy's threads, so an old ticker no longer keeps editing lines.
+- Tool calls from Hermes's background review (after the answer) no longer count as steps.
+- `/stop` marks the running question and the queued ones as stopped. Failed counts include timeouts.
+- A question asked inside a thread gets its status line in that thread.
+Known limit: Hermes fires `on_session_end` just before it delivers the answer, so ✅ can appear a moment early.
 
 **Rollback:** `RAFIKI_ACK_STEPS=0` and a restart give exactly 1.1's behaviour on the new image. Or deploy the
 previous image.

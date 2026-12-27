@@ -40,20 +40,21 @@ There are no new required settings and no change to `k8s.yaml`.
 1. **Find the installed copy and its version:**
    ```bash
    grep -rl --include=plugin.yaml "^name: rafiki-ack" .        # the plugin folder in the work repo
-   grep version <folder>/plugin.yaml                            # expect "1.1.0"
+   grep version <folder>/plugin.yaml                            # "1.1.0" or "1.2.0"
    ```
 2. **Check that nobody changed 1.1 locally.** If they did, the upgrade must not overwrite those changes:
    ```bash
    sha256sum <folder>/__init__.py
-   # unchanged 1.1 = 5aa078adfad55ebb6f6a9dcf66c7331e48daeb49e072fd80ecd2432d3dddf6ea
+   # unchanged 1.1   = 5aa078adfad55ebb6f6a9dcf66c7331e48daeb49e072fd80ecd2432d3dddf6ea
+   # unchanged 1.2.0 = 3c2056e98a018bd18bf346ce492f9ed3a136abf59bc0cd505f96ab92c028b763
    ```
    - **Same hash:** safe to replace.
    - **Different hash:** stop. Show the owner the diff between the local file and the new one, and carry over each
      local change only with his approval.
 3. **Replace two files** in that folder with the ones from `guides/2026-12-22/plugins/rafiki/rafiki-ack/`:
-   `__init__.py` and `plugin.yaml` (version `1.2.0`). If the work repo keeps the plugin at this same path, copying the
+   `__init__.py` and `plugin.yaml` (version `1.2.1`). If the work repo keeps the plugin at this same path, copying the
    `guides/` folder already did it: just check the version. Nothing else changes. `RAFIKI_PLUGINS` already lists
-   `rafiki-ack`, and the two new hooks (`pre_tool_call`, `post_tool_call`) register by themselves.
+   `rafiki-ack`, and the new hooks (`pre_tool_call`, `post_tool_call`, `agent_loop_stopped`) register by themselves. What 1.2.1 fixes: `guides/2026-12-24/rafiki-ack-1.2/UPGRADE.md`.
 4. **Optional: plain words.** Put `labels.json` next to `__init__.py`. It is found automatically, and the Dockerfile
    and `start.sh` copy it with the plugin. Without it, the line shows `noc.py metrics` and similar.
    ```json
@@ -64,7 +65,7 @@ There are no new required settings and no change to `k8s.yaml`.
 6. **New image, then stage.** `start.sh` deletes and re-copies every plugin in `RAFIKI_PLUGINS` at each start, so a
    restart on the new image installs 1.2. There is nothing to remove by hand. In the pod:
    ```bash
-   grep version $HERMES_HOME/plugins/rafiki-ack/plugin.yaml     # "1.2.0"
+   grep version $HERMES_HOME/plugins/rafiki-ack/plugin.yaml     # "1.2.1"
    hermes plugins list | grep rafiki-ack                         # enabled
    grep rafiki-ack $HERMES_HOME/logs/agent.log | tail           # no "not available in this Hermes version"
    ```

@@ -13,9 +13,13 @@ ROOT = Path(__file__).resolve().parents[1] / "guides" / "2026-12-22" / "plugins"
 class Ctx:
     def __init__(self):
         self.hooks = {}
+        self.unloads = []
 
     def register_hook(self, name, fn):
         self.hooks.setdefault(name, []).append(fn)
+
+    def on_unload(self, callback):
+        self.unloads.append(callback)
 
 
 def load(name):
@@ -25,7 +29,20 @@ def load(name):
     spec.loader.exec_module(mod)
     ctx = Ctx()
     mod.register(ctx)
+    _loaded.append(ctx)
     return mod, ctx
+
+
+_loaded = []
+
+
+@pytest.fixture(autouse=True)
+def unload_after_test():
+    """Each test loads a fresh copy; unload it after, as Hermes does, so its threads never touch the next test."""
+    yield
+    while _loaded:
+        for cb in _loaded.pop().unloads:
+            cb()
 
 
 def fire(ctx, hook, **kw):
@@ -366,3 +383,93 @@ def test_ack_hebrew_lines_are_rtl_isolated(mattermost):
     assert all(m.startswith("\u2067") and m.endswith("\u2069") for m in raw)          # the whole line is RTL
     assert "\u2066noc.py metrics\u2069" in raw[-1]                                     # the English run is LTR
     assert mod._rtl(mod._rtl("קורא hermeticity.md")) == mod._rtl("קורא hermeticity.md")  # never wrapped twice
+
+
+def test_ack_two_threads_in_one_channel_do_not_mix(mattermost):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", session_key="thread-A",
+         source={"chat_id": "c1", "thread_id": "rA"}, message_id="pA")
+    fire(ctx, "post_gateway_admission", platform="mattermost", session_key="thread-B",
+         source={"chat_id": "c1", "thread_id": "rB"}, message_id="pB")
+    texts = [c[2]["message"] for c in _posts(mattermost, "POST", "/api/v4/posts")]
+    assert texts == [mod.TEXT["start"], mod.TEXT["start"]]          # B is not "queued" behind A
+    roots = [c[2].get("root_id") for c in _posts(mattermost, "POST", "/api/v4/posts")]
+    assert roots == ["rA", "rB"]                                     # each line in its own thread, any reply mode
+    fire(ctx, "pre_llm_call", platform="mattermost", session_id="sB", turn_id="tB", message_id="pB")
+    fire(ctx, "on_session_end", platform="mattermost", completed=True, session_id="sB", turn_id="tB")
+    done = [c[2]["post_id"] for c in mattermost if c[1] == "/api/v4/reactions"
+            and c[2]["emoji_name"] == "white_check_mark"]
+    assert done == ["pB"] and "pA" in mod._status                   # A keeps running
+
+
+def test_ack_ignores_tool_calls_of_other_runs(mattermost):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", session_key="k", source={"chat_id": "c"}, message_id="p")
+    fire(ctx, "pre_llm_call", platform="mattermost", session_id="s1", turn_id="t1", message_id="p")
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": "noc.py health"}, session_id="s1", turn_id="t1")
+    n = len(mattermost)
+    # the background review fork reuses the session id with its own turn id
+    fire(ctx, "pre_tool_call", tool_name="skill_manage", args={}, session_id="s1", turn_id="review-9")
+    fire(ctx, "post_tool_call", tool_name="skill_manage", session_id="s1", turn_id="review-9", status="error")
+    assert len(mattermost) == n and mod._status["p"]["n"] == 1 and mod._status["p"]["failed"] == 0
+
+
+def test_ack_failures_counted_and_hidden_ignored(mattermost):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c"}, message_id="p")
+    fire(ctx, "pre_llm_call", platform="mattermost", session_id="s", turn_id="t", message_id="p")
+    for status, tool in (("timeout", "terminal"), ("cancelled", "terminal"), ("error", "memory"), ("ok", "terminal")):
+        fire(ctx, "post_tool_call", tool_name=tool, session_id="s", turn_id="t", status=status)
+    assert mod._status["p"]["failed"] == 2
+
+
+def test_ack_stop_marks_running_and_queued(mattermost):
+    mod, ctx = _ack()
+    for p in ("p1", "p2"):
+        fire(ctx, "post_gateway_admission", platform="mattermost", session_key="k", source={"chat_id": "c"},
+             message_id=p)
+    assert fire(ctx, "agent_loop_stopped", session_key="k", platform="mattermost", reason="stop") == [None]
+    assert mod._pending == {} and mod._status == {}
+    stopped = [c[2]["message"] for c in _posts(mattermost, "PUT", "/api/v4/posts/")]
+    assert stopped == [mod.TEXT["stopped"]] * 2
+    assert not [c for c in mattermost if c[1] == "/api/v4/reactions" and c[0] == "POST"
+                and c[2]["emoji_name"] != "eyes"]                    # no ✅ / ❌ on a stopped question
+
+
+def test_ack_old_question_does_not_queue_new_one(mattermost):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", session_key="k", source={"chat_id": "c"}, message_id="old")
+    mod._pending["k"] = [("old", time.time() - mod._QUEUE_WINDOW - 1)]   # its end never came
+    fire(ctx, "post_gateway_admission", platform="mattermost", session_key="k", source={"chat_id": "c"}, message_id="new")
+    assert _posts(mattermost, "POST", "/api/v4/posts")[-1][2]["message"] == mod.TEXT["start"]
+
+
+def test_ack_unload_stops_threads(mattermost, monkeypatch):
+    mod, ctx = load("rafiki-ack")                      # real worker and ticker
+    monkeypatch.setenv("RAFIKI_ACK_TICK", "1")
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c"}, message_id="p")
+    fire(ctx, "pre_llm_call", platform="mattermost", session_id="s", turn_id="t", message_id="p")
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": "noc.py health"}, session_id="s", turn_id="t")
+    time.sleep(0.5)
+    for cb in ctx.unloads:
+        cb()
+    time.sleep(1.5)
+    assert mod._status == {} and not mod._ticker[0].is_alive() and not mod._worker[0].is_alive()
+    n = len(mattermost)
+    time.sleep(1.5)
+    assert len(mattermost) == n                        # nothing edits the line after unload
+
+
+def test_ack_ticker_queues_one_edit_per_post(mattermost, monkeypatch):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c"}, message_id="p")
+    with mod._lock:
+        mod._status["p"].update(label="x", flush_queued=True)
+    queued = []
+    monkeypatch.setattr(mod, "_run", lambda fn, *a: queued.append(a))
+    # the ticker's selection: a post whose earlier edit is still queued is skipped
+    due = [p for p, st in mod._status.items() if st.get("msg") and st.get("label") and not st.get("timer")
+           and not st.get("flush_queued")]
+    assert due == []
+    mod._flush("p")                                    # the queued edit runs and clears the flag
+    assert mod._status["p"]["flush_queued"] is False

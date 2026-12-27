@@ -15,7 +15,11 @@ Per user message:
   renames labels into plain words ("noc.py metrics" -> "בודק מטריקות"). Failed calls are counted on the line.
 - on_session_end (the turn ends): 👀 comes off and ✅ / ❌ goes on. The status message is deleted when the answer
   arrived (the answer is the message), and kept when the turn failed ("❌ ...") or was stopped ("⏹️ ...").
-  Messages that waited in the queue and were answered in this turn get the same result.
+  Messages that waited in the queue and were answered in this turn get the same result. Questions are tracked per
+  Hermes session (a thread is its own session), so two threads in one channel never finish each other's status.
+- agent_loop_stopped (/stop): the running question and the ones queued behind it get "⏹️ הבדיקה נעצרה."
+- Unload/reload: the plugin's threads stop with it (on_unload).
+Known limit: Hermes fires on_session_end just before it delivers the answer, so ✅ can appear a moment early.
 
 The status message is edited in place, never a second message. Hermes v0.22.5 gives Discord and Telegram reactions
 built in, not Mattermost. Same bot token as the Mattermost adapter (MATTERMOST_URL, MATTERMOST_TOKEN); Mattermost
@@ -54,7 +58,7 @@ TEXT = {
     "running": "👀 מתחיל לבדוק.",
     "done": "✅ סיימתי, התשובה למטה.",
     "failed": "❌ לא הצלחתי להשלים את הבדיקה. אפשר לנסות שוב, ואם זה חוזר, לפנות לצוות.",
-    "stopped": "⏹️ עצרתי לפי בקשתך.",
+    "stopped": "⏹️ הבדיקה נעצרה.",
     "step": "⏳ {label} · פעולה {n} · {elapsed}",
     "step_failed": " · {f} נכשלו",
     "last_step": " · צעד אחרון: {label}",
@@ -72,11 +76,15 @@ HIDDEN = {"todo_list", "todo", "memory", "clarify"}   # bookkeeping, not a step 
 WRAPPERS = {"python", "python3", "bash", "sh", "sudo", "env", "exec", "timeout", "nice", "uv", "uvx"}
 
 _lock = threading.Lock()
-_pending = {}            # chat_id -> [(post_id, admitted_at)]
-_status = {}             # post_id -> {"msg", "queued", "label", "n", "failed", "t0", "shown", "last_edit", "timer"}
+_pending = {}            # session key (falls back to chat id) -> [(post_id, admitted_at)]
+_status = {}             # post_id -> {"msg", "queued", "label", "n", "failed", "t0", "shown", "last_edit", "timer",
+                         #             "flush_queued", "skey"}
 _sessions = {}           # session_id -> post_id of the turn running in it
+_turns = {}              # turn_id -> post_id (tool calls from other runs on the same session are ignored)
 _bot_id = [None]
 _TTL = 3600              # forget a post after an hour (a turn that never ended)
+_QUEUE_WINDOW = 900      # an earlier question counts as "still running" for 15 minutes at most
+_stop = threading.Event()  # set on plugin unload: the worker and ticker threads exit
 SYNC = False             # tests: run API calls inline
 _jobs = queue.Queue()
 _worker = [None]
@@ -139,8 +147,10 @@ def _unreact(post_id, emoji):
 
 
 def _loop():
-    while True:
+    while not _stop.is_set():
         fn, args = _jobs.get()
+        if fn is None:
+            break
         try:
             fn(*args)
         except Exception as e:
@@ -151,6 +161,8 @@ def _run(fn, *args):
     """Run API work in order (an end never overtakes its own start)."""
     if SYNC:
         fn(*args)
+        return
+    if _stop.is_set():
         return
     if _worker[0] is None or not _worker[0].is_alive():
         _worker[0] = threading.Thread(target=_loop, daemon=True, name="rafiki-ack")
@@ -242,9 +254,11 @@ def _step_text(st):
 def _flush(post_id):
     with _lock:
         st = _status.get(post_id)
-        if not st or not st.get("msg") or not st.get("label"):
+        if not st:
             return
-        st["timer"] = None
+        st["timer"], st["flush_queued"] = None, False     # cleared first, so a skipped flush never blocks the next
+        if not st.get("msg") or not st.get("label"):
+            return
         text = _step_text(st)
         if text == st.get("shown"):
             return
@@ -257,8 +271,7 @@ _ticker = [None]
 
 def _tick_loop():
     """One thread for every running question: refresh the clock on the status line while a long step runs."""
-    while True:
-        time.sleep(1)
+    while not _stop.wait(1):
         try:
             every = float(_env("RAFIKI_ACK_TICK", "10"))
             if every <= 0 or not _on("RAFIKI_ACK_STEPS", "1"):
@@ -266,7 +279,9 @@ def _tick_loop():
             now = time.time()
             with _lock:
                 due = [p for p, st in _status.items() if st.get("msg") and st.get("label") and not st.get("timer")
-                       and now - st.get("last_edit", 0) >= every]
+                       and not st.get("flush_queued") and now - st.get("last_edit", 0) >= every]
+                for p in due:
+                    _status[p]["flush_queued"] = True     # one queued edit per post, even if Mattermost is slow
             for p in due:
                 _run(_flush, p)
         except Exception as e:   # the ticker must never die
@@ -297,18 +312,24 @@ def _schedule(post_id):
     t.start()
 
 
+def _forget(post):
+    st = _status.pop(post, None) or {}
+    for d in (_sessions, _turns):
+        for k in [k for k, v in d.items() if v == post]:
+            del d[k]
+    return st
+
+
 def _prune(now):
-    for chat in list(_pending):
-        keep = [(p, t) for p, t in _pending[chat] if now - t < _TTL]
-        for p, t in _pending[chat]:
+    for key in list(_pending):
+        keep = [(p, t) for p, t in _pending[key] if now - t < _TTL]
+        for p, t in _pending[key]:
             if (p, t) not in keep:
-                _status.pop(p, None)
-                for sid in [k for k, v in _sessions.items() if v == p]:
-                    del _sessions[sid]
+                _forget(p)
         if keep:
-            _pending[chat] = keep
+            _pending[key] = keep
         else:
-            del _pending[chat]
+            del _pending[key]
 
 
 def _thread_mode():
@@ -320,27 +341,30 @@ def _start(post_id, chat_id, root_id, queued):
     if not _on("RAFIKI_ACK_MESSAGES", "1") or not chat_id:
         return
     payload = {"channel_id": chat_id, "message": TEXT["queued" if queued else "start"]}
-    if _thread_mode():
-        payload["root_id"] = root_id or post_id
+    if root_id:                       # the question was asked inside a thread: answer there, in any mode
+        payload["root_id"] = root_id
+    elif _thread_mode():
+        payload["root_id"] = post_id
     res = _api("POST", "posts", payload)
     with _lock:
         if post_id in _status and isinstance(res, dict):
             _status[post_id]["msg"] = res.get("id")
 
 
-def on_admission(platform="", source=None, message_id="", **kw):
+def on_admission(platform="", source=None, message_id="", session_key="", **kw):
     try:
         if str(platform).lower() != "mattermost" or not message_id:
             return None
         src = source or {}
         chat, post = str(src.get("chat_id") or ""), str(message_id)
+        key = str(session_key or chat)   # Hermes runs one turn at a time per session (a thread is its own session)
         now = time.time()
         with _lock:
             _prune(now)
-            queued = bool(_pending.get(chat))
-            _pending.setdefault(chat, []).append((post, now))
+            queued = any(now - t < _QUEUE_WINDOW for _, t in _pending.get(key, []))
+            _pending.setdefault(key, []).append((post, now))
             _status[post] = {"msg": None, "queued": queued, "label": "", "n": 0, "failed": 0, "t0": now,
-                             "shown": None, "last_edit": 0, "timer": None}
+                             "shown": None, "last_edit": 0, "timer": None, "flush_queued": False, "skey": key}
         _run(_start, post, chat, str(src.get("thread_id") or ""), queued)
     except Exception as e:
         log.warning("rafiki-ack: admission hook failed: %s", e)
@@ -366,6 +390,8 @@ def on_pre_llm_call(**kw):
                 return None
             if kw.get("session_id"):
                 _sessions[str(kw["session_id"])] = post
+            if kw.get("turn_id"):
+                _turns[str(kw["turn_id"])] = post
             st["t0"] = time.time()
             if not st["queued"]:
                 return None
@@ -376,7 +402,12 @@ def on_pre_llm_call(**kw):
     return None
 
 
-def _post_for(session_id):
+def _post_for(session_id, turn_id=None):
+    if turn_id:
+        # A run that never went through pre_llm_call (e.g. the background review fork, which reuses the session id)
+        # has a turn id we never saw: its tool calls are not this question's steps.
+        post = _turns.get(str(turn_id))
+        return post if post in _status else None
     post = _sessions.get(str(session_id or ""))
     if post and post in _status:
         return post
@@ -397,7 +428,7 @@ def on_pre_tool_call(tool_name="", args=None, session_id="", **kw):
         if not label:
             return None
         with _lock:
-            post = _post_for(session_id)
+            post = _post_for(session_id, kw.get("turn_id"))
             if not post:
                 return None
             st = _status[post]
@@ -410,10 +441,11 @@ def on_pre_tool_call(tool_name="", args=None, session_id="", **kw):
 
 def on_post_tool_call(tool_name="", session_id="", status="ok", **kw):
     try:
-        if str(status) != "error" or not _on("RAFIKI_ACK_STEPS", "1"):
+        if str(status) not in ("error", "timeout", "cancelled") or str(tool_name) in HIDDEN \
+                or not _on("RAFIKI_ACK_STEPS", "1"):
             return None
         with _lock:
-            post = _post_for(session_id)
+            post = _post_for(session_id, kw.get("turn_id"))
             if not post:
                 return None
             _status[post]["failed"] += 1
@@ -431,9 +463,7 @@ def _finish(posts, outcome):
         if emoji[outcome]:
             _react(post, emoji[outcome])
         with _lock:
-            st = _status.pop(post, None) or {}
-            for sid in [k for k, v in _sessions.items() if v == post]:
-                del _sessions[sid]
+            st = _forget(post)
         if st.get("timer"):
             st["timer"].cancel()
         msg = st.get("msg")
@@ -455,18 +485,22 @@ def on_session_end(platform="", failed=False, interrupted=False, completed=True,
     try:
         if str(platform or _session_env("HERMES_SESSION_PLATFORM")).lower() != "mattermost":
             return None
-        chat = str(kw.get("chat_id") or _session_env("HERMES_SESSION_CHAT_ID"))
-        anchor = str(kw.get("message_id") or _session_env("HERMES_SESSION_MESSAGE_ID"))
+        anchor = str(kw.get("message_id") or "")
         with _lock:
-            waiting = _pending.get(chat, [])
+            if not anchor and kw.get("turn_id"):
+                anchor = _turns.get(str(kw["turn_id"]), "")
+            anchor = anchor or str(_session_env("HERMES_SESSION_MESSAGE_ID") or "")
+            key = (_status.get(anchor) or {}).get("skey") or str(
+                _session_env("HERMES_SESSION_KEY") or kw.get("chat_id") or _session_env("HERMES_SESSION_CHAT_ID"))
+            waiting = _pending.get(key, [])
             when = next((t for p, t in waiting if p == anchor), None)
             if when is None:
                 posts = [anchor] if anchor else []
-            else:  # this turn's message and everything that waited before it; later ones keep 👀
+            else:  # this turn's message and everything that waited before it in the same session
                 posts = [p for p, t in waiting if t <= when]
-                _pending[chat] = [(p, t) for p, t in waiting if t > when]
-                if not _pending[chat]:
-                    del _pending[chat]
+                _pending[key] = [(p, t) for p, t in waiting if t > when]
+                if not _pending[key]:
+                    del _pending[key]
         if not posts:
             return None
         outcome = "stopped" if interrupted else ("failed" if failed or not completed else "done")
@@ -476,12 +510,45 @@ def on_session_end(platform="", failed=False, interrupted=False, completed=True,
     return None
 
 
+def on_loop_stopped(session_key="", platform="", **kw):
+    """/stop (or /new) ended the running turn and dropped the messages queued behind it: mark them all stopped."""
+    try:
+        if str(platform).lower() != "mattermost" or not session_key:
+            return None
+        with _lock:
+            posts = [p for p, _ in _pending.pop(str(session_key), [])]
+        if posts:
+            _run(_finish, posts, "stopped")
+    except Exception as e:
+        log.warning("rafiki-ack: loop-stopped hook failed: %s", e)
+    return None
+
+
+def unload():
+    """Plugin unload or reload: stop the threads of THIS copy, so an old ticker never keeps editing lines."""
+    _stop.set()
+    _jobs.put((None, ()))
+    with _lock:
+        for st in _status.values():
+            if st.get("timer"):
+                st["timer"].cancel()
+        _status.clear()
+        _pending.clear()
+        _sessions.clear()
+        _turns.clear()
+
+
 def register(ctx):
+    _stop.clear()
     _start_ticker()
     for hook, fn in (("post_gateway_admission", on_admission), ("pre_llm_call", on_pre_llm_call),
                      ("pre_tool_call", on_pre_tool_call), ("post_tool_call", on_post_tool_call),
-                     ("on_session_end", on_session_end)):
+                     ("on_session_end", on_session_end), ("agent_loop_stopped", on_loop_stopped)):
         try:
             ctx.register_hook(hook, fn)
         except Exception as e:
             log.warning("rafiki-ack: hook %s not available in this Hermes version: %s", hook, e)
+    try:
+        ctx.on_unload(unload)
+    except Exception as e:
+        log.warning("rafiki-ack: on_unload not available: %s", e)
