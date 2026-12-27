@@ -65,16 +65,29 @@ There are no new required settings and no change to `k8s.yaml`.
 
 What 1.2.1 fixes in 1.2.0:
 - Questions are tracked per Hermes session, not per channel, so two threads never finish each other's status.
-- A plugin reload stops the old copy's threads, so an old ticker no longer keeps editing lines.
+- A turn that dies without its end (LLM retries exhausted, a refused message, `/stop` before the agent started) no
+  longer keeps 👀 and a running clock: the next question's end, or the watchdog after `RAFIKI_ACK_STALE` seconds
+  without activity (default 1200), marks it ❌. It never gets the next question's ✅.
+- A plugin reload stops the old copy's threads and marks its open lines "⏹️" (5 seconds at most).
 - Tool calls from Hermes's background review (after the answer) no longer count as steps.
-- `/stop` marks the running question and the queued ones as stopped. Failed counts include timeouts.
-- A question asked inside a thread gets its status line in that thread.
-Known limit: Hermes fires `on_session_end` just before it delivers the answer, so ✅ can appear a moment early.
+- `/stop` marks the running question and the queued ones as stopped.
+- Failed calls are any tool result that is not `ok` (Hermes sends `ok`, `error` or `blocked`).
+- A turn that hit the iteration limit but still delivered a summary answer gets ✅, not ❌.
+- The step line never shows a host or a user: a second word is shown only for scripts (`noc.py metrics`) and tools
+  whose second word is a verb (`oc get`, `kubectl`, `git`, `systemctl` ...). `ssh prod-db-01` shows as `ssh`.
+- The status line goes where Hermes puts the answer: in the thread when the message has one (a reply, or any channel
+  post in thread mode), at the root in a DM. `RAFIKI_ACK_THREAD=1` forces a reply under the user's post.
 
-**Rollback:** `RAFIKI_ACK_STEPS=0` and a restart give exactly 1.1's behaviour on the new image. Or deploy the
-previous image.
+Known limits:
+- Hermes fires `on_session_end` just before it delivers the answer, so ✅ can appear a moment early.
+- After a gateway restart, messages Hermes replays skip admission, so an old 👀 from before the restart stays.
+- With Hermes' default `busy_input_mode: interrupt`, a new message in the same session stops the running one, which
+  then shows "⏹️ הבדיקה נעצרה." even though nobody typed `/stop`. `deploy/settings-lock.yaml` recommends `queue`.
 
-Settings, all optional: `RAFIKI_ACK_TICK` (seconds between clock updates during a long step, default 10, 0 = off),
+**Rollback:** `RAFIKI_ACK_STEPS=0` and a restart turn the step line off (the line keeps only the start and end texts).
+The 1.2.1 fixes above stay; for exactly 1.1, deploy the previous image.
+
+Settings, all optional: `RAFIKI_ACK_STALE` (seconds without activity before ❌, default 1200), `RAFIKI_ACK_TICK` (seconds between clock updates during a long step, default 10, 0 = off),
 `RAFIKI_ACK_SUMMARY` (0 = delete the line at the end instead of the total-time line, default 1),
 `RAFIKI_ACK_STEPS` (0 = no step line, default 1), `RAFIKI_ACK_STEP_EVERY` (seconds between
 edits, default 2), `RAFIKI_ACK_LABELS` (path to the labels JSON; default `labels.json` next to the plugin). The 1.1

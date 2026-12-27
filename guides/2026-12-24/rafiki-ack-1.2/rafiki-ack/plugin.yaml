@@ -1,6 +1,6 @@
 name: rafiki-ack
 version: "1.2.1"
-description: Shows in Mattermost that Rafiki took a message (👀), one status line with the step it is running now, edited in place and deleted at the end, ✅/❌ on the question.
+description: Shows in Mattermost that Rafiki took a message (👀), one status line with the step it is running now, edited in place, a one-line summary at the end, ✅/❌ on the question.
 provides_hooks:
   - post_gateway_admission
   - pre_llm_call

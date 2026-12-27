@@ -13,13 +13,19 @@ Per user message:
   The label is built from the call itself, with no mapping to maintain: a script and its subcommand without path or
   arguments (no servers, queries or URLs), the guide a skill opens, the file name it reads. An optional JSON file
   renames labels into plain words ("noc.py metrics" -> "בודק מטריקות"). Failed calls are counted on the line.
-- on_session_end (the turn ends): 👀 comes off and ✅ / ❌ goes on. The status message is deleted when the answer
-  arrived (the answer is the message), and kept when the turn failed ("❌ ...") or was stopped ("⏹️ ...").
-  Messages that waited in the queue and were answered in this turn get the same result. Questions are tracked per
-  Hermes session (a thread is its own session), so two threads in one channel never finish each other's status.
+- on_session_end (the turn ends): 👀 comes off and ✅ / ❌ goes on. When tools ran, the status line becomes the summary
+  "✅ הסתיים · N פעולות · <time>" (RAFIKI_ACK_SUMMARY=1, the default); a plain answer deletes it. A failed turn
+  keeps "❌ ..." and a stopped one "⏹️ ...". Questions are tracked per Hermes session (a thread is its own session),
+  so two threads in one channel never finish each other's status. Hermes gives each queued text message its own
+  turn, so a question of the same session still waiting when a later one ends never got its end: it gets ❌.
 - agent_loop_stopped (/stop): the running question and the ones queued behind it get "⏹️ הבדיקה נעצרה."
-- Unload/reload: the plugin's threads stop with it (on_unload).
-Known limit: Hermes fires on_session_end just before it delivers the answer, so ✅ can appear a moment early.
+- Watchdog: a session with no hook activity for RAFIKI_ACK_STALE seconds (default 1200) gets ❌ on its questions, so
+  a turn that died without on_session_end (LLM retries exhausted, a refused message, /stop before the agent
+  started) never keeps 👀 and a running clock.
+- Unload/reload: the plugin's threads stop with it (on_unload), and its open lines get "⏹️" (5 seconds at most).
+Known limits: Hermes fires on_session_end just before it delivers the answer, so ✅ can appear a moment early.
+After a gateway restart, messages Hermes replays skip admission, so their old 👀 stays. With Hermes' default
+busy_input_mode "interrupt", a new message stops the running one, which then shows "⏹️".
 
 The status message is edited in place, never a second message. Hermes v0.22.5 gives Discord and Telegram reactions
 built in, not Mattermost. Same bot token as the Mattermost adapter (MATTERMOST_URL, MATTERMOST_TOKEN); Mattermost
@@ -29,7 +35,9 @@ Mattermost never delays a turn. Any failure is logged and ignored.
 Env (all optional):
   RAFIKI_ACK_MESSAGES     0 = reactions only, no status message (default 1)
   RAFIKI_ACK_KEEP_DONE    1 = keep the status message as "✅ סיימתי, התשובה למטה." instead of deleting it (default 0)
-  RAFIKI_ACK_THREAD       1 = status message as a reply in the user's thread (default: MATTERMOST_REPLY_MODE=thread)
+  RAFIKI_ACK_THREAD       1 = status message as a reply under the user's post even when Hermes would answer at the
+                          root (default: follow Hermes: in the thread when the source has one)
+  RAFIKI_ACK_STALE        seconds without any hook activity in a session before its questions get ❌ (default 1200)
   RAFIKI_ACK_START / RAFIKI_ACK_DONE / RAFIKI_ACK_FAIL   reaction emoji names (default eyes / white_check_mark / x)
   RAFIKI_ACK_TIMEOUT      seconds per API call (default 3)
   RAFIKI_ACK_STEPS        0 = no current-step line, only the start/end status (default 1)
@@ -37,6 +45,7 @@ Env (all optional):
   RAFIKI_ACK_TICK         seconds between clock updates while one step runs long (default 10; 0 = off)
   RAFIKI_ACK_SUMMARY      1 = at the end keep one line "✅ הסתיים · N פעולות · 52 שנ׳" instead of deleting the status
                           (only when tools ran; default 1). Failed runs always keep their line, with totals.
+                          A failed call is any tool result whose status is not "ok" (error, blocked).
   RAFIKI_ACK_LABELS       path to a JSON file {"noc.py metrics": "בודק מטריקות", "skill:measure-hermeticity": "..."}
                           (default: labels.json next to this file, if it exists; it is copied with the plugin)
 """
@@ -74,6 +83,9 @@ TOOL_WORDS = {
 }
 HIDDEN = {"todo_list", "todo", "memory", "clarify"}   # bookkeeping, not a step the user cares about
 WRAPPERS = {"python", "python3", "bash", "sh", "sudo", "env", "exec", "timeout", "nice", "uv", "uvx"}
+# a subcommand is shown only for our scripts and for tools whose second word is a verb, never a host or a user
+SUB_OK = {"oc", "kubectl", "git", "helm", "docker", "podman", "systemctl", "journalctl", "noc"}
+VALUE_FLAGS = {"-u", "-g", "-C", "-n", "-s", "-k", "--user", "--group", "--signal"}   # wrapper flags that take a value
 
 _lock = threading.Lock()
 _pending = {}            # session key (falls back to chat id) -> [(post_id, admitted_at)]
@@ -210,12 +222,13 @@ def _command_label(command):
         i = 0
         while i < len(words) and (re.fullmatch(r"[A-Za-z_]\w*=.*", words[i]) or words[i] in WRAPPERS
                                   or words[i].startswith("-") or re.fullmatch(r"\d+[smh]?", words[i])):
-            i += 1
+            i += 2 if words[i] in VALUE_FLAGS else 1
         if i >= len(words) or words[i] in SILENT:
             continue
         head = os.path.basename(words[i])[:40]
         sub = words[i + 1] if i + 1 < len(words) else ""
-        return f"{head} {sub}" if re.fullmatch(r"[a-z][a-z0-9_-]{1,30}", sub) else head
+        show_sub = head.endswith((".py", ".sh")) or head in SUB_OK
+        return f"{head} {sub}" if show_sub and re.fullmatch(r"[a-z][a-z0-9_-]{1,30}", sub) else head
     return ""
 
 
@@ -269,21 +282,40 @@ def _flush(post_id):
 _ticker = [None]
 
 
+def _tick_once(now):
+    """Watchdog first (sessions with no hook activity for RAFIKI_ACK_STALE seconds), then the clock refresh."""
+    stale_after = float(_env("RAFIKI_ACK_STALE", "1200"))
+    with _lock:
+        last = {}
+        for p, st in _status.items():
+            k = st.get("skey")
+            last[k] = max(last.get(k, 0), st.get("touched", 0))
+        dead = [p for p, st in _status.items() if now - last[st.get("skey")] > stale_after]
+        for p in dead:
+            k = _status[p].get("skey")
+            if k in _pending:
+                _pending[k] = [(q, t) for q, t in _pending[k] if q != p]
+                if not _pending[k]:
+                    del _pending[k]
+    if dead:
+        _run(_finish, dead, "failed")
+    every = float(_env("RAFIKI_ACK_TICK", "10"))
+    if every <= 0 or not _on("RAFIKI_ACK_STEPS", "1"):
+        return
+    with _lock:
+        due = [p for p, st in _status.items() if p not in dead and st.get("msg") and st.get("label")
+               and not st.get("timer") and not st.get("flush_queued") and now - st.get("last_edit", 0) >= every]
+        for p in due:
+            _status[p]["flush_queued"] = True     # one queued edit per post, even if Mattermost is slow
+    for p in due:
+        _run(_flush, p)
+
+
 def _tick_loop():
-    """One thread for every running question: refresh the clock on the status line while a long step runs."""
+    """One thread for every running question: the watchdog, and the clock on the status line during a long step."""
     while not _stop.wait(1):
         try:
-            every = float(_env("RAFIKI_ACK_TICK", "10"))
-            if every <= 0 or not _on("RAFIKI_ACK_STEPS", "1"):
-                continue
-            now = time.time()
-            with _lock:
-                due = [p for p, st in _status.items() if st.get("msg") and st.get("label") and not st.get("timer")
-                       and not st.get("flush_queued") and now - st.get("last_edit", 0) >= every]
-                for p in due:
-                    _status[p]["flush_queued"] = True     # one queued edit per post, even if Mattermost is slow
-            for p in due:
-                _run(_flush, p)
+            _tick_once(time.time())
         except Exception as e:   # the ticker must never die
             log.warning("rafiki-ack: ticker: %s", e)
 
@@ -332,18 +364,14 @@ def _prune(now):
             del _pending[key]
 
 
-def _thread_mode():
-    return _on("RAFIKI_ACK_THREAD", "1" if _env("MATTERMOST_REPLY_MODE", "off").lower() == "thread" else "0")
-
-
 def _start(post_id, chat_id, root_id, queued):
     _react(post_id, _env("RAFIKI_ACK_START", "eyes"))
     if not _on("RAFIKI_ACK_MESSAGES", "1") or not chat_id:
         return
     payload = {"channel_id": chat_id, "message": TEXT["queued" if queued else "start"]}
-    if root_id:                       # the question was asked inside a thread: answer there, in any mode
+    if root_id:          # Hermes' own thread for this message (a reply's root, or the post itself in thread mode)
         payload["root_id"] = root_id
-    elif _thread_mode():
+    elif _on("RAFIKI_ACK_THREAD", "0"):
         payload["root_id"] = post_id
     res = _api("POST", "posts", payload)
     with _lock:
@@ -364,7 +392,8 @@ def on_admission(platform="", source=None, message_id="", session_key="", **kw):
             queued = any(now - t < _QUEUE_WINDOW for _, t in _pending.get(key, []))
             _pending.setdefault(key, []).append((post, now))
             _status[post] = {"msg": None, "queued": queued, "label": "", "n": 0, "failed": 0, "t0": now,
-                             "shown": None, "last_edit": 0, "timer": None, "flush_queued": False, "skey": key}
+                             "shown": None, "last_edit": 0, "timer": None, "flush_queued": False, "skey": key,
+                             "touched": now}
         _run(_start, post, chat, str(src.get("thread_id") or ""), queued)
     except Exception as e:
         log.warning("rafiki-ack: admission hook failed: %s", e)
@@ -392,7 +421,7 @@ def on_pre_llm_call(**kw):
                 _sessions[str(kw["session_id"])] = post
             if kw.get("turn_id"):
                 _turns[str(kw["turn_id"])] = post
-            st["t0"] = time.time()
+            st["t0"] = st["touched"] = time.time()
             if not st["queued"]:
                 return None
             st["queued"] = False
@@ -432,7 +461,7 @@ def on_pre_tool_call(tool_name="", args=None, session_id="", **kw):
             if not post:
                 return None
             st = _status[post]
-            st["label"], st["n"] = label, st["n"] + 1
+            st["label"], st["n"], st["touched"] = label, st["n"] + 1, time.time()
         _schedule(post)
     except Exception as e:
         log.warning("rafiki-ack: pre_tool_call hook failed: %s", e)
@@ -441,12 +470,14 @@ def on_pre_tool_call(tool_name="", args=None, session_id="", **kw):
 
 def on_post_tool_call(tool_name="", session_id="", status="ok", **kw):
     try:
-        if str(status) not in ("error", "timeout", "cancelled") or str(tool_name) in HIDDEN \
-                or not _on("RAFIKI_ACK_STEPS", "1"):
+        if not _on("RAFIKI_ACK_STEPS", "1"):
             return None
         with _lock:
             post = _post_for(session_id, kw.get("turn_id"))
             if not post:
+                return None
+            _status[post]["touched"] = time.time()
+            if str(status or "ok") == "ok" or str(tool_name) in HIDDEN:   # Hermes sends ok / error / blocked
                 return None
             _status[post]["failed"] += 1
         _schedule(post)
@@ -455,10 +486,12 @@ def on_post_tool_call(tool_name="", session_id="", status="ok", **kw):
     return None
 
 
-def _finish(posts, outcome):
+def _finish(posts, outcome, deadline=None):
     start, emoji = _env("RAFIKI_ACK_START", "eyes"), {
         "done": _env("RAFIKI_ACK_DONE", "white_check_mark"), "failed": _env("RAFIKI_ACK_FAIL", "x"), "stopped": ""}
     for post in posts:
+        if deadline and time.time() > deadline:
+            break
         _unreact(post, start)
         if emoji[outcome]:
             _react(post, emoji[outcome])
@@ -503,8 +536,14 @@ def on_session_end(platform="", failed=False, interrupted=False, completed=True,
                     del _pending[key]
         if not posts:
             return None
-        outcome = "stopped" if interrupted else ("failed" if failed or not completed else "done")
-        _run(_finish, posts, outcome)
+        # completed is False also when the iteration budget ran out but a summary answer was still delivered:
+        # only "failed" means the user got no answer
+        outcome = "stopped" if interrupted else ("failed" if failed else "done")
+        earlier = [p for p in posts if p != anchor]
+        if earlier:        # each queued text gets its own turn: an earlier one still open never got its end
+            _run(_finish, earlier, "failed")
+        if anchor in posts:
+            _run(_finish, [anchor], outcome)
     except Exception as e:
         log.warning("rafiki-ack: session-end hook failed: %s", e)
     return None
@@ -525,13 +564,20 @@ def on_loop_stopped(session_key="", platform="", **kw):
 
 
 def unload():
-    """Plugin unload or reload: stop the threads of THIS copy, so an old ticker never keeps editing lines."""
+    """Plugin unload or reload: stop the threads of THIS copy, so an old ticker never keeps editing lines, and mark its
+    open lines stopped (5 seconds at most, so an unreachable Mattermost cannot hold the reload)."""
     _stop.set()
     _jobs.put((None, ()))
     with _lock:
         for st in _status.values():
             if st.get("timer"):
                 st["timer"].cancel()
+        open_posts = list(_status)
+    try:
+        _finish(open_posts, "stopped", deadline=time.time() + 5)
+    except Exception as e:
+        log.warning("rafiki-ack: unload: %s", e)
+    with _lock:
         _status.clear()
         _pending.clear()
         _sessions.clear()

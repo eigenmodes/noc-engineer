@@ -473,3 +473,76 @@ def test_ack_ticker_queues_one_edit_per_post(mattermost, monkeypatch):
     assert due == []
     mod._flush("p")                                    # the queued edit runs and clears the flag
     assert mod._status["p"]["flush_queued"] is False
+
+
+def test_ack_real_hook_path_without_message_id(mattermost, monkeypatch):
+    """Hermes sends no message_id to pre_llm_call / on_session_end: the post comes from the session env and turn_id."""
+    mod, ctx = _ack()
+    env = {"HERMES_SESSION_MESSAGE_ID": "p1", "HERMES_SESSION_PLATFORM": "mattermost", "HERMES_SESSION_KEY": "k"}
+    monkeypatch.setattr(mod, "_session_env", lambda name: env.get(name, ""))
+    fire(ctx, "post_gateway_admission", platform="mattermost", session_key="k", source={"chat_id": "c"},
+         message_id="p1", text="q")
+    fire(ctx, "pre_llm_call", session_id="s1", turn_id="t1", platform="mattermost")
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": "noc.py health"}, session_id="s1", turn_id="t1",
+         tool_call_id="c1")
+    fire(ctx, "post_tool_call", tool_name="terminal", session_id="s1", turn_id="t1", status="blocked")
+    env["HERMES_SESSION_MESSAGE_ID"] = ""                      # by the end the env may be gone: turn_id still finds it
+    fire(ctx, "on_session_end", session_id="s1", turn_id="t1", completed=False, failed=False, interrupted=False,
+         platform="mattermost")
+    assert {"user_id": "bot1", "post_id": "p1", "emoji_name": "white_check_mark"} in [c[2] for c in mattermost]
+    last = _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"]
+    assert last.startswith("✅ הסתיים · 1 פעולות") and "1 נכשלו" in last     # blocked counts; budget end is not ❌
+
+
+def test_ack_earlier_open_question_gets_failed_not_the_later_outcome(mattermost):
+    mod, ctx = _ack()
+    for p in ("A", "B"):
+        fire(ctx, "post_gateway_admission", platform="mattermost", session_key="k", source={"chat_id": "c"}, message_id=p)
+        time.sleep(0.01)
+    fire(ctx, "pre_llm_call", platform="mattermost", session_id="s", turn_id="tB", message_id="B")
+    fire(ctx, "on_session_end", platform="mattermost", session_id="s", turn_id="tB", completed=True)
+    marks = {c[2]["post_id"]: c[2]["emoji_name"] for c in mattermost if c[0] == "POST" and c[1] == "/api/v4/reactions"
+             and c[2]["emoji_name"] != "eyes"}
+    assert marks == {"A": "x", "B": "white_check_mark"}
+
+
+def test_ack_watchdog_fails_dead_sessions(mattermost):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", session_key="k", source={"chat_id": "c"}, message_id="p")
+    fire(ctx, "pre_llm_call", platform="mattermost", session_id="s", turn_id="t", message_id="p")
+    fire(ctx, "pre_tool_call", tool_name="terminal", args={"command": "noc.py health"}, session_id="s", turn_id="t")
+    mod._tick_once(time.time() + 60)
+    assert "p" in mod._status                                  # still alive inside the window
+    mod._tick_once(time.time() + 1300)
+    assert mod._status == {} and mod._pending == {}
+    assert {"user_id": "bot1", "post_id": "p", "emoji_name": "x"} in [c[2] for c in mattermost]
+
+
+def test_ack_ticker_queues_one_edit_per_post_for_real(mattermost, monkeypatch):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c"}, message_id="p")
+    with mod._lock:
+        mod._status["p"].update(label="x", last_edit=0)
+    queued = []
+    monkeypatch.setattr(mod, "_run", lambda fn, *a: queued.append((fn.__name__, a)))
+    mod._tick_once(time.time())
+    mod._tick_once(time.time())                                # Mattermost is slow: the first edit has not run yet
+    assert queued == [("_flush", ("p",))]
+
+
+def test_ack_labels_never_show_hosts_or_users():
+    mod, _ = _ack()
+    assert mod._label("terminal", {"command": "ssh prod-db-01 uptime"}) == "מריץ ssh"
+    assert mod._label("terminal", {"command": "ping edge-router7"}) == "מריץ ping"
+    assert mod._label("terminal", {"command": "sudo -u postgres psql -c 'select 1'"}) == "מריץ psql"
+    assert mod._label("terminal", {"command": "oc get pods -n noc"}) == "מריץ oc get"
+    assert mod._label("terminal", {"command": "python3 /x/noc.py metrics q"}) == "מריץ noc.py metrics"
+
+
+def test_ack_unload_marks_open_lines_stopped(mattermost):
+    mod, ctx = _ack()
+    fire(ctx, "post_gateway_admission", platform="mattermost", source={"chat_id": "c"}, message_id="p")
+    for cb in ctx.unloads:
+        cb()
+    _loaded.remove(ctx)
+    assert _posts(mattermost, "PUT", "/api/v4/posts/")[-1][2]["message"] == mod.TEXT["stopped"]
