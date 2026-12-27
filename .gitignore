@@ -17,5 +17,8 @@ __pycache__/
 .pytest_cache/
 deploy/langfuse/secret.yaml
 evals/results/
-evals/cases.yaml
-evals/candidates/
+# real questions and answers: never in git
+evals/cases*.yaml
+evals/cases*.yml
+!evals/cases.example.yaml
+**/evals/candidates/

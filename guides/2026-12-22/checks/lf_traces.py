@@ -45,7 +45,10 @@ LOCATION = re.compile(r"\b[A-Za-z]{2,6}-?\d{1,4}\b|\b\d{1,3}(?:\.\d{1,3}){3}\b|(
                       r"(?:חוק|rule)\s*\d+|(?:שרת|server)\s+\S+", re.I)
 TIME = re.compile(r"\b\d{1,2}:\d{2}\b|מאז|אתמול|היום|הבוקר|הלילה|בשעה|בשעות|בדקות|\b\d+\s*(?:דקות|שעות|ימים)|"
                   r"\b(?:since|today|yesterday|last\s+\d+)\b", re.I)
-AUTOMATED = re.compile(r"cron|jira|alert|grafana|\[SYSTEM|scheduled", re.I)
+AUTOMATED = re.compile(r"cron|jira|alert|grafana|\[SYSTEM|scheduled|\beval\b|\"source\":\s*\"eval\"", re.I)
+# Only the START of a question marks it automated (cron prompts, eval replays). A person writing
+# "קיבלתי alert על srv7" or "check grafana for srv7" is a real question.
+AUTOMATED_START = re.compile(r"^\s*(?:\[SYSTEM|\[CRON|\[EVAL|Grafana alert\b|Jira ticket\b|Scheduled task\b)", re.I)
 SCRIPT = re.compile(r"([\w.-]+\.(?:py|sh))")
 LLM_IGNORE_DEFAULT = r"litellm|kimi|APIError|RateLimitError|ServiceUnavailable|overloaded|APIConnectionError"
 # General questions about the whole system: their first output should be the Meteor report (checks/README.md C2).
@@ -126,7 +129,9 @@ def command_of(obs: dict) -> str:
         except ValueError:
             return inp[:300]
     if isinstance(inp, dict):
-        for k in ("command", "code", "query", "name", "skill"):
+        if inp.get("name") and inp.get("file_path"):      # skill_view(name, file_path): a reference file read
+            return f"{inp['name']} {inp['file_path']}"[:300]
+        for k in ("command", "code", "query", "name", "skill", "path"):
             if inp.get(k):
                 return str(inp[k])[:300]
     return dump(inp)[:300]
@@ -138,7 +143,7 @@ def is_tool(obs: dict) -> bool:
 
 def classify(question: str, trace: dict) -> str:
     meta = dump(trace.get("metadata")) + " " + dump(trace.get("tags")) + " " + str(trace.get("name") or "")
-    if AUTOMATED.search(meta) or AUTOMATED.search(question[:80]):
+    if AUTOMATED.search(meta) or AUTOMATED_START.search(question):
         return "automated"
     if LOCATION.search(question) or TIME.search(question):
         return "investigation"
