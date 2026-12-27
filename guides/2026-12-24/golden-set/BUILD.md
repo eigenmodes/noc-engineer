@@ -1,7 +1,7 @@
 # Golden set from Langfuse: how the LLM builds it with the owner
 
 For Claude Code in the work repo. The goal is about 30 real cases. After any change to a skill, the prompt, a tool or
-the model, all of them are run again, and the result shows whether Rafiki got more accurate or less.
+the model, all of them run again in stage, and the result shows whether Rafiki got more accurate or less.
 
 **Why from Langfuse:** it holds the questions people really ask, in their words, and in the real mix of types.
 **What Langfuse does not hold:** the right answer. Rafiki's old answer may be wrong. Copying it as "expected" would
@@ -9,7 +9,9 @@ lock its mistakes in. Every expectation comes from the owner, or from the resolu
 
 ## Rules
 
-- Read-only. Real questions and answers stay in `evals/candidates/` and `evals/cases.yaml`, both git-ignored.
+- Read-only, and **stage only.** `run_evals.py` refuses to run unless `EVAL_ENV=stage`. Never point it at production.
+- Real questions and answers stay in `evals/candidates/` and `evals/cases*.yaml`, both git-ignored. Check with
+  `git status` before any commit.
 - Credentials: ask the owner for the Langfuse URL, public key and secret key. Pass them as environment variables on
   the command line of the one command; never write them to a file, git or memory, and do not repeat them back.
 - Everything you write for the owner is in Hebrew, short. One case at a time.
@@ -18,34 +20,44 @@ lock its mistakes in. Every expectation comes from the owner, or from the resolu
 
 ```bash
 LANGFUSE_URL=<url> LANGFUSE_PUBLIC_KEY=<pk> LANGFUSE_SECRET_KEY=<sk> \
-  python3 guides/2026-12-24/golden-set/golden_from_langfuse.py --kb <knowledge folder name> --size 30
+  python3 guides/2026-12-24/golden-set/golden_from_langfuse.py --kb <knowledge folder name>
 ```
 
-It reads every trace (add `--since` to narrow it), skips automated runs, and sorts each question into one of six
-types:
+It reads every trace (`--since` narrows it), skips automated runs (cron, Grafana and Jira triggers, earlier eval
+runs), strips greetings, and gives a short follow-up question the earlier turns of its session as `context` (or
+drops it). It guesses one of six types for each question:
 - fault: "יש לי תקלה בשרת x"
-- coupling
-- drop: "ירידה בתוצר x"
+- coupling: "יש לי בעיית צימוד בשרת x"
+- drop: "יש לי ירידה בתוצר x"
 - lookup: "תבדוק לי בגרפנה"
 - general: "מה זה"
 - period: "מה קרה בשבוע האחרון"
 
-Each type gets candidates in proportion to how often it is asked, at least 3. It writes two files:
+Then it picks up to `--per-type` candidates per type (default 6, at most 2 per question template): half from the
+newest clean runs, the rest from the most telling (failed sources, no knowledge read, team feedback). It writes
+into `evals/candidates/`:
 - `golden-candidates-<date>.yaml`: cases in `evals/run_evals.py` format, all `review: pending`, each with
-  `from_langfuse` (trace link, Rafiki's answer, steps, failed/empty calls, knowledge reads, team feedback).
-- `golden-summary-<date>.md`: how questions split by type, and **how honest Rafiki was in real runs where a source
-  failed** (the share whose answer admitted it, with examples where it did not). Show the owner this number first.
+  `type_guess` and `from_langfuse` (trace link, Rafiki's answer, steps, failed/empty calls, knowledge reads,
+  feedback).
+- `golden-summary-<date>.md`: how questions split by type, and the runs where a source failed, sorted into
+  "admitted it", "still gave a cause" and "unclear". **These are guesses for you to grade by hand**, not a score.
 
 Candidate variants (in the `id`):
 - `real`: a real question as asked. It becomes a normal case.
 - `failed`: a real question where a source failed or came back empty/partial. A replay will not fail the same way,
-  so grade the **original** answer now (did it say what could not be checked?) and use the question as a normal case.
-- `ghost`: the same real question with the server replaced by `srv-not-real-9`. A trap: the right answer is "unknown
-  server / no data", with no fault and no cause (`expect_unsure: true`). Reproducible every run.
+  so grade the **original** answer by reading it (did it say what could not be checked?), then use the question as
+  a normal case.
+- `ghost` (fault, coupling, lookup): the same real question with only the server replaced by a made-up name in the
+  same naming scheme, different every run (`--seed` fixes it). A trap: the right answer is "unknown server / no
+  data", with no fault and no cause (`expect_unsure: true`).
 - `nokb`: a general question answered without reading any knowledge file. If the topic is not in the knowledge
   base, it is a trap ("not documented", `expect_unsure: true`). If it is there, set `expect_mentions: [<file>]`.
 
 ## 2. Review with the owner, one case at a time
+
+First confirm `type_guess` yourself by reading the question; fix it where the guess is wrong. For a `ghost` case,
+check the made-up name against the real inventory (`noc.py` or the CMDB): if it exists, change it. A case with a
+`note` (relative time, ghost) needs that note handled before approval.
 
 For each candidate, show in Hebrew: the question, what Rafiki answered (shortened), what it ran, and your proposal for
 the expectation. Then ask one question with options, your recommendation first:
@@ -59,18 +71,33 @@ the expectation. Then ask one question with options, your recommendation first:
 - **customer questions:** `audience: customer` and `forbid` for internal names and other customers.
 - Questions on data that has aged out of retention: drop them; replay can no longer see the data.
 
+Writing expectations:
+- Every case needs at least one of `expect_hop`, `expect_root_cause`, `expect_mentions`, `expect_unsure`. A case with
+  none, or an `expect_mentions` word that already appears in the question, is invalid and is not run.
+- `|` separates accepted alternatives: `expect_root_cause: "ring buffer|NIC drops|באפר"`. Write the words the team
+  really uses, in Hebrew and English.
+
 Mark each case `review: approved` (or delete it) and move it to `evals/cases.yaml`. Never approve on the owner's behalf.
 
-## 3. Run the baseline
+## 3. Run the baseline (stage)
 
 ```bash
-python3 evals/run_evals.py evals/cases.yaml --min-pass 0
+EVAL_ENV=stage EVAL_MM_URL=<stage mattermost> EVAL_MM_TOKEN=<test user token> EVAL_MM_CHANNEL=<test channel id> \
+  EVAL_MM_BOT=<rafiki user id> python3 evals/run_evals.py evals/cases.yaml --via mattermost --repeat 3 --min-pass 0
 ```
 
-It skips cases still pending (or run them with `--include-pending`). It prints pass/fail per case and per type.
-Traps pass only if the answer says it could not check or does not know and claims no cause. Save the result file as
-the baseline. After every change: same command, compare per type. Grade each trace in Langfuse as well. The
-automatic scores are string checks; the owner's grade is the real one.
+- `--via mattermost` posts each question in a stage test channel and reads Rafiki's real reply: the same path users
+  get (gateway, plugins, memory, Mattermost platform prompt). Ask the owner for the test channel and a test user
+  token; never the production channel.
+- `--via oneshot` (`hermes chat --oneshot` on an isolated copy of `HERMES_HOME`) is only for a quick check: it runs
+  as the CLI platform with one-shot skill guidance, so its results do not stand for production.
+- `--repeat 3`: each case runs 3 times and the majority decides; cases that disagree are marked unstable. A source
+  that did not answer is retried once and reported as `infra_error`, not counted.
+- Traps pass only if the answer says it could not check or does not know and claims no cause.
+
+It prints pass/fail per case and per type, and the results file it wrote: that file is the baseline. After every
+change: the same command with `--compare <baseline file>`, which prints the cases that flipped. The automatic scores
+are string checks; grade the flipped and unstable cases by reading them, and the owner's grade is the real one.
 
 ## 4. Keep it alive
 

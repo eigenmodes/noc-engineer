@@ -22,10 +22,19 @@ instruction" problems come from too much text in the always tier, or from two pl
 
 ### 2.1 The system prompt (`agent/prompt_builder.py`, `agent/system_prompt.py`)
 - **`SOUL.md`** from `$HERMES_HOME`: always, the identity slot. Capped at about 20,000 characters (more on large
-  context windows). Scanned for prompt injection; a hit on your own SOUL only warns.
-- **One project context file**, first found wins, searched from the working directory up to the git root:
-  `.hermes.md` / `HERMES.md` → `AGENTS.md` → `CLAUDE.md` → `.cursorrules`. Only one of them loads. A repo that
-  carries a `CLAUDE.md` for Claude Code puts it into the bot if it is the bot's working directory.
+  context windows). Scanned for prompt injection. A SOUL you wrote yourself only warns on a hit, but a SOUL that
+  `distribution.yaml` owns (this repo's case) is **blocked whole**: the bot runs with no SOUL at all, and the log
+  says `Context file SOUL.md blocked`. Check 0 in `structure-suite/ANALYZE.md` looks for it.
+- **One project context file**, first type found wins, and only that type loads:
+  1. `.hermes.md` / `HERMES.md`: the nearest one, from the working directory up to the git root;
+  2. else the `AGENTS.md` chain: every folder from the git root down to the working directory adds its own file,
+     and in each folder `AGENTS.override.md` wins over `AGENTS.md`;
+  3. else `CLAUDE.md`: the working directory only;
+  4. else `.cursorrules` (and `.cursor/rules/*.mdc`): the working directory only.
+
+  A repo that carries a `CLAUDE.md` for Claude Code puts it into the bot if it is the bot's working directory.
+  Also (`agent/subdirectory_hints.py`): the first time a tool touches a sub-folder, an `AGENTS.md`, `CLAUDE.md` or
+  `.cursorrules` in that folder is appended to the tool result.
 - **Memory**: `MEMORY.md` (agent notes, 2,200 characters) and `USER.md` (user profile, 1,375 characters), from
   `$HERMES_HOME/memories/`. They enter as a **frozen snapshot at session start**: a write during a session changes
   the file, not the current prompt. One pair of files per profile, shared by every user of a shared bot.
@@ -46,13 +55,16 @@ Only proceed without loading a skill if genuinely none are relevant to the task.
 ```
 
 Three facts follow from the code, and they explain most wrong-skill loads:
-1. **The model sees only the name and about 57 characters of the description.** `SKILL_PROMPT_DESC_LIMIT = 60`
-   (`agent/skill_utils.py`): a longer description is cut to 57 characters plus `...`. Words after that are
-   invisible when the model chooses. (The 1,024 limit in `skill_manager_tool.py` is only what a write accepts.)
-2. **"Even partially relevant → MUST load."** Two skills whose first 57 characters overlap will both look
+1. **The model sees only the name and at most 60 characters of the description.** `SKILL_PROMPT_DESC_LIMIT = 60`
+   (`agent/skill_utils.py`): up to 60 characters are shown whole; a longer description is cut to 57 characters
+   plus `...`. Words after that are invisible when the model chooses. Hermes strips spaces and quotes but does not
+   join lines, so a multi-line (`|`) description breaks the index line. (The 1,024 limit in
+   `skill_manager_tool.py` is only what a write accepts.)
+2. **"Even partially relevant: MUST load."** Two skills whose visible descriptions overlap will both look
    relevant, and the model loads one of them, or both. Overlap in the index is the main cause of the wrong skill.
-3. **Category = the folder.** `skills/<category>/<name>/SKILL.md` puts the skill under `<category>`; a skill
-   directly under `skills/` is in `general`. A `DESCRIPTION.md` in the category folder (frontmatter
+3. **Category = the folder.** `skills/<category>/<name>/SKILL.md` puts the skill under `<category>`. A skill
+   directly under `skills/` (`skills/<name>/SKILL.md`) gets its own folder name as its category
+   (`_build_snapshot_entry` in `agent/prompt_builder.py`). A `DESCRIPTION.md` in the category folder (frontmatter
    `description:`) adds one line for the whole category.
 
 Also in the same block, always: "If a skill has issues, fix it with skill_manage(action='patch')" and "update it
@@ -72,11 +84,13 @@ protection (`start.sh` overwrite, `write_approval`, or a read-only location).
   `skills.external_dirs`). Same name and same path inside one tier: neither loads, the index shows a rename note.
 
 ### 2.4 Loading a skill
-- `skill_view(name)` returns `SKILL.md` plus `linked_files`: every file under `references/`, `templates/`,
-  `assets/`, `scripts/` of that skill, and the hint "call skill_view(name, file_path)". The model therefore knows
-  which reference files exist, but not when each one is needed: `SKILL.md` must say that.
+- `skill_view(name)` returns `SKILL.md` plus `linked_files` (`tools/skills_tool.py`) and the hint "call
+  skill_view(name, file_path)". The list holds `references/*.md` and `scripts/*.py|sh|...` at the top level of
+  those folders only (a sub-folder of `references/` is not listed), and `templates/` and `assets/` with their
+  sub-folders. The model knows which listed files exist, but not when each one is needed: `SKILL.md` must say that.
 - `skill_view(name, "references/terms.md")` returns one file.
-- Inside `SKILL.md`, `${HERMES_SKILL_DIR}` is the skill's folder: use it for script paths.
+- `${HERMES_SKILL_DIR}` is replaced with the skill's folder inside `SKILL.md` only, not inside reference files: put
+  script paths in `SKILL.md`.
 
 ## 3. Where each kind of information goes
 
@@ -93,8 +107,8 @@ protection (`start.sh` overwrite, `write_approval`, or a read-only location).
 ## 4. `SOUL.md` in detail
 
 - **One screen.** Identity, audience, language, tone, what "done" looks like, what to do when a fact is missing.
-- **A short routing table is allowed, and helps** (a few lines: kind of request → skill), because the index shows
-  only 57 characters per skill. Keep it to the skills that are chosen directly, and update it with every skill
+- **A short routing table is allowed, and helps** (a few lines: kind of request, then skill), because the index
+  shows at most 60 characters per skill. Keep it to the skills that are chosen directly, and update it with every skill
   added, renamed or removed: a table that names a missing skill, or leaves out a new one, misroutes.
   `structure-suite/suite.py` checks both.
 - **No paths, commands, field names or procedures.** They belong to skills and change more often.
@@ -117,7 +131,7 @@ skills/<category>/<skill-name>/
 ```yaml
 ---
 name: noc-investigation                 # lowercase, hyphens, = folder name, unique across every root
-description: "Investigate a server alert or coupling fault."   # <= 57 characters; see 5.3
+description: "Investigate a server alert or coupling fault."   # <= 60 characters; see 5.3
 version: 1.0.0
 metadata:
   hermes:
@@ -131,7 +145,7 @@ required_environment_variables:         # secrets it needs, by name
 ```
 
 ### 5.3 The description: the most important line
-- **Fits in 57 characters.** Everything after is cut off in the index.
+- **Fits in 60 characters.** A longer one is cut to 57 and "..." in the index.
 - **Starts with the trigger**, the words a user's request contains: "Investigate a server alert..." rather than
   "This skill helps the team with...".
 - **One intent.** If you need "and" to describe it, it is probably two skills, or one skill with a reference file.
@@ -152,10 +166,18 @@ Aim at about 100 lines for a simple skill and 200 for a complex one; above that,
 
 ## 6. The knowledge base in detail
 
-- **It is a skill.** `skills/<category>/noc-environment/` with `SKILL.md` as an index and the knowledge in
-  `references/`. This is the format Hermes loads on demand. A separate knowledge folder outside `skills/` is not
-  copied into the pod by `start.sh`, is not listed in `linked_files`, and is reached only if some skill names
-  its path: keep it only for large raw exports, and point to it from the index.
+- **Pick one layout for the whole repo, and do not mix them.** This project's choice is a `knowledge-base/`
+  folder (6.1), because of the owner's rule "knowledge = information, skill = actions". What that choice costs,
+  from the code:
+  - **The image must contain it.** `start.sh` copies SOUL, config, skills and scripts only, so the Dockerfile needs a
+    `COPY knowledge-base <the path the skills name>` line. Without it every pointer fails in the pod
+    (`suite.py --kb` checks the Dockerfile).
+  - **`linked_files` does not list it** and `skill_view` cannot open it: Rafiki reads it with `read_file` (toolset
+    `file`) or the terminal, and finds files only through the index and the skills that name them.
+
+  The other layout, a knowledge skill (`skills/<category>/noc-environment/` with `SKILL.md` as the index and the
+  files in `references/`), needs no Dockerfile line and is listed in `linked_files`, but mixes knowledge into the
+  skills index. Either works; two layouts at once means two places to look and facts that drift apart.
 - **`SKILL.md` = an index of when to open what**, one line per file:
   ```
   - references/terms.md: the user uses an internal term, or a term is unclear
@@ -187,6 +209,17 @@ and shows what was really read.
 - Small by design (2,200 + 1,375 characters), shared by everyone on a shared bot, frozen per session.
 - For a team bot: `memory.user_profile_enabled: false`, `memory.write_approval: true`, and
   `auxiliary.background_review.enabled: false` unless reviewed learning is in place.
+- **`auxiliary.background_review.enabled` is on by default.** After every turn, a background review may edit skills
+  and memory in the pod. The live skills then drift from git until the next deploy overwrites them, and the
+  structure suite (which reads git) analyses something other than what runs. Check 0 compares the two.
+
+## 7a. Loops
+
+- Hermes' stall guard skips tools in `MUTATING_TOOL_NAMES` (`agent/tool_guardrails.py`), and `terminal` is one of
+  them, so a loop of `noc.py` calls through the terminal is not caught.
+- `agent.max_turns` is unlimited when unset (`max_iterations = sys.maxsize` in `run_agent.py`). A limit stops a
+  stuck question; choose it from real traces (the longest good investigations in check 9), never below them.
+- Check 9 of the suite lists loops it sees in traces (the same 2–3 steps 3 or more times in a row).
 - Team knowledge never lives in memory: it goes to git, where it is reviewed and versioned.
 
 ## 8. Common mistakes and what they cause
@@ -194,7 +227,7 @@ and shows what was really read.
 | Mistake | What you see |
 |---|---|
 | Two descriptions that start alike | The wrong skill loads, or two load and conflict |
-| Trigger words after character 57 | The right skill is never chosen for that request |
+| Trigger words after character 60 (57 when cut) | The right skill is never chosen for that request |
 | Knowledge in `SOUL.md` | Long prompt, instructions ignored, more compressions |
 | A term defined in two files | Answers that change from day to day |
 | Bundled skills left on | Unrelated skills compete with yours in the index |

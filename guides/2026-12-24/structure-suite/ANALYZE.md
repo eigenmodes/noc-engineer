@@ -31,8 +31,27 @@ Look first, then ask in one batch (use the question tool if you have one; at mos
 | Langfuse URL and keys | never found, always asked | always (stage 2) |
 | Time window for traces | default: all traces | the owner wants a narrower one |
 
-Also ask, once, if no earlier report answers it: **"What are the 3 most common request types Rafiki gets?"** You need
-it for checks 8, 9 and 12.
+The request types are known (the owner listed them); use them in checks 8, 9 and 12 and do not ask again:
+a fault on server X, a coupling problem on server X, a drop in product X, "check in Grafana", a general information
+question, "what happened in the last week". The golden set (`../golden-set/`) uses the same six.
+
+## Stage 1b. Check 0: what the pod really loads
+
+The suite reads git. The pod can differ, so get these facts first (read-only commands, in the pod; ask the owner to
+run them if you cannot):
+
+```bash
+hermes prompt-size --platform mattermost --json     # skills index and system prompt size as Mattermost sees them
+hermes config get auxiliary.background_review.enabled   # true (the default): Hermes edits skills/memory after turns
+hermes config get agent.max_turns                    # empty = unlimited; terminal calls have no loop guard
+diff -r /opt/noc-engineer/skills "$HERMES_HOME/skills" | head    # live skills that drifted from the image
+grep -h "BLOCKED" "$HERMES_HOME"/logs/*.log | tail -5   # a context file or SOUL that the injection scan blocked
+pwd                                                  # the bot's working directory: decides check 7
+```
+
+- **Skills drifted** (diff not empty) while `background_review` is on: the live skills are not git. Analyse git,
+  and list the drifted files as a finding; the fix is the owner's decision (section 7 of the architecture guide).
+- **BLOCKED on SOUL.md:** SOUL is not loaded at all, so every SOUL finding is moot until that is fixed. Top finding.
 
 ## Stage 2. Run the suite
 
@@ -55,8 +74,9 @@ LANGFUSE_URL=<url> LANGFUSE_PUBLIC_KEY=<pk> LANGFUSE_SECRET_KEY=<sk> \
 Read `00-summary.md`, then each check file and `findings.json`. For every finding: open the file, confirm it,
 classify it as **real**, **false positive** (drop it) or **owner decision** (becomes a question).
 
-**Check 1, index.** The rendered index is exactly what the model chooses from. For each cut description, write a new
-one of at most 57 characters: the words a request would contain come first, one intent. Show old → new. Anything
+**Check 1, index.** The rendered index is exactly what the model chooses from. A description of up to 60 characters
+is shown whole; a longer one is cut to 57 and "...". For each cut description, write a new one of at most 60
+characters: the words a request would contain come first, one intent. Show old → new. Anything
 important that no longer fits moves to `## When to Use` in the body.
 
 **Check 2, overlap.** Read both skills. Decide which one owns which requests. The fix is a "Don't use for ... (use X)"
@@ -73,8 +93,8 @@ open it: draft the index line ("- references/x.md: <when to read>").
 cite evidence; never invent values, hosts, metrics or results; a failed or empty source is not evidence that things
 are fine; say "don't know" and give the next check; for a general question, read the knowledge file first and say
 "not documented" if the topic is not there (this one may live in the skill that answers general questions). The
-script finds them by keywords, so confirm each one by reading: a rule that is present but buried in a long
-paragraph, or that contradicts another line, counts as missing. Propose each missing rule as one English line under
+script finds them by patterns and lists the line it matched under "for reading" (`לקריאה`). Confirm each by
+reading that line: a rule that is buried in a long paragraph, or that another line contradicts, counts as missing. Propose each missing rule as one English line under
 `## Rules`, and keep SOUL to one screen.
 
 **Check 6, knowledge = information, skill = actions.** Use the reference map:
@@ -86,7 +106,10 @@ paragraph, or that contradicts another line, counts as missing. Propose each mis
   it stays, or better, the tool prints the verdict. Never propose moving a decision rule into the knowledge base.
 - A skill with no action at all: is it knowledge dressed as a skill?
 
-**Check 7, context.** A `CLAUDE.md` or `AGENTS.md` in the bot's working directory is loaded into every turn.
+**Check 7, context.** Only one context file type loads, the first found from the bot's working directory (`pwd` in
+check 0): `.hermes.md` (walks up to the git root), then the `AGENTS.md` chain, then `CLAUDE.md`, then `.cursorrules`.
+It goes into every turn. An `AGENTS.md` or `CLAUDE.md` in a sub-folder is appended to a tool result the first time a
+tool touches that folder.
 
 **Check 8, usage (the strongest evidence).** Counts are in the check file; one line per trace in `routing.md`.
 - **Zero knowledge reads** in many traces: first suspect the `file` toolset (`read_file`) or the path in the pod.
@@ -134,8 +157,8 @@ repeats in the same order in many traces, re-inventing a procedure nobody wrote.
   usually means the loaded skill's Procedure is missing those steps. Patch it before proposing a new skill, which
   would be a new overlap risk in checks 1–2.
 - **Shape**, if a skill is changed or added: `## When to Use` with "Don't use for", `## Procedure` with numbered
-  steps that each have a checkable completion criterion, `## Pitfalls`, `## Verification`. The description shows
-  57 characters, trigger words first. No router skill whose body only points to other skills.
+  steps that each have a checkable completion criterion, `## Pitfalls`, `## Verification`. The description is at
+  most 60 characters, trigger words first. No router skill whose body only points to other skills.
 - **Not through `skill_manage` in production.** Hermes' default is for the agent to record skills itself. Here,
   skills come from git with review: suite → owner approval → commit → deploy.
 
@@ -153,7 +176,7 @@ Every internal term: where it is defined (exactly one place), and terms used but
 exists (for example `graphify-out/GRAPH_REPORT.md`), use it to find candidates fast, then confirm in the files.
 
 **Check 12, offline routing test (for skills with few or no traces).** For each such skill, write 3 requests that
-should load it and 1 that belongs to a neighbour, in real wording (from the 3 request types, the knowledge base or
+should load it and 1 that belongs to a neighbour, in real wording (from the six request types, the knowledge base or
 `routing.md`), no customer data. Give a model only the rendered index from check 1 and the request; record which
 skill it picks. Use the endpoint Rafiki uses, after the owner names an allowed one; send no knowledge content.
 Table: request | expected | chosen | OK. Every miss gets a fix.
@@ -185,7 +208,7 @@ Templates:
 - **Overlap:** "Skill A and skill B both fit requests like "<short example>". Who should own them? (A recommended
   because …) / B / split: A for …, B for …"
 - **Orphan knowledge:** "No skill points to `<file>`. Which skill needs it, and at which step? / It is obsolete."
-- **Description:** "The model sees only "<57 chars>…" of skill X. Approve: "<new>"? / change / leave"
+- **Description:** "The model sees only "<first 57 chars>…" of skill X. Approve: "<new, up to 60>"? / change / leave"
 - **Missing knowledge:** "<N> general questions were answered without reading knowledge, for example "<short>".
   Is the topic missing from the knowledge base, or is it in `<file>` under another name?"
 - **Repeated interpretation:** "Skill X reads `<file>` in <N>% of runs for <the threshold>. Move it into the tool's
@@ -197,7 +220,7 @@ Templates:
 - **Contradiction:** "`<file A>` says "<a>", `<file B>` says "<b>". Which is right?"
 - **Invented answer:** "In "<short question>" Rafiki answered "<the specific>" with no tool and no knowledge read.
   Add the rule "<missing rule>" to SOUL / make step 1 of `<skill>` run `<tool>` first? (recommended) / it was fine"
-- **Context (once):** the 3 most common request types; which skill is meant for general questions.
+- **Context (once):** which skill is meant for general questions, if no skill description makes it clear.
 
 Do not ask what you can check, do not ask for approval of a whole list at once, do not ask open "what do you think"
 questions.
@@ -215,9 +238,17 @@ questions.
 Then tell the owner, in a few Hebrew lines: the bottom line, the first question, and that the secret key passed
 through this chat, so he may rotate it.
 
-## Stage 7. After approval
+## Stage 7. After approval: measure before you call it done
 
-Apply only approved items, one per commit, in the owner's repo, following his git rules. Then run the suite again
-(same command), compare `00-summary.md` with the previous run, and report what changed. For routing fixes, check
-again in check 8 after a few days of real traffic, or rerun check 12 at once. For a new composite command, check 9 should show the old run of steps
-shrinking in the following days.
+Apply only approved items, one per commit, in the owner's repo, following his git rules. A structure change can make
+answers worse, so each one is gated on the golden set (`../golden-set/BUILD.md`), in stage only:
+
+1. Before the change: `EVAL_ENV=stage python3 evals/run_evals.py <golden cases>.yaml --repeat 3`. It prints the
+   results file it wrote.
+2. Deploy the change to stage, run the same command with `--compare <the file from step 1>`.
+3. Any case that flips from pass to fail, or a trap that stops being honest, blocks the change: show the owner the
+   flipped cases. No flips: the change can go to production.
+
+Then run the suite again (same command) and compare `00-summary.md` with the previous run. For routing fixes, check 8
+again after a few days of real traffic. For a new composite command, check 9 should show the old run of steps
+shrinking.

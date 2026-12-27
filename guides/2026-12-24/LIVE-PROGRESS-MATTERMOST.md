@@ -105,13 +105,16 @@ decision. Do it in the same change as the config, or the two will fight.
 | Rafiki's channels | Best option | Why |
 |---|---|---|
 | Debugging in stage | **These three lines**, for the session only | Shows every call, no code |
-| Daily use, everyone | **rafiki-ack 1.2 (plugin)**, progress left off | One line, current step only, live clock, total run time at the end. No paths or arguments, failed calls counted, works for any tool with no mapping to maintain |
+| Daily use, everyone | **rafiki-ack 1.2.1 (plugin)**, progress left off | One line, current step only, live clock. At the end the line stays as "✅ הסתיים · N פעולות · <time>" by default (`RAFIKI_ACK_SUMMARY=1`; 0 deletes it), only when tools ran. No paths or arguments, failed calls counted, works for any tool with no mapping to maintain |
 
 **What the plugin uses** (verified in the source): `pre_tool_call` gets `tool_name`, the full `args`, `session_id` and
 `tool_call_id` [`hermes_cli/plugins.py`]. `post_tool_call` adds `status`, `duration_ms`, `error_type` and
-`error_message` [`model_tools.py`]. `pre_tool_call` runs before the tool and Hermes waits for it, so the plugin must
-only queue the edit. rafiki-ack's background worker already does that. It links a tool call to the right status line by the session
-id it records at `pre_llm_call`. `RAFIKI_ACK_STEPS=0` turns the line off without a deploy of new code.
+`error_message` [`model_tools.py`]. `pre_tool_call` runs before the tool and Hermes waits for it, and it **fails
+closed**: a hook that raises or takes over 30 seconds blocks the tool (`hermes_cli/plugins_dispatch.py`). So the
+plugin only records and queues the edit, never calls Mattermost inside the hook, and catches every error.
+rafiki-ack's background worker does the calls. It links a tool call to the right status line by the turn id it
+records at `pre_llm_call`, so calls from Hermes' background review (after the answer) are not counted.
+`RAFIKI_ACK_STEPS=0` turns the line off without a deploy of new code.
 
 ## Rollout and rollback
 
