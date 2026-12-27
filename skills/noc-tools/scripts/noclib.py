@@ -199,9 +199,9 @@ def prom_warnings(body: dict, meta: Optional[dict]) -> None:
     to "query_notes" and do not make the answer partial."""
     if meta is None:
         return
-    items = [str(w)[:300] for w in (body.get("warnings") or [])] + [str(w)[:300] for w in (body.get("infos") or [])]
-    meta["warnings"] = [w for w in items if not ANNOTATION.match(w)][:10]
-    meta["query_notes"] = [w for w in items if ANNOTATION.match(w)][:10]
+    warnings = [str(w)[:300] for w in (body.get("warnings") or [])]
+    meta["warnings"] = [w for w in warnings if not ANNOTATION.match(w)][:10]
+    meta["query_notes"] = ([w for w in warnings if ANNOTATION.match(w)] + [str(w)[:300] for w in (body.get("infos") or [])])[:10]
 
 
 def _instant_rows(data: dict) -> list[dict]:
@@ -236,7 +236,8 @@ def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] =
     if not isinstance(body, dict) or body.get("status") != "success":
         raise NocError("bad_query", f"prometheus rejected the query: {body.get('error') if isinstance(body, dict) else body}")
     prom_warnings(body, meta)
-    return [{"labels": r.get("metric", {}), "values": [[int(t), _num(v)] for t, v in r["values"]]}
+    # a native histogram series has "histograms" instead of "values": no float points to show
+    return [{"labels": r.get("metric", {}), "values": [[int(t), _num(v)] for t, v in r.get("values") or []]}
             for r in body["data"]["result"]]
 
 

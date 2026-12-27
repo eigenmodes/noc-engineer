@@ -44,13 +44,18 @@ EMPTY_METRICS = ("empty is not healthy: the query matched no series. Check that 
 EMPTY_LOGS = ("no matching logs in the window. That is evidence only if the index, field names and query are right: "
               "check one of them before saying nothing happened.")
 PARTIAL = "incomplete data: part of the source did not answer (see warnings). Say so; do not treat it as the full picture."
+PARTIAL_EMPTY = ("no data came back, and part of the source did not answer (see warnings): the data may be in the part "
+                 "that did not answer. Say the data is missing; never conclude that things are fine.")
 
 
 def status(found: int, warnings: list, empty_note: str, note: Optional[str] = None,
            query_notes: Optional[list] = None) -> dict:
     """Fields every data command adds next to ok/source/data, so the model can tell apart:
     result "data" / "empty" (valid query, nothing matched), and complete true / false (a partial answer)."""
-    notes = [x for x in (note, empty_note if not found else None, PARTIAL if warnings else None) if x]
+    if not found and warnings:      # empty because a store/shard is missing, not because the query matched nothing
+        notes = [x for x in (note, PARTIAL_EMPTY) if x]
+    else:
+        notes = [x for x in (note, empty_note if not found else None, PARTIAL if warnings else None) if x]
     res = {"result": "data" if found else "empty", "complete": not warnings}
     if warnings:
         res["warnings"] = warnings
@@ -88,17 +93,21 @@ def cmd_metrics(a) -> dict:
     series = n.prom_range(a.promql, s, e, a.step, meta=meta)
     cap = int(n.section("prometheus").get("max_series", 50))
     note = f"{len(series)} series, showing {cap}: aggregate (sum by / topk)" if len(series) > cap else None
+    found = sum(1 for x in series if any(v is not None for _, v in x["values"]))   # NaN-only series are not data
     return out(True, "prometheus", {"query": a.promql, "series": _summ(series, cap)},
                time_range={"start": n.iso(s), "end": n.iso(e)}, truncated=len(series) > cap,
-               **status(len(series), meta.get("warnings", []), EMPTY_METRICS, note, meta.get("query_notes")))
+               **status(found, meta.get("warnings", []), EMPTY_METRICS, note, meta.get("query_notes")))
 
 
 def cmd_metrics_at(a) -> dict:
     at = n.parse_time(a.at, n.now())
     meta: dict = {}
     rows = n.prom_instant(a.promql, at, meta=meta)
-    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": rows[:50]},
-               **status(len(rows), meta.get("warnings", []), EMPTY_METRICS, None, meta.get("query_notes")))
+    cap = 50
+    note = f"{len(rows)} series, showing {cap}: aggregate (sum by / topk)" if len(rows) > cap else None
+    found = sum(1 for r in rows if r["value"] is not None)       # NaN is not data
+    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": rows[:cap]}, truncated=len(rows) > cap,
+               **status(found, meta.get("warnings", []), EMPTY_METRICS, note, meta.get("query_notes")))
 
 
 def cmd_logs(a) -> dict:
@@ -120,9 +129,13 @@ def cmd_logs(a) -> dict:
     if a.group_by:
         data["groups"] = [{"value": b["key"], "count": b["doc_count"], "first_seen": (b.get("first_seen") or {}).get("value_as_string")}
                           for b in (body.get("aggregations") or {}).get("by", {}).get("buckets", [])]
-    shards = body.get("_shards") or {}
+    shards, clusters = body.get("_shards") or {}, body.get("_clusters") or {}
     warnings = (["the search timed out: results are partial"] if body.get("timed_out") else []) + \
-               ([f"{shards.get('failed')} of {shards.get('total')} shards failed"] if shards.get("failed") else [])
+               ([f"{shards.get('failed')} of {shards.get('total')} shards failed"] if shards.get("failed") else []) + \
+               ([f"{clusters.get('skipped')} of {clusters.get('total')} remote clusters skipped"] if clusters.get("skipped") else [])
+    other = ((body.get("aggregations") or {}).get("by") or {}).get("sum_other_doc_count") or 0
+    if a.group_by and other:
+        data["groups_note"] = f"only the top groups are shown; {other} more matching logs are in other groups"
     found = data["total"] if isinstance(data["total"], int) else len(hits)
     return out(True, "eck", data, time_range={"start": n.iso(s), "end": n.iso(e)},
                **status(found, warnings, EMPTY_LOGS))

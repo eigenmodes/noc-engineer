@@ -902,7 +902,8 @@ def check_procedures(recs: list[dict], r: Report, min_traces: int = 5):
         r.add("medium" if len(loops) >= 3 else "low", "procedures", "loops",
               f"ב-{len(loops)} טרייסים רפיקי חזר על אותו רצף של 2–3 צעדים 3 פעמים או יותר ברצף: כנראה נתקע בלולאה. "
               f"לדוגמה: {ex}", "לקרוא את הטרייסים. אם הכלי מחזיר משהו שרפיקי לא מבין (ריק, שגיאה), לתקן את הפלט או את "
-              "הסקיל. להרמס אין שומר לולאות על `terminal`: לשקול `agent.max_turns` (HERMES-INFORMATION-ARCHITECTURE.md).")
+              "הסקיל. שומר הלולאות של הרמס תופס רק חזרה זהה (אותם ארגומנטים ואותה תוצאה), אז לולאה כזו עוברת אותו: "
+              "לשקול `agent.max_turns` ו-`agent.run_budget_seconds` (HERMES-INFORMATION-ARCHITECTURE.md, 7a).")
     out = []
     for g, ids in sorted(keep.items(), key=lambda kv: -len(kv[1]) * (len(kv[0]) - 1))[:15]:
         after = collections.Counter()

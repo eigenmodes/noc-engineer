@@ -43,7 +43,7 @@ run them if you cannot):
 ```bash
 hermes prompt-size --platform mattermost --json     # skills index and system prompt size as Mattermost sees them
 hermes config get auxiliary.background_review.enabled   # true (the default): Hermes edits skills/memory after turns
-hermes config get agent.max_turns                    # empty = unlimited; terminal calls have no loop guard
+hermes config get agent.max_turns                    # empty = unlimited; the loop guard catches only exact repeats
 diff -r /opt/noc-engineer/skills "$HERMES_HOME/skills" | head    # live skills that drifted from the image
 grep -h "BLOCKED" "$HERMES_HOME"/logs/*.log | tail -5   # a context file or SOUL that the injection scan blocked
 pwd                                                  # the bot's working directory: decides check 7

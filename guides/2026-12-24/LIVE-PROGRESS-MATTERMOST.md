@@ -87,7 +87,7 @@ When Rafiki loops, you see it: the same command three times in a row.
 ## How it fits with what you already run
 
 - **rafiki-ack** still has a job. It reacts 👀 and posts a status line the moment the message arrives, before the
-  first tool runs, and deletes that line on success. The progress message is the detail underneath. The two do not
+  first tool runs. On success the line becomes the one-line summary (or is deleted with `RAFIKI_ACK_SUMMARY=0`). The progress message is the detail underneath. The two do not
   collide: ack is its own post, edited through the REST API.
 - **`long_running_notifications` / `gateway_notify_interval`**: the "still working" heartbeat stays. With progress on,
   it mostly fires during one long command, which is when you want it.

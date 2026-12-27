@@ -23,8 +23,9 @@ instruction" problems come from too much text in the always tier, or from two pl
 ### 2.1 The system prompt (`agent/prompt_builder.py`, `agent/system_prompt.py`)
 - **`SOUL.md`** from `$HERMES_HOME`: always, the identity slot. Capped at about 20,000 characters (more on large
   context windows). Scanned for prompt injection. A SOUL you wrote yourself only warns on a hit, but a SOUL that
-  `distribution.yaml` owns (this repo's case) is **blocked whole**: the bot runs with no SOUL at all, and the log
-  says `Context file SOUL.md blocked`. Check 0 in `structure-suite/ANALYZE.md` looks for it.
+  `distribution.yaml` owns (this repo's case) is **blocked whole**: the identity slot then holds only the line
+  `[BLOCKED: SOUL.md contained potential prompt injection ...]`, not your SOUL and not Hermes' default identity,
+  and the log says `Context file SOUL.md blocked`. Check 0 in `structure-suite/ANALYZE.md` looks for it.
 - **One project context file**, first type found wins, and only that type loads:
   1. `.hermes.md` / `HERMES.md`: the nearest one, from the working directory up to the git root;
   2. else the `AGENTS.md` chain: every folder from the git root down to the working directory adds its own file,
@@ -41,7 +42,8 @@ instruction" problems come from too much text in the always tier, or from two pl
 - **The skills index** (section 2.2).
 
 ### 2.2 The skills index: what decides which skill runs
-Hermes writes this block into every system prompt:
+Hermes writes this block into the system prompt of a normal session (a one-shot `hermes chat --oneshot` gets other
+wording that loads skills only for missing domain knowledge and forbids editing them):
 
 ```
 ## Skills
@@ -77,17 +79,21 @@ protection (`start.sh` overwrite, `write_approval`, or a read-only location).
   - `requires_toolsets` / `requires_tools`: hidden when those are not available.
   - `fallback_for_toolsets` / `fallback_for_tools`: hidden while those are available.
   - `session_platforms`: shown only on those chat platforms (for example `[mattermost]`).
-  - `platforms`: host OS (`linux`, `macos`, `windows`); omitted = all.
+- **Host OS**: the top-level frontmatter key `platforms` (`linux`, `macos`, `windows`; not under `metadata.hermes`);
+  omitted = all.
 - **Bundled skills**: Hermes copies dozens of its own skills into `skills/` at gateway start. They enter the same
   index. `hermes skills opt-out` writes `$HERMES_HOME/.no-bundled-skills`; then only `hermes-agent` is seeded.
-- **Same name twice**: the first root wins (project → `$HERMES_HOME/skills` → `skills.create_dir` →
-  `skills.external_dirs`). Same name and same path inside one tier: neither loads, the index shows a rename note.
+- **Same name twice**: the higher root wins (project → `$HERMES_HOME/skills` → `skills.create_dir` →
+  `skills.external_dirs`). Project skills load only from `<git root>/.hermes/skills` or `.agents/skills`, and only
+  when that root is listed in `skills.trusted_project_dirs`. Same name in one root at different paths: each is
+  listed under its relative path, and `skill_view(<name>)` cannot pick one. Same name and same path: neither loads,
+  the index shows a rename note.
 
 ### 2.4 Loading a skill
 - `skill_view(name)` returns `SKILL.md` plus `linked_files` (`tools/skills_tool.py`) and the hint "call
   skill_view(name, file_path)". The list holds `references/*.md` and `scripts/*.py|sh|...` at the top level of
-  those folders only (a sub-folder of `references/` is not listed), and `templates/` and `assets/` with their
-  sub-folders. The model knows which listed files exist, but not when each one is needed: `SKILL.md` must say that.
+  those folders only (a sub-folder of `references/` is not listed), `templates/` with its sub-folders but only
+  `.md .py .yaml .yml .json .tex .sh` files, and every file in `assets/` and its sub-folders. The model knows which listed files exist, but not when each one is needed: `SKILL.md` must say that.
 - `skill_view(name, "references/terms.md")` returns one file.
 - `${HERMES_SKILL_DIR}` is replaced with the skill's folder inside `SKILL.md` only, not inside reference files: put
   script paths in `SKILL.md`.
@@ -166,10 +172,10 @@ Aim at about 100 lines for a simple skill and 200 for a complex one; above that,
 
 ## 6. The knowledge base in detail
 
-- **Pick one layout for the whole repo, and do not mix them.** This project's choice is a `knowledge-base/`
-  folder (6.1), because of the owner's rule "knowledge = information, skill = actions". What that choice costs,
-  from the code:
-  - **The image must contain it.** `start.sh` copies SOUL, config, skills and scripts only, so the Dockerfile needs a
+- **Pick one layout for the whole repo, and do not mix them.** The owner's work repo uses a `knowledge-base/`
+  folder (6.1), because of his rule "knowledge = information, skill = actions". This public repo shows the other
+  layout (`skills/noc-environment/` with `references/`). What the folder layout costs, from the code:
+  - **The image must contain it.** `start.sh` copies only `SOUL.md`, `config.yaml`, `distribution.yaml`, `skills/` and `scripts/` (plus the plugins), so the Dockerfile needs a
     `COPY knowledge-base <the path the skills name>` line. Without it every pointer fails in the pod
     (`suite.py --kb` checks the Dockerfile).
   - **`linked_files` does not list it** and `skill_view` cannot open it: Rafiki reads it with `read_file` (toolset
@@ -209,18 +215,25 @@ and shows what was really read.
 - Small by design (2,200 + 1,375 characters), shared by everyone on a shared bot, frozen per session.
 - For a team bot: `memory.user_profile_enabled: false`, `memory.write_approval: true`, and
   `auxiliary.background_review.enabled: false` unless reviewed learning is in place.
-- **`auxiliary.background_review.enabled` is on by default.** After every turn, a background review may edit skills
-  and memory in the pod. The live skills then drift from git until the next deploy overwrites them, and the
+- **`auxiliary.background_review.enabled` is on by default.** A background review runs after a turn when a nudge
+  fires: for memory every 10 user turns, for skills after a turn with 10 or more tool calls (not in cron). It may
+  then edit skills in the pod; with `memory.write_approval: true` its memory writes wait for approval instead. The live skills then drift from git until the next deploy overwrites them, and the
   structure suite (which reads git) analyses something other than what runs. Check 0 compares the two.
+- Team knowledge never lives in memory: it goes to git, where it is reviewed and versioned.
 
 ## 7a. Loops
 
-- Hermes' stall guard skips tools in `MUTATING_TOOL_NAMES` (`agent/tool_guardrails.py`), and `terminal` is one of
-  them, so a loop of `noc.py` calls through the terminal is not caught.
-- `agent.max_turns` is unlimited when unset (`max_iterations = sys.maxsize` in `run_agent.py`). A limit stops a
-  stuck question; choose it from real traces (the longest good investigations in check 9), never below them.
-- Check 9 of the suite lists loops it sees in traces (the same 2–3 steps 3 or more times in a row).
-- Team knowledge never lives in memory: it goes to git, where it is reviewed and versioned.
+- Hermes' loop guard (`agent/tool_guardrails.py`, on by default) catches exact repeats for any tool, `terminal`
+  included: the same call with the same arguments and the same result 3 times in a row (or the same cycle of 2+
+  calls 3 laps) adds a warning; 5 stops the turn on Mattermost and cron (`non_interactive_hard_stop_enabled`,
+  pinned in `deploy/settings-lock.yaml`). Only the "no progress" block for read-only tools skips `terminal`.
+- What it does not catch: a loop whose arguments or output change each time, for example the same `noc.py`
+  subcommand with a slightly different query, or a result with a new timestamp.
+- For those, `agent.max_turns` (unlimited when unset: `max_iterations = sys.maxsize` in `run_agent.py`) and
+  `agent.run_budget_seconds` are the backstop; the lock recommends both. Choose them from real traces (the longest
+  good investigations in check 9), never below them.
+- Check 9 of the suite lists loops it sees in traces (the same 2–3 steps 3 or more times in a row, arguments
+  ignored), which is exactly the kind the guard misses.
 
 ## 8. Common mistakes and what they cause
 

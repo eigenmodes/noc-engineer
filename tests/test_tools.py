@@ -110,7 +110,7 @@ def test_logs_empty_and_partial(env, fake, capsys):
     code, res = run(capsys, "logs", "level:error")
     assert res["ok"] is True and res["result"] == "empty" and res["complete"] is False
     assert res["warnings"] == ["the search timed out: results are partial", "3 of 10 shards failed"]
-    assert "no matching logs" in res["note"] and "incomplete data" in res["note"]
+    assert "may be in the part that did not answer" in res["note"] and "no matching logs" not in res["note"]
 
 
 def test_full_metrics_have_no_note(env, fake, capsys):
@@ -147,3 +147,38 @@ def test_truncation_keeps_the_earlier_note(env, fake, capsys, monkeypatch):
                                              "data": {"result": [{"metric": {"i": "s"}, "values": [[1, "1"]] * 50}]}}})
     code, res = run(capsys, "metrics", "x")
     assert res["truncated"] is True and "incomplete data" in res["note"] and "result too large" in res["note"]
+
+
+def test_nan_only_is_not_data_and_partial_empty_note(env, fake, capsys):
+    fake({"/api/v1/query": lambda *a: {"status": "success", "data": {"resultType": "scalar", "result": [1, "NaN"]}}})
+    code, res = run(capsys, "metrics-at", 'scalar(sum(up{job="nope"}))')
+    assert res["result"] == "empty"
+    fake({"/api/v1/query": lambda *a: {"status": "success", "warnings": ["No StoreAPIs matched for this query"],
+                                       "data": {"resultType": "vector", "result": []}}})
+    code, res = run(capsys, "metrics-at", "x")
+    assert res["complete"] is False and "may be in the part that did not answer" in res["note"]
+    assert "empty is not healthy" not in res["note"]
+
+
+def test_metrics_at_cap_and_infos(env, fake, capsys):
+    rows = [{"metric": {"i": str(i)}, "value": [1, "1"]} for i in range(60)]
+    fake({"/api/v1/query": lambda *a: {"status": "success", "infos": ["metric might not be a counter"],
+                                       "data": {"resultType": "vector", "result": rows}}})
+    code, res = run(capsys, "metrics-at", "x")
+    assert res["truncated"] is True and "60 series, showing 50" in res["note"] and len(res["data"]["result"]) == 50
+    assert res["complete"] is True and res["query_notes"] == ["metric might not be a counter"]
+
+
+def test_native_histogram_range_does_not_crash(env, fake, capsys):
+    fake({"/api/v1/query_range": lambda *a: {"status": "success", "data": {"result": [
+        {"metric": {"i": "s"}, "histograms": [[1, {"count": "3"}]]}]}}})
+    code, res = run(capsys, "metrics", "h")
+    assert code == 0 and res["result"] == "empty"
+
+
+def test_logs_skipped_clusters_and_capped_groups(env, fake, capsys):
+    body = {"hits": {"total": {"value": 9}, "hits": []}, "_clusters": {"total": 3, "skipped": 1},
+            "aggregations": {"by": {"sum_other_doc_count": 40, "buckets": [{"key": "E1", "doc_count": 4}]}}}
+    fake({"/_search": lambda *a: body})
+    code, res = run(capsys, "logs", "level:error", "--group-by", "error.code")
+    assert res["warnings"] == ["1 of 3 remote clusters skipped"] and "40 more" in res["data"]["groups_note"]

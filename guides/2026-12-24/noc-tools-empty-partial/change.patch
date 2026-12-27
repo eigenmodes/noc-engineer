@@ -1,3 +1,31 @@
+diff --git a/scripts/anomaly_scan.py b/scripts/anomaly_scan.py
+index 44815b6..b1d981a 100644
+--- a/scripts/anomaly_scan.py
++++ b/scripts/anomaly_scan.py
+@@ -62,13 +62,21 @@ def main() -> int:
+     new = []
+     t = n.now()
+     for check in checks:
++        meta_cur, meta_base = {}, {}
+         try:
+-            cur = n.prom_instant(check["query"], t)
+-            base = n.prom_instant(check["query"], t + baseline_offset)
++            cur = n.prom_instant(check["query"], t, meta=meta_cur)
++            base = n.prom_instant(check["query"], t + baseline_offset, meta=meta_base)
+         except n.NocError as e:
+             run["errors"].append(f"{check['name']}: {e.code}: {e.message}"[:300])
+             continue
++        cur = [r for r in cur if not isinstance(r["value"], str)]       # a string result is not a measurement
++        base = [r for r in base if not isinstance(r["value"], str)]
++        partial = bool(meta_cur.get("warnings") or meta_base.get("warnings"))
++        if partial:   # a store did not answer: a missing series proves nothing, so no appeared/disappeared
++            run.setdefault("partial", []).append(check["name"])
+         for f in evaluate(check, cur, base):
++            if partial and f["kind"] in ("disappeared", "appeared"):
++                continue
+             run["findings"] += 1
+             f["at"] = n.iso(t)
+             f["fingerprint"] = n.fingerprint("anomaly", f["check"], f["series"], f["kind"])
 diff --git a/skills/noc-tools/SKILL.md b/skills/noc-tools/SKILL.md
 index 5ea99c7..6b1ab92 100644
 --- a/skills/noc-tools/SKILL.md
@@ -15,7 +43,7 @@ index 5ea99c7..6b1ab92 100644
  ```bash
  python3 ${HERMES_SKILL_DIR}/scripts/noc.py health                              # what is configured
 diff --git a/skills/noc-tools/scripts/noc.py b/skills/noc-tools/scripts/noc.py
-index 92d210d..5adb0ab 100644
+index 92d210d..2e41744 100644
 --- a/skills/noc-tools/scripts/noc.py
 +++ b/skills/noc-tools/scripts/noc.py
 @@ -19,6 +19,7 @@ import argparse
@@ -26,7 +54,7 @@ index 92d210d..5adb0ab 100644
  
  sys.path.insert(0, str(Path(__file__).resolve().parent))
  
-@@ -34,7 +35,29 @@ def out(ok: bool, source: str, data=None, error=None, **extra) -> dict:
+@@ -34,7 +35,34 @@ def out(ok: bool, source: str, data=None, error=None, **extra) -> dict:
      if len(text) > MAX_OUT:
          res["data"] = {"_truncated_preview": json.dumps(data, default=str)[: MAX_OUT // 2]}
          res["truncated"] = True
@@ -40,13 +68,18 @@ index 92d210d..5adb0ab 100644
 +EMPTY_LOGS = ("no matching logs in the window. That is evidence only if the index, field names and query are right: "
 +              "check one of them before saying nothing happened.")
 +PARTIAL = "incomplete data: part of the source did not answer (see warnings). Say so; do not treat it as the full picture."
++PARTIAL_EMPTY = ("no data came back, and part of the source did not answer (see warnings): the data may be in the part "
++                 "that did not answer. Say the data is missing; never conclude that things are fine.")
 +
 +
 +def status(found: int, warnings: list, empty_note: str, note: Optional[str] = None,
 +           query_notes: Optional[list] = None) -> dict:
 +    """Fields every data command adds next to ok/source/data, so the model can tell apart:
 +    result "data" / "empty" (valid query, nothing matched), and complete true / false (a partial answer)."""
-+    notes = [x for x in (note, empty_note if not found else None, PARTIAL if warnings else None) if x]
++    if not found and warnings:      # empty because a store/shard is missing, not because the query matched nothing
++        notes = [x for x in (note, PARTIAL_EMPTY) if x]
++    else:
++        notes = [x for x in (note, empty_note if not found else None, PARTIAL if warnings else None) if x]
 +    res = {"result": "data" if found else "empty", "complete": not warnings}
 +    if warnings:
 +        res["warnings"] = warnings
@@ -57,7 +90,7 @@ index 92d210d..5adb0ab 100644
      return res
  
  
-@@ -61,16 +84,21 @@ def _summ(series: list[dict], cap: int) -> list[dict]:
+@@ -61,16 +89,25 @@ def _summ(series: list[dict], cap: int) -> list[dict]:
  
  def cmd_metrics(a) -> dict:
      s, e = n.window(a.start, a.end)
@@ -66,10 +99,11 @@ index 92d210d..5adb0ab 100644
 +    series = n.prom_range(a.promql, s, e, a.step, meta=meta)
      cap = int(n.section("prometheus").get("max_series", 50))
 +    note = f"{len(series)} series, showing {cap}: aggregate (sum by / topk)" if len(series) > cap else None
++    found = sum(1 for x in series if any(v is not None for _, v in x["values"]))   # NaN-only series are not data
      return out(True, "prometheus", {"query": a.promql, "series": _summ(series, cap)},
                 time_range={"start": n.iso(s), "end": n.iso(e)}, truncated=len(series) > cap,
 -               note=f"{len(series)} series, showing {cap}: aggregate (sum by / topk)" if len(series) > cap else None)
-+               **status(len(series), meta.get("warnings", []), EMPTY_METRICS, note, meta.get("query_notes")))
++               **status(found, meta.get("warnings", []), EMPTY_METRICS, note, meta.get("query_notes")))
  
  
  def cmd_metrics_at(a) -> dict:
@@ -77,19 +111,26 @@ index 92d210d..5adb0ab 100644
 -    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": n.prom_instant(a.promql, at)[:50]})
 +    meta: dict = {}
 +    rows = n.prom_instant(a.promql, at, meta=meta)
-+    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": rows[:50]},
-+               **status(len(rows), meta.get("warnings", []), EMPTY_METRICS, None, meta.get("query_notes")))
++    cap = 50
++    note = f"{len(rows)} series, showing {cap}: aggregate (sum by / topk)" if len(rows) > cap else None
++    found = sum(1 for r in rows if r["value"] is not None)       # NaN is not data
++    return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": rows[:cap]}, truncated=len(rows) > cap,
++               **status(found, meta.get("warnings", []), EMPTY_METRICS, note, meta.get("query_notes")))
  
  
  def cmd_logs(a) -> dict:
-@@ -92,7 +120,12 @@ def cmd_logs(a) -> dict:
+@@ -92,7 +129,16 @@ def cmd_logs(a) -> dict:
      if a.group_by:
          data["groups"] = [{"value": b["key"], "count": b["doc_count"], "first_seen": (b.get("first_seen") or {}).get("value_as_string")}
                            for b in (body.get("aggregations") or {}).get("by", {}).get("buckets", [])]
 -    return out(True, "eck", data, time_range={"start": n.iso(s), "end": n.iso(e)})
-+    shards = body.get("_shards") or {}
++    shards, clusters = body.get("_shards") or {}, body.get("_clusters") or {}
 +    warnings = (["the search timed out: results are partial"] if body.get("timed_out") else []) + \
-+               ([f"{shards.get('failed')} of {shards.get('total')} shards failed"] if shards.get("failed") else [])
++               ([f"{shards.get('failed')} of {shards.get('total')} shards failed"] if shards.get("failed") else []) + \
++               ([f"{clusters.get('skipped')} of {clusters.get('total')} remote clusters skipped"] if clusters.get("skipped") else [])
++    other = ((body.get("aggregations") or {}).get("by") or {}).get("sum_other_doc_count") or 0
++    if a.group_by and other:
++        data["groups_note"] = f"only the top groups are shown; {other} more matching logs are in other groups"
 +    found = data["total"] if isinstance(data["total"], int) else len(hits)
 +    return out(True, "eck", data, time_range={"start": n.iso(s), "end": n.iso(e)},
 +               **status(found, warnings, EMPTY_LOGS))
@@ -97,7 +138,7 @@ index 92d210d..5adb0ab 100644
  
  def cmd_grafana_alerts(a) -> dict:
 diff --git a/skills/noc-tools/scripts/noclib.py b/skills/noc-tools/scripts/noclib.py
-index 1ebea5f..8238200 100644
+index 1ebea5f..f888098 100644
 --- a/skills/noc-tools/scripts/noclib.py
 +++ b/skills/noc-tools/scripts/noclib.py
 @@ -189,16 +189,45 @@ def _num(v: Any) -> Optional[float]:
@@ -115,9 +156,9 @@ index 1ebea5f..8238200 100644
 +    to "query_notes" and do not make the answer partial."""
 +    if meta is None:
 +        return
-+    items = [str(w)[:300] for w in (body.get("warnings") or [])] + [str(w)[:300] for w in (body.get("infos") or [])]
-+    meta["warnings"] = [w for w in items if not ANNOTATION.match(w)][:10]
-+    meta["query_notes"] = [w for w in items if ANNOTATION.match(w)][:10]
++    warnings = [str(w)[:300] for w in (body.get("warnings") or [])]
++    meta["warnings"] = [w for w in warnings if not ANNOTATION.match(w)][:10]
++    meta["query_notes"] = ([w for w in warnings if ANNOTATION.match(w)] + [str(w)[:300] for w in (body.get("infos") or [])])[:10]
 +
 +
 +def _instant_rows(data: dict) -> list[dict]:
@@ -149,19 +190,46 @@ index 1ebea5f..8238200 100644
      url = need("prometheus", "url").rstrip("/")
      step = step or max(15, int((end - start).total_seconds() // 120))
      body = HTTP.request("GET", f"{url}/api/v1/query_range",
-@@ -206,6 +235,7 @@ def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] =
+@@ -206,7 +235,9 @@ def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] =
                          headers=bearer(section("prometheus").get("token")))
      if not isinstance(body, dict) or body.get("status") != "success":
          raise NocError("bad_query", f"prometheus rejected the query: {body.get('error') if isinstance(body, dict) else body}")
+-    return [{"labels": r.get("metric", {}), "values": [[int(t), _num(v)] for t, v in r["values"]]}
 +    prom_warnings(body, meta)
-     return [{"labels": r.get("metric", {}), "values": [[int(t), _num(v)] for t, v in r["values"]]}
++    # a native histogram series has "histograms" instead of "values": no float points to show
++    return [{"labels": r.get("metric", {}), "values": [[int(t), _num(v)] for t, v in r.get("values") or []]}
              for r in body["data"]["result"]]
  
+ 
+diff --git a/tests/test_scripts.py b/tests/test_scripts.py
+index 79fcdbc..85c0543 100644
+--- a/tests/test_scripts.py
++++ b/tests/test_scripts.py
+@@ -117,3 +117,19 @@ def test_output_matches_hermes_wake_gate():
+     assert wake(SLEEP) is False
+     assert wake("") is True                                    # empty stdout WAKES an agent job
+     assert wake('{"new_alerts": []}') is True
++
++
++def test_anomaly_scan_partial_thanos_reports_no_missing_series(env, fake, capsys):
++    calls = []
++
++    def prom(m, u, params, b):
++        calls.append(params)
++        now = len(calls) % 2 == 1          # first call of each pair is "now"
++        res = [] if now else [{"metric": {"instance": "a"}, "value": [1, "100"]}]
++        return {"status": "success", "warnings": ["store gw-2 unavailable"] if now else [],
++                "data": {"resultType": "vector", "result": res}}
++    fake({"/api/v1/query": prom})
++    anomaly_scan.main()
++    assert capsys.readouterr().out == SLEEP                  # "disappeared" is not reported from a partial answer
++    run = env.read_jsonl("anomaly_runs.jsonl")[-1]
++    assert run["partial"] and run["findings"] == 0
 diff --git a/tests/test_tools.py b/tests/test_tools.py
-index b6392aa..00e63c7 100644
+index b6392aa..6b44b74 100644
 --- a/tests/test_tools.py
 +++ b/tests/test_tools.py
-@@ -79,3 +79,71 @@ def test_known_hops_enforced(env, fake, tmp_path, capsys):
+@@ -79,3 +79,106 @@ def test_known_hops_enforced(env, fake, tmp_path, capsys):
      p.write_text(json.dumps(GOOD))
      code, res = run(capsys, "jira-comment", "CUST-1", "--file", str(p))
      assert code == 1 and "unknown hop" in res["error"]["message"]
@@ -196,7 +264,7 @@ index b6392aa..00e63c7 100644
 +    code, res = run(capsys, "logs", "level:error")
 +    assert res["ok"] is True and res["result"] == "empty" and res["complete"] is False
 +    assert res["warnings"] == ["the search timed out: results are partial", "3 of 10 shards failed"]
-+    assert "no matching logs" in res["note"] and "incomplete data" in res["note"]
++    assert "may be in the part that did not answer" in res["note"] and "no matching logs" not in res["note"]
 +
 +
 +def test_full_metrics_have_no_note(env, fake, capsys):
@@ -233,3 +301,38 @@ index b6392aa..00e63c7 100644
 +                                             "data": {"result": [{"metric": {"i": "s"}, "values": [[1, "1"]] * 50}]}}})
 +    code, res = run(capsys, "metrics", "x")
 +    assert res["truncated"] is True and "incomplete data" in res["note"] and "result too large" in res["note"]
++
++
++def test_nan_only_is_not_data_and_partial_empty_note(env, fake, capsys):
++    fake({"/api/v1/query": lambda *a: {"status": "success", "data": {"resultType": "scalar", "result": [1, "NaN"]}}})
++    code, res = run(capsys, "metrics-at", 'scalar(sum(up{job="nope"}))')
++    assert res["result"] == "empty"
++    fake({"/api/v1/query": lambda *a: {"status": "success", "warnings": ["No StoreAPIs matched for this query"],
++                                       "data": {"resultType": "vector", "result": []}}})
++    code, res = run(capsys, "metrics-at", "x")
++    assert res["complete"] is False and "may be in the part that did not answer" in res["note"]
++    assert "empty is not healthy" not in res["note"]
++
++
++def test_metrics_at_cap_and_infos(env, fake, capsys):
++    rows = [{"metric": {"i": str(i)}, "value": [1, "1"]} for i in range(60)]
++    fake({"/api/v1/query": lambda *a: {"status": "success", "infos": ["metric might not be a counter"],
++                                       "data": {"resultType": "vector", "result": rows}}})
++    code, res = run(capsys, "metrics-at", "x")
++    assert res["truncated"] is True and "60 series, showing 50" in res["note"] and len(res["data"]["result"]) == 50
++    assert res["complete"] is True and res["query_notes"] == ["metric might not be a counter"]
++
++
++def test_native_histogram_range_does_not_crash(env, fake, capsys):
++    fake({"/api/v1/query_range": lambda *a: {"status": "success", "data": {"result": [
++        {"metric": {"i": "s"}, "histograms": [[1, {"count": "3"}]]}]}}})
++    code, res = run(capsys, "metrics", "h")
++    assert code == 0 and res["result"] == "empty"
++
++
++def test_logs_skipped_clusters_and_capped_groups(env, fake, capsys):
++    body = {"hits": {"total": {"value": 9}, "hits": []}, "_clusters": {"total": 3, "skipped": 1},
++            "aggregations": {"by": {"sum_other_doc_count": 40, "buckets": [{"key": "E1", "doc_count": 4}]}}}
++    fake({"/_search": lambda *a: body})
++    code, res = run(capsys, "logs", "level:error", "--group-by", "error.code")
++    assert res["warnings"] == ["1 of 3 remote clusters skipped"] and "40 more" in res["data"]["groups_note"]

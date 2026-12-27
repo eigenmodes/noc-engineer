@@ -117,3 +117,19 @@ def test_output_matches_hermes_wake_gate():
     assert wake(SLEEP) is False
     assert wake("") is True                                    # empty stdout WAKES an agent job
     assert wake('{"new_alerts": []}') is True
+
+
+def test_anomaly_scan_partial_thanos_reports_no_missing_series(env, fake, capsys):
+    calls = []
+
+    def prom(m, u, params, b):
+        calls.append(params)
+        now = len(calls) % 2 == 1          # first call of each pair is "now"
+        res = [] if now else [{"metric": {"instance": "a"}, "value": [1, "100"]}]
+        return {"status": "success", "warnings": ["store gw-2 unavailable"] if now else [],
+                "data": {"resultType": "vector", "result": res}}
+    fake({"/api/v1/query": prom})
+    anomaly_scan.main()
+    assert capsys.readouterr().out == SLEEP                  # "disappeared" is not reported from a partial answer
+    run = env.read_jsonl("anomaly_runs.jsonl")[-1]
+    assert run["partial"] and run["findings"] == 0

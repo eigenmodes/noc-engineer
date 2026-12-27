@@ -62,13 +62,21 @@ def main() -> int:
     new = []
     t = n.now()
     for check in checks:
+        meta_cur, meta_base = {}, {}
         try:
-            cur = n.prom_instant(check["query"], t)
-            base = n.prom_instant(check["query"], t + baseline_offset)
+            cur = n.prom_instant(check["query"], t, meta=meta_cur)
+            base = n.prom_instant(check["query"], t + baseline_offset, meta=meta_base)
         except n.NocError as e:
             run["errors"].append(f"{check['name']}: {e.code}: {e.message}"[:300])
             continue
+        cur = [r for r in cur if not isinstance(r["value"], str)]       # a string result is not a measurement
+        base = [r for r in base if not isinstance(r["value"], str)]
+        partial = bool(meta_cur.get("warnings") or meta_base.get("warnings"))
+        if partial:   # a store did not answer: a missing series proves nothing, so no appeared/disappeared
+            run.setdefault("partial", []).append(check["name"])
         for f in evaluate(check, cur, base):
+            if partial and f["kind"] in ("disappeared", "appeared"):
+                continue
             run["findings"] += 1
             f["at"] = n.iso(t)
             f["fingerprint"] = n.fingerprint("anomaly", f["check"], f["series"], f["kind"])
