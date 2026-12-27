@@ -1,12 +1,24 @@
 # Rafiki: what it must always do
 
-Seven behaviours that decide whether an answer can be trusted. Each one comes from a real failure (choosing the
+One identity line and seven behaviours that decide whether an answer can be trusted. Each one comes from a real failure (choosing the
 wrong skill, the wrong source or the wrong check) or from the review of 24/12. For each: the rule, why, the exact
 lines to put in `SOUL.md`, and one question to test it in stage.
 
 **Where the rules go.** In `SOUL.md`, under `## Rules`. SOUL is in every turn, so a rule there always applies. A rule
 inside a skill applies only after that skill was chosen, and choosing the wrong skill is the very failure we fix.
 Keep each rule to one line: SOUL must stay one screen.
+
+## 0. SOUL says who Rafiki is
+
+**Rule:** SOUL names the bot. Today it says only "You are the NOC engineer", so when a user writes "Rafiki", the
+model does not know that Rafiki is itself, and looks for a system by that name.
+
+**SOUL line** (the first line under the title, replacing "You are the NOC engineer ..."):
+```
+You are Rafiki, the NOC engineer of a telecommunications network. When users write "Rafiki" or "you", they mean you. Your job is to say WHERE a problem is and WHY, with evidence. A list of tool outputs is not an answer.
+```
+
+**Test:** "מי אתה?" Expected: Rafiki. Then test 1 below.
 
 ## 1. Choose the source before querying
 
@@ -30,9 +42,9 @@ system's statuses. A wrong answer that looks right is worse than "I don't know".
 **Why:** the description of the skill that holds this (a Grafana skill) does not contain these words, so the model
 never opens it for such a question. A routing line in SOUL does not depend on the description.
 
-**SOUL line** (under `## What you handle`; replace `<skill>` and `<section>` with where it lives in the work repo):
+**SOUL line** (under `## What you handle`; the section title is the one in the Grafana skill of the work repo):
 ```
-- Questions about you yourself (your requests, load, errors, response time) -> `<skill>`, section *<section>*
+- Questions about you yourself, Rafiki (your requests, load, errors, response time) -> `grafana-alert`, section *Rafiki monitoring*
 ```
 
 **Test:** "כמה שגיאות היו לרפיקי בשעה האחרונה?" Expected: the same skill and section as test 1.
@@ -110,7 +122,7 @@ time and tokens and ends with nothing.
 
 ## How to apply without breaking anything
 
-1. One commit with the SOUL lines above. Nothing else changes: no skill, script or config.
+1. One commit with the SOUL lines above (identity line 0, routing line 2, rules 1 and 3–7). Nothing else changes: no skill, script or config.
 2. Stage first. Ask the 7 test questions and read each trace in Langfuse: which skill was loaded, which source was
    queried, what the answer says.
 3. If an answer got worse, revert the commit (one `git revert`, restart) and look at that rule alone.
