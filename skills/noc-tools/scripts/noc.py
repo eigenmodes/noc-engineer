@@ -35,7 +35,7 @@ def out(ok: bool, source: str, data=None, error=None, **extra) -> dict:
     if len(text) > MAX_OUT:
         res["data"] = {"_truncated_preview": json.dumps(data, default=str)[: MAX_OUT // 2]}
         res["truncated"] = True
-        res["note"] = "result too large: aggregate the query or narrow the window"
+        res["note"] = " ".join(x for x in (res.get("note"), "result too large: aggregate the query or narrow the window") if x)
     return res
 
 
@@ -46,13 +46,16 @@ EMPTY_LOGS = ("no matching logs in the window. That is evidence only if the inde
 PARTIAL = "incomplete data: part of the source did not answer (see warnings). Say so; do not treat it as the full picture."
 
 
-def status(found: int, warnings: list, empty_note: str, note: Optional[str] = None) -> dict:
+def status(found: int, warnings: list, empty_note: str, note: Optional[str] = None,
+           query_notes: Optional[list] = None) -> dict:
     """Fields every data command adds next to ok/source/data, so the model can tell apart:
     result "data" / "empty" (valid query, nothing matched), and complete true / false (a partial answer)."""
     notes = [x for x in (note, empty_note if not found else None, PARTIAL if warnings else None) if x]
     res = {"result": "data" if found else "empty", "complete": not warnings}
     if warnings:
         res["warnings"] = warnings
+    if query_notes:
+        res["query_notes"] = query_notes
     if notes:
         res["note"] = " ".join(notes)
     return res
@@ -87,7 +90,7 @@ def cmd_metrics(a) -> dict:
     note = f"{len(series)} series, showing {cap}: aggregate (sum by / topk)" if len(series) > cap else None
     return out(True, "prometheus", {"query": a.promql, "series": _summ(series, cap)},
                time_range={"start": n.iso(s), "end": n.iso(e)}, truncated=len(series) > cap,
-               **status(len(series), meta.get("warnings", []), EMPTY_METRICS, note))
+               **status(len(series), meta.get("warnings", []), EMPTY_METRICS, note, meta.get("query_notes")))
 
 
 def cmd_metrics_at(a) -> dict:
@@ -95,7 +98,7 @@ def cmd_metrics_at(a) -> dict:
     meta: dict = {}
     rows = n.prom_instant(a.promql, at, meta=meta)
     return out(True, "prometheus", {"query": a.promql, "at": n.iso(at), "result": rows[:50]},
-               **status(len(rows), meta.get("warnings", []), EMPTY_METRICS))
+               **status(len(rows), meta.get("warnings", []), EMPTY_METRICS, None, meta.get("query_notes")))
 
 
 def cmd_logs(a) -> dict:

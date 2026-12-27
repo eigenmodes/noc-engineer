@@ -189,11 +189,31 @@ def _num(v: Any) -> Optional[float]:
         return None
 
 
+ANNOTATION = re.compile(r"^\s*PromQL (?:info|warning):", re.I)
+
+
 def prom_warnings(body: dict, meta: Optional[dict]) -> None:
     """Thanos/Prometheus put a partial response (a store or replica that did not answer) in "warnings", next to a
-    "success" status. Hand them to the caller so incomplete data is never shown as complete."""
-    if meta is not None:
-        meta["warnings"] = [str(w)[:300] for w in (body.get("warnings") or [])][:10]
+    "success" status. Hand them to the caller so incomplete data is never shown as complete. PromQL annotations
+    ("PromQL info: ...", "PromQL warning: ...", and the "infos" list) are about the query, not missing data: they go
+    to "query_notes" and do not make the answer partial."""
+    if meta is None:
+        return
+    items = [str(w)[:300] for w in (body.get("warnings") or [])] + [str(w)[:300] for w in (body.get("infos") or [])]
+    meta["warnings"] = [w for w in items if not ANNOTATION.match(w)][:10]
+    meta["query_notes"] = [w for w in items if ANNOTATION.match(w)][:10]
+
+
+def _instant_rows(data: dict) -> list[dict]:
+    """/api/v1/query answers in four shapes: vector, matrix (a range selector such as x[5m]), scalar, string."""
+    kind, result = data.get("resultType"), data.get("result")
+    if kind in ("scalar", "string"):
+        return [{"labels": {}, "value": _num(result[1]) if kind == "scalar" else result[1]}] if result else []
+    rows = []
+    for r in result or []:
+        point = r.get("value") or ((r.get("values") or [None])[-1])
+        rows.append({"labels": r.get("metric", {}), "value": _num(point[1]) if point else None})
+    return rows
 
 
 def prom_instant(query: str, at: Optional[datetime] = None, meta: Optional[dict] = None) -> list[dict]:
@@ -203,7 +223,7 @@ def prom_instant(query: str, at: Optional[datetime] = None, meta: Optional[dict]
     if not isinstance(body, dict) or body.get("status") != "success":
         raise NocError("bad_query", f"prometheus rejected the query: {body.get('error') if isinstance(body, dict) else body}")
     prom_warnings(body, meta)
-    return [{"labels": r.get("metric", {}), "value": _num(r["value"][1])} for r in body["data"]["result"]]
+    return _instant_rows(body.get("data") or {})
 
 
 def prom_range(query: str, start: datetime, end: datetime, step: Optional[int] = None,

@@ -118,3 +118,32 @@ def test_full_metrics_have_no_note(env, fake, capsys):
     fake({"/api/v1/query_range": lambda *a: {"status": "success", "data": {"result": series}}})
     code, res = run(capsys, "metrics", "x")
     assert res["result"] == "data" and res["complete"] is True and "note" not in res and "warnings" not in res
+
+
+def test_promql_annotations_are_not_partial(env, fake, capsys):
+    series = [{"metric": {"instance": "s1"}, "values": [[1, "1"]]}]
+    fake({"/api/v1/query_range": lambda *a: {
+        "status": "success", "data": {"result": series},
+        "warnings": ["PromQL warning: encountered a mix of histograms and floats"],
+        "infos": ["PromQL info: metric might not be a counter, name does not end in _total"]}})
+    code, res = run(capsys, "metrics", "rate(x[5m])")
+    assert res["complete"] is True and "warnings" not in res and "note" not in res
+    assert len(res["query_notes"]) == 2
+
+
+def test_metrics_at_scalar_and_range_selector(env, fake, capsys):
+    fake({"/api/v1/query": lambda *a: {"status": "success", "data": {"resultType": "scalar", "result": [1, "2"]}}})
+    code, res = run(capsys, "metrics-at", "1+1")
+    assert code == 0 and res["result"] == "data" and res["data"]["result"] == [{"labels": {}, "value": 2.0}]
+    fake({"/api/v1/query": lambda *a: {"status": "success", "data": {"resultType": "matrix", "result": [
+        {"metric": {"instance": "s1"}, "values": [[1, "4"], [2, "5"]]}]}}})
+    code, res = run(capsys, "metrics-at", "x[5m]")
+    assert code == 0 and res["data"]["result"] == [{"labels": {"instance": "s1"}, "value": 5.0}]
+
+
+def test_truncation_keeps_the_earlier_note(env, fake, capsys, monkeypatch):
+    monkeypatch.setattr(noc, "MAX_OUT", 200)
+    fake({"/api/v1/query_range": lambda *a: {"status": "success", "warnings": ["store gw-2 unavailable"],
+                                             "data": {"result": [{"metric": {"i": "s"}, "values": [[1, "1"]] * 50}]}}})
+    code, res = run(capsys, "metrics", "x")
+    assert res["truncated"] is True and "incomplete data" in res["note"] and "result too large" in res["note"]
