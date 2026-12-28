@@ -220,7 +220,7 @@ EXEC_SLIDES = [
     <p class="h t">פקודות מסוכנות חסומות</p><p class="d t">כתיבה ומחיקה חסומות ברמת המערכת.</p></div>
   <div class="st"><i style="background:#111"></i><p class="k t">מי מפקח</p>
     <p class="h t">Rafiki ממליץ, אדם מבצע</p><p class="d t">כל פעולה בסביבה נעשית בידי אדם, ואפשר לעצור את Rafiki בכל רגע.</p>
-    <p class="h t">הכול מתועד</p><p class="d t">כל שיחה וכל צעד ב-Langfuse, עם הסתרת מידע רגיש. הגדרות ב-Git, גיבוי ל-Artifactory.</p></div>
+    <p class="h t">הכול מתועד</p><p class="d t">כל שיחה וכל צעד ב-Langfuse, עם הסתרת מידע רגיש. הגדרות ב-Git, <span style="white-space:nowrap">גיבוי ל-Artifactory</span>.</p></div>
 </div>
 <p class="src t">מבוסס על: OWASP Top 10 לסוכנים (2026), הנחיות CISA ו-NSA לאימוץ סוכנים (2026), מדיניות האבטחה של Hermes</p>"""),
 
