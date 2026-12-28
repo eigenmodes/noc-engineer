@@ -213,7 +213,7 @@ EXEC_SLIDES = [
 <p class="sub t">שש בקרות שכבר פועלות, לאורך הדרך של כל פנייה</p>
 <div class="path">
   <div class="st"><i style="background:#D7263D"></i><p class="k t">מה נכנס</p>
-    <p class="h t">רק מי שמורשה</p><p class="d t">רק משתמשים מורשים ב-Mattermost שואלים. פקודות ניהול רק לאדמינים.</p>
+    <p class="h t">רק מי שמורשה</p><p class="d t">רק משתמשים מורשים ב-Mattermost שואלים. פקודות ניהול רק ל-Admin.</p>
     <p class="h t">פנייה היא לא פקודה</p><p class="d t">ההרשאות נאכפות במערכת, לא בפרומפט. טקסט בשאלה, בטיקט או בהתראה לא מרחיב אותן.</p></div>
   <div class="st"><i style="background:#1B6FE0"></i><p class="k t">למה יש לו גישה</p>
     <p class="h t">קריאה בלבד</p><p class="d t">חשבונות לקריאה בלבד בכל המקורות, ורק כלים ייעודיים. ב-Jira רק תגובות.</p>
