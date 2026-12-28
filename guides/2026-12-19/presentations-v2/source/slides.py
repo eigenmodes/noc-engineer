@@ -222,7 +222,6 @@ EXEC_SLIDES = [
     <p class="h t">רפיקי ממליץ, אדם מבצע</p><p class="d t">כל פעולה בסביבה נעשית בידי אדם, ואפשר לעצור את רפיקי בכל רגע.</p>
     <p class="h t">הכול מתועד</p><p class="d t">כל שיחה וכל צעד ב-Langfuse, עם הסתרת מידע רגיש. הגדרות בגיט, גיבוי ל-Artifactory.</p></div>
 </div>
-<p class="nx t">בהמשך: NetworkPolicy, רק למערכות שהוא צריך</p>
 <p class="src t">מבוסס על: OWASP Top 10 לסוכנים (2026), הנחיות CISA ו-NSA לאימוץ סוכנים (2026), מדיניות האבטחה של Hermes</p>"""),
 
     ("risks", "מה יכול להשתבש, ומה כבר עושים עם זה. השקף הזה עונה על ההתנגדויות לפני שהן עולות.", """
@@ -360,7 +359,6 @@ h2{position:absolute;right:150px;top:110px;font-size:92px;font-weight:800;letter
 .s-security .st .k{font-size:24px;font-weight:700;color:#4A4F57;margin-bottom:22px}
 .s-security .st .h{font-size:36px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
 .s-security .st .d{font-size:26px;font-weight:600;line-height:1.35;color:#2A2D33;margin-bottom:34px}
-.s-security .nx{position:absolute;right:150px;bottom:150px;font-size:26px;font-weight:700;color:#1B6FE0}
 .s-security .src{position:absolute;right:150px;left:150px;bottom:64px;font-size:20px;font-weight:600;color:#6A6F77}
 .s-roles .rl{position:absolute;right:150px;left:150px;top:300px}
 .s-roles .rw{display:grid;grid-template-columns:600px 1fr;gap:70px;align-items:center;padding:24px 0;border-bottom:1.5px solid #C9CDD3}
