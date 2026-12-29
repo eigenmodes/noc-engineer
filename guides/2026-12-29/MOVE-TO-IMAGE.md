@@ -6,7 +6,7 @@ moves everything Rafiki reads into the container image, puts each thing where He
 changes nothing in how Rafiki behaves.
 
 Every Hermes fact below was checked in the v0.22.5 source; the file is named so you can check it again. The work
-is gated by a snapshot before the change and the same snapshot after it (sections 2e and 5): nothing goes to
+is gated by a snapshot before the change and the same snapshot after it (sections 2e and 5b): nothing goes to
 production unless the two match, apart from the differences listed as expected.
 
 ## Rules
@@ -93,7 +93,7 @@ before changing anything.
 ## 2e. Snapshot BEFORE any change (stage)
 
 Take it in stage while the old ConfigMap setup still runs, with no one using the stage bot. The same function runs
-again after the change (section 5); the two snapshots are compared file by file, and `pod-check.sh` runs in both. Set `NS`, `DEPLOY` and `KB` (the
+again after the change (section 5b); the two snapshots are compared file by file, and `pod-check.sh` runs in both. Set `NS`, `DEPLOY` and `KB` (the
 knowledge base folder inside the pod today) first.
 
 ```bash
@@ -207,9 +207,65 @@ Secret, `replicas: 1` and `strategy: Recreate` (cron must not run twice). The im
 **4e. Jenkins.** Replace the ConfigMap stage with: build the image from the Dockerfile, push it with a unique tag
 (the git commit), set that tag in the Deployment. Do not delete the old ConfigMaps yet.
 
-## 5. AFTER: compare with the snapshot (stage)
+## 5. The four known risks: each one has a check that must pass
 
-After the deploy to stage, with no one using the stage bot:
+Run these in stage, after the deploy and before the comparison in section 5b. Each has a clear pass condition; a
+FAIL stops the work and goes to the owner.
+
+**Risk 1. Jenkins did not build the image you think.**
+```bash
+oc -n <ns> get deploy <deploy> -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+oc -n <ns> get pod -l <app label> -o jsonpath='{.items[0].status.containerStatuses[0].imageID}{"\n"}'
+oc -n <ns> exec deploy/<deploy> -- sh -c 'ls /opt/noc-engineer; find /opt/noc-engineer -name SKILL.md | wc -l'
+oc -n <ns> get deploy <deploy> -o yaml | grep -c -i configMap
+```
+Pass: the image tag is the git commit you built; the running pod uses that image; `/opt/noc-engineer` holds the
+repo with the same `SKILL.md` count as `git ls-files | grep -c SKILL.md`; the Deployment mentions no skills
+ConfigMap (the count is 0, or only the small per-environment one from the owner's decision).
+
+**Risk 2. A skill, SOUL or a script points at an old path.**
+```bash
+python3 find_refs.py --repo . --pod-check > pod-check.sh     # regenerate after 4c
+oc -n <ns> exec deploy/<deploy> -- sh /dev/stdin < pod-check.sh | grep MISSING
+grep -rn "<old ConfigMap mount path>" $(git ls-files 'skills/*' SOUL.md config.yaml 'scripts/*' 'cron/*')
+```
+Pass: no `MISSING` line except paths that scripts create at run time and that were `MISSING` before the change
+too; the grep for the old mount path finds nothing.
+
+**Risk 3. Cron scripts are not where Hermes runs them.**
+```bash
+python3 - <<'PY' > cron-scripts.txt
+import json, glob
+for f in glob.glob("cron/*.json"):
+    d = json.load(open(f)); jobs = d if isinstance(d, list) else d.get("jobs", [d])
+    print("\n".join(j["script"] for j in jobs if isinstance(j, dict) and j.get("script")))
+PY
+oc -n <ns> exec deploy/<deploy> -- sh -c 'cd "$HERMES_HOME/scripts" && ls' > pod-scripts.txt
+comm -23 <(sort -u cron-scripts.txt) <(sort -u pod-scripts.txt)      # must print nothing
+oc -n <ns> exec deploy/<deploy> -- hermes cron list                  # every job from git is there
+oc -n <ns> exec deploy/<deploy> -- hermes cron run <job id>          # one job, then read its output and log
+```
+Pass: every script a job names is in `$HERMES_HOME/scripts`; `hermes cron list` shows every job in `cron/*.json`;
+the triggered job runs to the end (its output in `$HERMES_HOME/cron/output`, no "script not found" in the log).
+Trigger only jobs that read and post to the stage channel.
+
+**Risk 4. A secret or a context file got into the image.**
+```bash
+IMG=<image:tag>
+docker run --rm --entrypoint sh "$IMG" -c '
+  cd /opt/noc-engineer &&
+  find . \( -name ".env*" -o -name "*.pem" -o -name "*.key" -o -name "kubeconfig*" -o -name "CLAUDE.md" \
+          -o -name "AGENTS.md" -o -name "AGENTS.override.md" -o -name ".cursorrules" -o -path "./.claude*" -o -path "./.git" \) -print;
+  grep -rIlE "BEGIN [A-Z ]*PRIVATE KEY|(password|passwd|secret|token|api[_-]?key)[\"'"'"' ]*[:=][\"'"'"' ]*[A-Za-z0-9/+_-]{12,}" . | head'
+```
+(Without docker on the build machine: run the same in the stage pod with `oc exec`.)
+Pass: the `find` prints nothing; every file the `grep` lists is checked by hand and holds only placeholders or
+`${VAR}` references, never a real value. A real secret found: remove it from the image (`.dockerignore`), rotate
+it, and tell the owner.
+
+## 5b. AFTER: compare with the snapshot (stage)
+
+After the deploy to stage and the four risk checks of section 5, with no one using the stage bot:
 ```bash
 KB=/opt/noc-engineer/knowledge-base   # the new place
 snap after
@@ -269,6 +325,7 @@ restart, so `start.sh` copies everything at once. The paths in section 1 are the
 
 1. The table from step 2d, and what `find_refs.py` found unresolved.
 2. The changes, one line each, with the commit.
-3. The before/after comparison of section 5: each diff OK / FAIL, the expected differences listed, and the
+3. The four risk checks of section 5, each OK / FAIL with its evidence line.
+4. The before/after comparison of section 5b: each diff OK / FAIL, the expected differences listed, and the
    behaviour check per question.
-4. What is still open, and the rollback step.
+5. What is still open, and the rollback step.
