@@ -6,7 +6,7 @@ moves everything Rafiki reads into the container image, puts each thing where He
 changes nothing in how Rafiki behaves.
 
 Every Hermes fact below was checked in the v0.22.5 source; the file is named so you can check it again. The work
-is gated by a snapshot before the change and the same snapshot after it (sections 2b and 5): nothing goes to
+is gated by a snapshot before the change and the same snapshot after it (sections 2e and 5): nothing goes to
 production unless the two match, apart from the differences listed as expected.
 
 ## Rules
@@ -49,35 +49,51 @@ Skill internals (`tools/skills_tool.py`):
 Context files: Hermes adds one project context file (`AGENTS.md`, `CLAUDE.md`, `.hermes.md`, `.cursorrules`) found
 from the bot's working directory into every turn. The image must not put any of these where Rafiki works.
 
-## 2. Inventory (read-only, write the results down)
+## 2. Understand the tree (read-only, generic: works for any layout)
 
-In the work repo:
+Do not assume folder names. The work repo is not identical to the public one: it has its own knowledge base,
+scripts and other folders. Find out what Rafiki actually uses.
+
+**2a. The whole tree.**
 ```bash
-ls -la                                              # top-level folders: skills, knowledge-base, scripts, cron, ...
-find skills -name SKILL.md | wc -l                  # number of skills
-du -sh skills knowledge-base scripts 2>/dev/null    # sizes (the ConfigMap limit was ~1 MiB)
-grep -n -i "configmap\|from-file\|configMapGenerator\|Files.Glob" Jenkinsfile* $(git ls-files '*.groovy' '*.yaml' '*.yml' | head -200)
-grep -rn -i "knowledge\|/opt/\|/data/\|HERMES_HOME" skills/ SOUL.md | grep -v "^Binary" | head -50   # paths skills point to
+git ls-files | awk -F/ '{print (NF>1 ? $1"/" : "(root) "$1)}' | sort | uniq -c    # every top-level folder and root file
+du -sh $(git ls-files | awk -F/ 'NF>1{print $1}' | sort -u) 2>/dev/null           # sizes
 ```
-In the pod (stage first, production read-only):
+
+**2b. What Rafiki uses.** Copy `find_refs.py` (next to this guide) to the work repo's scratch area and run it:
 ```bash
+python3 find_refs.py --repo .                # files used by SOUL, config, skills, cron and their scripts; unused folders; unresolved paths
+python3 find_refs.py --repo . --pod-check > pod-check.sh    # a script that tests every absolute path in the pod
+```
+It starts from what Hermes loads (SOUL, config, distribution, every file under `skills/` and `plugins/`, cron job
+specs and their scripts), collects every path and file name they mention, and follows scripts into the data
+files and local modules they use. It sees what is written down; a path built from variables at run time is not
+seen, so read the scripts it lists.
+
+**2c. How it reaches the pod today.**
+```bash
+grep -n -i "configmap\|from-file\|configMapGenerator\|docker build\|buildah\|oc start-build\|Dockerfile" Jenkinsfile*
 oc -n <ns> get deploy <deploy> -o yaml | grep -n -A8 -i "configMap\|volumeMounts\|volumes:\|HERMES_HOME\|command\|args\|image:"
-oc -n <ns> exec deploy/<deploy> -- sh -c 'echo $HERMES_HOME; ls $HERMES_HOME; ls $HERMES_HOME/skills | head'
-oc -n <ns> exec deploy/<deploy> -- sh -c 'ls -la /opt; cat /opt/*/start.sh 2>/dev/null | head -40'
-oc -n <ns> get cm | grep -i -E "skill|knowledge|script|soul|config"
+oc -n <ns> exec deploy/<deploy> -- sh -c 'echo $HERMES_HOME; ls $HERMES_HOME; ls -la /opt; pwd'
+oc -n <ns> exec deploy/<deploy> -- sh /dev/stdin < pod-check.sh       # today: which paths exist in the pod
+oc -n <ns> get cm | grep -v kube-root
 ```
-Write down, for each of `skills`, `knowledge-base`, `scripts`, `SOUL.md`, `config.yaml`, cron specs, plugins:
-1. which ConfigMap (or image path) carries it today;
-2. where it is mounted in the pod;
-3. how the start script copies it into `$HERMES_HOME` (or whether Hermes reads the mount directly);
-4. the exact paths skills and SOUL use to reach the knowledge base and scripts.
 
-Done when every row has the four answers. Show the table to the owner before changing anything.
+**2d. The table.** One row per top-level folder and root file:
 
-## 2b. Snapshot BEFORE any change (stage)
+| Folder | Used by Rafiki? (2b) | Reaches the pod today via | Path in the pod today | Target path (section 3) |
+|---|---|---|---|---|
+
+Plus one row per unresolved path from 2b: is it a file the scripts create at run time (fine, if its folder
+exists in the pod), a file outside the repo (where does it come from?), or broken today?
+
+Done when every row is filled and every `MISSING` from `pod-check.sh` is explained. Show the table to the owner
+before changing anything.
+
+## 2e. Snapshot BEFORE any change (stage)
 
 Take it in stage while the old ConfigMap setup still runs, with no one using the stage bot. The same function runs
-again after the change (section 5); the two snapshots are compared file by file. Set `NS`, `DEPLOY` and `KB` (the
+again after the change (section 5); the two snapshots are compared file by file, and `pod-check.sh` runs in both. Set `NS`, `DEPLOY` and `KB` (the
 knowledge base folder inside the pod today) first.
 
 ```bash
@@ -91,6 +107,7 @@ snap() {   # usage: snap before | snap after ; KB = knowledge base path in the p
   $x hermes plugins list  > "$d/plugins.txt"
   $x hermes prompt-size --platform mattermost --json > "$d/prompt.json"
   $x sh -c 'grep -hi "context file .* blocked" "$HERMES_HOME"/logs/*.log | tail -3' > "$d/blocked.txt"
+  $x sh /dev/stdin < pod-check.sh > "$d/paths.txt"      # every absolute path Rafiki uses: ok / MISSING
 }
 snap before
 ```
@@ -107,18 +124,22 @@ Done when the `snap-before/` folder and the baseline answers are saved (outside 
 
 ## 3. Target layout
 
-In the image, everything under one read-only folder (`/opt/noc-engineer` here; keep the work repo's name if it
-already has one):
+**Default: the whole repo in the image**, at one read-only folder (`/opt/noc-engineer` here; keep the work repo's
+name if paths already use one). Nothing Rafiki uses can be forgotten, every relative path inside the repo keeps
+working, and the image always equals one git commit. Only Hermes-owned parts are then copied into `$HERMES_HOME`:
 ```
-/opt/noc-engineer/
-  SOUL.md  config.yaml  distribution.yaml
-  skills/            -> copied to $HERMES_HOME/skills at start
-  scripts/           -> copied to $HERMES_HOME/scripts at start (cron requires it there)
-  cron/              -> job specs, read by the start script (not copied: $HERMES_HOME/cron is Hermes' store)
-  knowledge-base/    -> stays here; skills point to /opt/noc-engineer/knowledge-base/...
-  plugins/           -> only the names in RAFIKI_PLUGINS are copied to $HERMES_HOME/plugins
-  start.sh  (and the check scripts)
+/opt/noc-engineer/              <- the whole repo (minus what .dockerignore drops, 4a)
+  SOUL.md config.yaml distribution.yaml   -> copied to $HERMES_HOME at start
+  skills/                                  -> copied to $HERMES_HOME/skills at start
+  scripts/  (the cron job scripts)         -> copied to $HERMES_HOME/scripts at start (cron requires it there)
+  cron/                                    -> job specs, read by the start script
+  knowledge-base/, any other folder        -> stay here; skills and scripts point to /opt/noc-engineer/<path>
+  plugins/                                 -> only the names in RAFIKI_PLUGINS are copied to $HERMES_HOME/plugins
 ```
+Shipping a folder Rafiki does not use costs only image size. Two things must never ship: secrets (`.env`, keys,
+kubeconfigs) and context files where the bot works (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.claude/`); the
+`.dockerignore` in 4a drops them.
+
 Why the knowledge base stays in `/opt`: Hermes has no knowledge path of its own, the image copy is read-only and
 always equals git, and copying it into the PVC adds a step without a gain. If the work repo's skills already point
 into `$HERMES_HOME/knowledge-base`, copy it there in `start.sh` instead; one choice, used by every skill.
@@ -126,22 +147,39 @@ into `$HERMES_HOME/knowledge-base`, copy it there in `start.sh` instead; one cho
 Scripts of three kinds, each in its own place:
 - **Inside a skill** (`skills/<x>/scripts/noc.py`): travel with the skill; called with `${HERMES_SKILL_DIR}`.
 - **Run by a cron job** (`script` in `cron/*.json`): must be in `$HERMES_HOME/scripts/`; `start.sh` copies them.
-- **Shared helpers** called from several skills: put them in `scripts/` too and call them by absolute path
-  (`python3 $HERMES_HOME/scripts/x.py`), or move them into the one skill that uses them.
+- **Shared helpers** called from several skills: call them where the repo puts them, by absolute path
+  (`python3 /opt/noc-engineer/<path>/x.py`), or move them into the one skill that uses them.
 
 ## 4. Changes, one commit each
 
-**4a. Dockerfile.** Copy each folder by name. Never `COPY . ...`: it would bring `CLAUDE.md`, `AGENTS.md`,
-`.claude/`, guides and test data into the image. Reference: this repo's `deploy/Dockerfile`.
+**4a. Dockerfile and .dockerignore.** The whole repo, with a `.dockerignore` next to the Dockerfile's build
+context:
 ```dockerfile
-COPY SOUL.md config.yaml distribution.yaml /opt/noc-engineer/
-COPY skills /opt/noc-engineer/skills
-COPY scripts /opt/noc-engineer/scripts
-COPY cron /opt/noc-engineer/cron
-COPY knowledge-base /opt/noc-engineer/knowledge-base
-COPY deploy/start.sh /opt/noc-engineer/
-ENTRYPOINT ["/bin/sh", "/opt/noc-engineer/start.sh"]
+COPY . /opt/noc-engineer/
+ENTRYPOINT ["/bin/sh", "/opt/noc-engineer/start.sh"]     # or wherever start.sh is in the repo
 ```
+```
+# .dockerignore
+.git
+.env
+**/.env
+**/*.pem
+**/*.key
+**/kubeconfig*
+**/__pycache__
+.claude
+**/CLAUDE.md
+**/AGENTS.md
+**/AGENTS.override.md
+**/.cursorrules
+**/.cursor
+**/evals/results
+**/evals/candidates
+```
+Add anything else the work repo keeps that is secret or holds real customer data. Check after the build:
+`docker run --rm --entrypoint sh <image> -c 'cd /opt/noc-engineer && ls -a && find . -name ".env*" -o -name "CLAUDE.md"'`
+must list no secret and no context file. (If the owner prefers an explicit list instead, copy each folder from
+the 2d table by name; never a folder that holds secrets.)
 Scripts run with `python3 <file>`, so no executable bit is needed; if any is run directly, add
 `RUN chmod +x ...` for it.
 
@@ -157,9 +195,11 @@ exec hermes gateway run
 ```
 Never `rm` anything else in `$HERMES_HOME`: memories, sessions, state, cron store and pending edits live there.
 
-**4c. Paths in skills and SOUL.** Every path that pointed at the ConfigMap mount now points at the target layout
-(the knowledge base at `/opt/noc-engineer/knowledge-base/...`, skill scripts through `${HERMES_SKILL_DIR}`). Use the
-grep from step 2; done when it finds no old mount path.
+**4c. Paths in skills, SOUL and scripts.** Every path that pointed at the ConfigMap mount now points at the
+target layout (`/opt/noc-engineer/<same relative path>`, skill scripts through `${HERMES_SKILL_DIR}`). A script
+copied into `$HERMES_HOME/scripts` no longer sits next to the repo's other folders: if it finds files relative to
+itself (`Path(__file__).parent / "../data"`), change it to the absolute `/opt/noc-engineer/...` path. Done when
+`find_refs.py` shows no old mount path and `pod-check.sh` (regenerated) has no `MISSING` that was `ok` before.
 
 **4d. Deployment.** Remove the ConfigMap volumes and their `volumeMounts`; keep the PVC mount, `HERMES_HOME`, the
 Secret, `replicas: 1` and `strategy: Recreate` (cron must not run twice). The image is the one Jenkins now builds.
@@ -181,9 +221,10 @@ diff snap-before/cron.txt    snap-after/cron.txt      # only next-run times may 
 diff snap-before/plugins.txt snap-after/plugins.txt   # must be empty
 diff <(python3 -m json.tool snap-before/prompt.json) <(python3 -m json.tool snap-after/prompt.json)   # skills index: same
 cat snap-after/blocked.txt                            # must be empty: SOUL and context files loaded
+grep MISSING snap-after/paths.txt                     # only paths that were MISSING before too (or none)
 ```
 **Expected differences, and nothing else:**
-- `files.txt`: only the skill files you changed in 4c (the knowledge base path), each listed in your commit. Any
+- `files.txt`: only the files you changed in 4c (paths), each listed in your commit. Any
   other file that differs, appears or disappears is a FAIL: find out why before going on.
 - `prompt.json`: the size may move by the few characters of a changed path; the list of skills and their
   descriptions must be identical.
@@ -226,7 +267,7 @@ restart, so `start.sh` copies everything at once. The paths in section 1 are the
 
 ## Report to the owner (Hebrew)
 
-1. The inventory table from step 2.
+1. The table from step 2d, and what `find_refs.py` found unresolved.
 2. The changes, one line each, with the commit.
 3. The before/after comparison of section 5: each diff OK / FAIL, the expected differences listed, and the
    behaviour check per question.
