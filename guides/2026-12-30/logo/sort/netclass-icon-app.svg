@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img"><title>NetClass</title>
+<rect width="512" height="512" rx="112" fill="#0B1A33"/><g transform="translate(56,56) scale(4.0)">
+<rect x="10" y="10" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="19" y="10" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="28" y="10" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="10" y="19" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="19" y="19" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="28" y="19" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="10" y="28" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="19" y="28" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="28" y="28" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="10" y="37" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="19" y="37" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="28" y="37" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="10" y="46" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="19" y="46" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="28" y="46" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="10" y="55" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="19" y="55" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="28" y="55" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="10" y="64" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="19" y="64" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="28" y="64" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="10" y="73" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="19" y="73" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="28" y="73" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="10" y="82" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="19" y="82" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="28" y="82" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<polygon points="36,10 45.5,10 65.5,90 56,90" fill="#E2E8F0"/>
+<polygon points="47,10 51.5,10 71.5,90 67,90" fill="#5B86AB"/>
+<rect x="65" y="10" width="7" height="80" rx="1.5" fill="#3B82F6"/>
+<rect x="74" y="10" width="7" height="80" rx="1.5" fill="#38BDF8"/>
+<rect x="83" y="10" width="7" height="80" rx="1.5" fill="#2DD4BF"/>
+</g>
+</svg>

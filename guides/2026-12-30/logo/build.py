@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""NetClass logo: one source for every file in this folder.
+"""NetClass logo: one source for every file in prism/ and sort/.
 
-  python3 build.py            # SVGs, PNGs, GIF and MP4 (needs rsvg-convert and ffmpeg)
-  python3 build.py --svg      # SVGs only
+  python3 build.py              # both versions: SVGs, PNGs, GIF and MP4 (needs rsvg-convert and ffmpeg)
+  python3 build.py prism --svg  # one version, SVGs only
 
-The mark is an N built from bars, like books on a shelf, whose diagonal is a prism: the gray bars on the left are
-the raw addresses, the prism turns gray into color, the colored bars on the right are the classes. The animation:
-light runs the way an N is written, up the left stem, down the prism and up the right stem, gray before the
-prism and colored after it. The wordmark is Inter Display SemiBold
-(SIL Open Font License), converted to paths so the files need no font.
+Both marks are an N built from bars, like books on a shelf, about classifying addresses:
+  prism  The diagonal is a prism. Gray bars on the left (raw addresses), the prism turns gray into color, colored
+         bars on the right (the classes). Animated: light runs the way an N is written, up the left stem, down
+         the prism and up the right stem, gray before the prism and colored after it.
+  sort   The left stem is a grid of small squares in three mixed colors (unsorted addresses), the right stem is
+         three solid bars, one color each (sorted). Animated: a square leaves the grid, travels down the
+         diagonal, and the bar of its color lights up when it lands.
+The wordmark is Inter Display SemiBold (SIL Open Font License), converted to paths so the files need no font.
 """
 from __future__ import annotations
 
-import math
 import shutil
 import subprocess
 import sys
@@ -29,9 +31,11 @@ FONT = Path("/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf")
 
 PALETTE = {
     "light": dict(stem=["#475569", "#64748B", "#94A3B8"], gray="#94A3B8", glass="#FFFFFF",
-                  cls=["#2563EB", "#0EA5E9", "#14B8A6"], glow="#FFFFFF", net="#334155", klass="#2563EB", bg=None),
+                  cls=["#2563EB", "#0EA5E9", "#14B8A6"], glow="#FFFFFF", net="#334155", klass="#2563EB", bg=None,
+                  diag=["#1E3A5F", "#7FA8C9"]),
     "dark": dict(stem=["#CBD5E1", "#94A3B8", "#64748B"], gray="#94A3B8", glass="#FFFFFF",
-                 cls=["#3B82F6", "#38BDF8", "#2DD4BF"], glow="#FFFFFF", net="#F1F5F9", klass="#60A5FA", bg="#0B1A33"),
+                 cls=["#3B82F6", "#38BDF8", "#2DD4BF"], glow="#FFFFFF", net="#F1F5F9", klass="#60A5FA", bg="#0B1A33",
+                 diag=["#E2E8F0", "#5B86AB"]),
 }
 
 # ---- the mark, in a 100 x 100 box -------------------------------------------------------------------------
@@ -60,7 +64,7 @@ def prism_poly(y0: float, y1: float) -> str:
     return f"{prism_x(y0):.2f},{y0:.2f} {prism_x(y0) + bw:.2f},{y0:.2f} {prism_x(y1) + bw:.2f},{y1:.2f} {prism_x(y1):.2f},{y1:.2f}"
 
 
-def mark_static(p: dict) -> str:
+def prism_static(p: dict) -> str:
     c1, c2, c3 = p["cls"]
     s = [f'<defs><linearGradient id="nc-prism" gradientUnits="userSpaceOnUse" x1="0" y1="{TOP}" x2="0" y2="{BOT}">'
          f'<stop offset="0" stop-color="{p["gray"]}"/><stop offset=".5" stop-color="{c1}"/>'
@@ -87,10 +91,10 @@ def window(ph: float, name: str, j: int = 0) -> float | None:
     return (ph - a) / (b - a) if a <= ph <= b else None
 
 
-def mark_frame(p: dict, t: float) -> str:
-    """The animation at time t, drawn as a still (for GIF and MP4); same motion as mark_animated."""
+def prism_frame(p: dict, t: float) -> str:
+    """The animation at time t, drawn as a still (for GIF and MP4); same motion as prism_animated."""
     ph = (t / CYCLE) % 1.0
-    s = [mark_static(p)]
+    s = [prism_static(p)]
     for side, xs in (("left", LEFT), ("right", RIGHT)):
         for j, x in enumerate(xs):
             k = window(ph, side, j)
@@ -104,7 +108,7 @@ def mark_frame(p: dict, t: float) -> str:
     return "\n".join(s)
 
 
-def mark_animated(p: dict) -> str:
+def prism_animated(p: dict) -> str:
     """The same motion in CSS, so the SVG moves by itself (README, browsers, slides)."""
     def keys(name: str, a: float, b: float, end: str) -> str:
         m = (a + b) / 2
@@ -121,13 +125,142 @@ def mark_animated(p: dict) -> str:
         keys("nc-r", *WINDOWS["right"], f"translate(0,-{RISE}px)"),
         "@media (prefers-reduced-motion:reduce){.nc-l,.nc-p,.nc-r{animation:none;opacity:0}}",
     ])
-    s = [f"<style>{css}</style>", mark_static(p)]
+    s = [f"<style>{css}</style>", prism_static(p)]
     for cls, xs in (("nc-l", LEFT), ("nc-r", RIGHT)):
         for j, x in enumerate(xs):
             s.append(f'<rect class="{cls}" style="animation-delay:{j * STAGGER * CYCLE:.3f}s" x="{x}" y="{BOT - SEG}" '
                      f'width="{W}" height="{SEG}" rx="1.5" fill="{p["glow"]}"/>')
     s.append(f'<polygon class="nc-p" points="{prism_poly(TOP, TOP + SEG)}" fill="{p["glow"]}"/>')
     return "\n".join(s)
+
+
+
+# ---- version "sort": mixed squares on the left, sorted bars on the right ----------------------------------
+GRID = [[0, 2, 1], [1, 0, 2], [2, 1, 0], [0, 0, 1], [2, 1, 2], [1, 2, 0], [0, 1, 1], [2, 0, 2], [1, 2, 0]]
+CELL, PITCH = 7, 9                      # square size and row pitch: 9 rows fill TOP..BOT
+BANDS = [(36, 56, 9.5), (47, 67, 4.5)]  # the diagonal: a bold stroke and a thin one (x top, x bottom, width)
+SORT_CYCLE = 3.6
+SOURCES = [(2, 2), (0, 2), (1, 2)]      # (row, column) of the square each packet leaves; its color = packet index
+LIFT, LAND, LIT = 0.10, 0.42, 0.64      # cycle shares: on the diagonal by LIFT, lands at LAND, bar dark again at LIT
+PKT = 6
+
+
+def band_cx(y: float) -> float:
+    xt, xb, bw = BANDS[0]
+    return xt + bw / 2 + (xb - xt) * (y - TOP) / (BOT - TOP)
+
+
+def cell_xy(r: int, c: int) -> tuple[float, float]:
+    return LEFT[c], TOP + r * PITCH
+
+
+def packet_path(i: int) -> list[tuple[float, float, float]]:
+    """(phase, x, y) points of packet i's centre: in its square, onto the diagonal, down to the bottom."""
+    r, c = SOURCES[i]
+    x0, y0 = cell_xy(r, c)
+    cx, cy = x0 + CELL / 2, y0 + CELL / 2
+    yb = BOT - 8
+    return [(0.0, cx, cy), (LIFT, band_cx(cy), cy), (LAND, band_cx(yb), yb)]
+
+
+def lerp_path(path, ph):
+    for (a, xa, ya), (b, xb, yb) in zip(path, path[1:]):
+        if a <= ph <= b:
+            k = (ph - a) / (b - a)
+            return xa + (xb - xa) * k, ya + (yb - ya) * k
+    return None
+
+
+def ramp(ph: float, pts: list[tuple[float, float]]) -> float:
+    """Piecewise linear value over the cycle, like CSS keyframes."""
+    for (a, va), (b, vb) in zip(pts, pts[1:]):
+        if a <= ph <= b:
+            return va + (vb - va) * (ph - a) / (b - a) if b > a else vb
+    return pts[-1][1]
+
+
+PKT_OP = [(0, 0), (0.04, 1), (LAND - 0.04, 1), (LAND, 0), (1, 0)]
+FLASH_OP = [(0, 0), (LAND, 0), ((LAND + LIT) / 2, 0.55), (LIT, 0), (1, 0)]
+SRC_OP = [(0, 1), (0.05, 0.25), (0.62, 0.25), (0.78, 1), (1, 1)]
+
+
+def sort_static(p: dict, src_op: dict | None = None) -> str:
+    s = []
+    for r, row in enumerate(GRID):
+        for c, k in enumerate(row):
+            x, y = cell_xy(r, c)
+            op = (src_op or {}).get((r, c))
+            extra = f' opacity="{op:.3f}"' if op is not None and op < 0.999 else ""
+            s.append(f'<rect x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="1.2" fill="{p["cls"][k]}"{extra}/>')
+    for (xt, xb, bw), c in zip(BANDS, p["diag"]):
+        s.append(f'<polygon points="{xt},{TOP} {xt + bw},{TOP} {xb + bw},{BOT} {xb},{BOT}" fill="{c}"/>')
+    for x, c in zip(RIGHT, p["cls"]):
+        s.append(f'<rect x="{x}" y="{TOP}" width="{W}" height="{BOT - TOP}" rx="1.5" fill="{c}"/>')
+    return "\n".join(s)
+
+
+def sort_frame(p: dict, t: float) -> str:
+    n = len(SOURCES)
+    src, flashes, packets = {}, [], []
+    for i in range(n):
+        ph = ((t / SORT_CYCLE) - i / n) % 1.0
+        src[SOURCES[i]] = ramp(ph, SRC_OP)
+        flashes.append((RIGHT[i], ramp(ph, FLASH_OP)))
+        xy = lerp_path(packet_path(i), ph)
+        if xy:
+            packets.append((xy, ramp(ph, PKT_OP), p["cls"][i]))
+    s = [sort_static(p, src)]
+    for x, a in flashes:
+        if a > 0.01:
+            s.append(f'<rect x="{x}" y="{TOP}" width="{W}" height="{BOT - TOP}" rx="1.5" fill="{p["glow"]}" opacity="{a:.3f}"/>')
+    for (x, y), op, c in packets:
+        if op > 0.01:
+            s.append(f'<rect x="{x - PKT / 2:.2f}" y="{y - PKT / 2:.2f}" width="{PKT}" height="{PKT}" rx="1.2" fill="{c}" '
+                     f'stroke="{p["glow"]}" stroke-width=".8" opacity="{op:.3f}"/>')
+    return "\n".join(s)
+
+
+def sort_animated(p: dict) -> str:
+    n = len(SOURCES)
+
+    def kf(name: str, pts: list[tuple[float, float]], prop: str) -> str:
+        return f"@keyframes {name}{{" + "".join(f"{a * 100:.1f}%{{{prop}:{v}}}" for a, v in pts) + "}"
+
+    css = [f".nc-a{{animation-duration:{SORT_CYCLE}s;animation-iteration-count:infinite;animation-timing-function:linear}}",
+           ".nc-k{opacity:0}",
+           kf("nc-src", SRC_OP, "opacity"), kf("nc-fl", FLASH_OP, "opacity")]
+    body = []
+    for i in range(n):
+        path = packet_path(i)
+        x0, y0 = path[0][1], path[0][2]
+        moves = [(a, f"translate({x - x0:.2f}px,{y - y0:.2f}px)") for a, x, y in path] + [(1.0, None)]
+        moves[-1] = (1.0, moves[-2][1])
+        frames = "".join(f"{a * 100:.1f}%{{transform:{tr}}}" for a, tr in moves)
+        ops = "".join(f"{a * 100:.1f}%{{opacity:{v}}}" for a, v in PKT_OP)
+        css.append(f"@keyframes nc-m{i}{{{frames}}}@keyframes nc-o{i}{{{ops}}}")
+        d = i * SORT_CYCLE / n
+        body.append(f'<rect class="nc-a nc-k" style="animation-name:nc-m{i},nc-o{i};animation-delay:{d:.2f}s" '
+                    f'x="{x0 - PKT / 2:.2f}" y="{y0 - PKT / 2:.2f}" width="{PKT}" height="{PKT}" rx="1.2" '
+                    f'fill="{p["cls"][i]}" stroke="{p["glow"]}" stroke-width=".8"/>')
+    css.append("@media (prefers-reduced-motion:reduce){.nc-a{animation:none}.nc-k,.nc-f{opacity:0}}")
+    # the static mark, with the three source squares animated in place
+    static = sort_static(p).split("\n")
+    for i, (r, c) in enumerate(SOURCES):
+        idx = r * 3 + c
+        d = i * SORT_CYCLE / n
+        static[idx] = static[idx].replace("<rect ", f'<rect class="nc-a" style="animation-name:nc-src;animation-delay:{d:.2f}s" ', 1)
+    flashes = []
+    for i, x in enumerate(RIGHT):
+        d = i * SORT_CYCLE / n
+        flashes.append(f'<rect class="nc-a nc-f" style="animation-name:nc-fl;animation-delay:{d:.2f}s;opacity:0" x="{x}" y="{TOP}" '
+                       f'width="{W}" height="{BOT - TOP}" rx="1.5" fill="{p["glow"]}"/>')
+    return "\n".join([f"<style>{''.join(css)}</style>", *static, *flashes, *body])
+
+
+MARKS = {
+    "prism": dict(static=prism_static, frame=prism_frame, animated=prism_animated, cycle=CYCLE),
+    "sort": dict(static=sort_static, frame=sort_frame, animated=sort_animated, cycle=SORT_CYCLE),
+}
 
 
 # ---- the wordmark, as paths -------------------------------------------------------------------------------
@@ -222,58 +355,64 @@ def icon(inner: str, bg: str | None, rounded: bool = False) -> str:
     return svg(512, 512, back + mark_at(inner, 56, 56, 400), bg)
 
 
-def build_svgs() -> dict[str, str]:
+def build_svgs(name: str) -> Path:
+    m, out = MARKS[name], HERE / name
+    out.mkdir(exist_ok=True)
     L, D = PALETTE["light"], PALETTE["dark"]
+    st, an = m["static"], m["animated"]
     files = {
-        "netclass-logo-light.svg": horizontal(L, mark_static(L), None),
-        "netclass-logo-dark.svg": horizontal(D, mark_static(D), D["bg"]),
-        "netclass-logo-stacked-light.svg": stacked(L, mark_static(L), None),
-        "netclass-logo-stacked-dark.svg": stacked(D, mark_static(D), D["bg"]),
-        "netclass-icon.svg": icon(mark_static(L), None),
-        "netclass-icon-app.svg": icon(mark_static(D), D["bg"], rounded=True),
-        "netclass-logo-animated-light.svg": horizontal(L, mark_animated(L), None),
-        "netclass-logo-animated-dark.svg": horizontal(D, mark_animated(D), D["bg"]),
-        "netclass-icon-animated.svg": icon(mark_animated(D), D["bg"], rounded=True),
+        "netclass-logo-light.svg": horizontal(L, st(L), None),
+        "netclass-logo-dark.svg": horizontal(D, st(D), D["bg"]),
+        "netclass-logo-stacked-light.svg": stacked(L, st(L), None),
+        "netclass-logo-stacked-dark.svg": stacked(D, st(D), D["bg"]),
+        "netclass-icon.svg": icon(st(L), None),
+        "netclass-icon-app.svg": icon(st(D), D["bg"], rounded=True),
+        "netclass-logo-animated-light.svg": horizontal(L, an(L), None),
+        "netclass-logo-animated-dark.svg": horizontal(D, an(D), D["bg"]),
+        "netclass-icon-animated.svg": icon(an(D), D["bg"], rounded=True),
     }
-    for name, text in files.items():
-        (HERE / name).write_text(text, encoding="utf-8")
-    return files
+    for fname, text in files.items():
+        (out / fname).write_text(text, encoding="utf-8")
+    return out
 
 
 def run(cmd: list[str]) -> None:
     subprocess.run(cmd, check=True, capture_output=True)
 
 
-def build_raster() -> None:
-    for name, width in [("netclass-logo-light", 2000), ("netclass-logo-dark", 2000),
-                        ("netclass-logo-stacked-light", 1200), ("netclass-logo-stacked-dark", 1200),
-                        ("netclass-icon", 1024), ("netclass-icon-app", 1024)]:
-        run(["rsvg-convert", "-w", str(width), "-o", str(HERE / f"{name}.png"), str(HERE / f"{name}.svg")])
-    # Animation frames from the same state_at as the CSS, then GIF (palette) and MP4.
+def build_raster(name: str) -> None:
+    m, out = MARKS[name], HERE / name
+    for fname, width in [("netclass-logo-light", 2000), ("netclass-logo-dark", 2000),
+                         ("netclass-logo-stacked-light", 1200), ("netclass-logo-stacked-dark", 1200),
+                         ("netclass-icon", 1024), ("netclass-icon-app", 1024)]:
+        run(["rsvg-convert", "-w", str(width), "-o", str(out / f"{fname}.png"), str(out / f"{fname}.svg")])
+    # Animation frames from the same functions as the CSS, then GIF (palette) and MP4.
     D, L = PALETTE["dark"], PALETTE["light"]
     fps = 30
-    n = int(CYCLE * fps)
+    n = int(round(m["cycle"] * fps))
     for variant, p, bg in [("dark", D, D["bg"]), ("light", L, "#FFFFFF")]:
         with tempfile.TemporaryDirectory() as tmp:
             for i in range(n):
                 f = Path(tmp) / f"f{i:04d}.svg"
-                f.write_text(horizontal(p, mark_frame(p, i / fps), bg), encoding="utf-8")
+                f.write_text(horizontal(p, m["frame"](p, i / fps), bg), encoding="utf-8")
                 run(["rsvg-convert", "-w", "960", "-o", str(Path(tmp) / f"f{i:04d}.png"), str(f)])
             frames = str(Path(tmp) / "f%04d.png")
-            gif = HERE / f"netclass-logo-animated-{variant}.gif"
             run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", frames, "-vf",
                  "split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a",
-                 "-loop", "0", str(gif)])
+                 "-loop", "0", str(out / f"netclass-logo-animated-{variant}.gif")])
             if variant == "dark":
                 run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", frames, "-vf",
                      "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p,loop=2:size=" + str(n),
-                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", str(HERE / "netclass-logo-animated.mp4")])
+                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", str(out / "netclass-logo-animated.mp4")])
 
 
 if __name__ == "__main__":
-    build_svgs()
-    if "--svg" not in sys.argv:
-        if not (shutil.which("rsvg-convert") and shutil.which("ffmpeg")):
-            sys.exit("rsvg-convert and ffmpeg are needed for PNG/GIF/MP4 (or run with --svg)")
-        build_raster()
-    print("\n".join(sorted(p.name for p in HERE.iterdir() if p.name != "build.py")))
+    names = [a for a in sys.argv[1:] if a in MARKS] or list(MARKS)
+    raster = "--svg" not in sys.argv
+    if raster and not (shutil.which("rsvg-convert") and shutil.which("ffmpeg")):
+        sys.exit("rsvg-convert and ffmpeg are needed for PNG/GIF/MP4 (or run with --svg)")
+    for name in names:
+        out = build_svgs(name)
+        if raster:
+            build_raster(name)
+        print(f"{name}/: " + ", ".join(sorted(f.name for f in out.iterdir())))

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img"><title>NetClass</title>
+<rect width="512" height="512" rx="112" fill="#0B1A33"/><g transform="translate(56,56) scale(4.0)">
+<style>.nc-a{animation-duration:3.6s;animation-iteration-count:infinite;animation-timing-function:linear}.nc-k{opacity:0}@keyframes nc-src{0.0%{opacity:1}5.0%{opacity:0.25}62.0%{opacity:0.25}78.0%{opacity:1}100.0%{opacity:1}}@keyframes nc-fl{0.0%{opacity:0}42.0%{opacity:0}53.0%{opacity:0.55}64.0%{opacity:0}100.0%{opacity:0}}@keyframes nc-m0{0.0%{transform:translate(0.00px,0.00px)}10.0%{transform:translate(14.62px,0.00px)}42.0%{transform:translate(27.25px,50.50px)}100.0%{transform:translate(27.25px,50.50px)}}@keyframes nc-o0{0.0%{opacity:0}4.0%{opacity:1}38.0%{opacity:1}42.0%{opacity:0}100.0%{opacity:0}}@keyframes nc-m1{0.0%{transform:translate(0.00px,0.00px)}10.0%{transform:translate(10.12px,0.00px)}42.0%{transform:translate(27.25px,68.50px)}100.0%{transform:translate(27.25px,68.50px)}}@keyframes nc-o1{0.0%{opacity:0}4.0%{opacity:1}38.0%{opacity:1}42.0%{opacity:0}100.0%{opacity:0}}@keyframes nc-m2{0.0%{transform:translate(0.00px,0.00px)}10.0%{transform:translate(12.38px,0.00px)}42.0%{transform:translate(27.25px,59.50px)}100.0%{transform:translate(27.25px,59.50px)}}@keyframes nc-o2{0.0%{opacity:0}4.0%{opacity:1}38.0%{opacity:1}42.0%{opacity:0}100.0%{opacity:0}}@media (prefers-reduced-motion:reduce){.nc-a{animation:none}.nc-k,.nc-f{opacity:0}}</style>
+<rect x="10" y="10" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="19" y="10" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect class="nc-a" style="animation-name:nc-src;animation-delay:1.20s" x="28" y="10" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="10" y="19" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="19" y="19" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect class="nc-a" style="animation-name:nc-src;animation-delay:2.40s" x="28" y="19" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="10" y="28" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="19" y="28" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect class="nc-a" style="animation-name:nc-src;animation-delay:0.00s" x="28" y="28" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="10" y="37" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="19" y="37" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="28" y="37" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="10" y="46" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="19" y="46" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="28" y="46" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="10" y="55" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="19" y="55" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="28" y="55" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="10" y="64" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="19" y="64" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="28" y="64" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="10" y="73" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="19" y="73" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<rect x="28" y="73" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="10" y="82" width="7" height="7" rx="1.2" fill="#38BDF8"/>
+<rect x="19" y="82" width="7" height="7" rx="1.2" fill="#2DD4BF"/>
+<rect x="28" y="82" width="7" height="7" rx="1.2" fill="#3B82F6"/>
+<polygon points="36,10 45.5,10 65.5,90 56,90" fill="#E2E8F0"/>
+<polygon points="47,10 51.5,10 71.5,90 67,90" fill="#5B86AB"/>
+<rect x="65" y="10" width="7" height="80" rx="1.5" fill="#3B82F6"/>
+<rect x="74" y="10" width="7" height="80" rx="1.5" fill="#38BDF8"/>
+<rect x="83" y="10" width="7" height="80" rx="1.5" fill="#2DD4BF"/>
+<rect class="nc-a nc-f" style="animation-name:nc-fl;animation-delay:0.00s;opacity:0" x="65" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-a nc-f" style="animation-name:nc-fl;animation-delay:1.20s;opacity:0" x="74" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-a nc-f" style="animation-name:nc-fl;animation-delay:2.40s;opacity:0" x="83" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-a nc-k" style="animation-name:nc-m0,nc-o0;animation-delay:0.00s" x="28.50" y="28.50" width="6" height="6" rx="1.2" fill="#3B82F6" stroke="#FFFFFF" stroke-width=".8"/>
+<rect class="nc-a nc-k" style="animation-name:nc-m1,nc-o1;animation-delay:1.20s" x="28.50" y="10.50" width="6" height="6" rx="1.2" fill="#38BDF8" stroke="#FFFFFF" stroke-width=".8"/>
+<rect class="nc-a nc-k" style="animation-name:nc-m2,nc-o2;animation-delay:2.40s" x="28.50" y="19.50" width="6" height="6" rx="1.2" fill="#2DD4BF" stroke="#FFFFFF" stroke-width=".8"/>
+</g>
+</svg>

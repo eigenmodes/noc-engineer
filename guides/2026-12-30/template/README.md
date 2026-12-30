@@ -1,4 +1,4 @@
-![NetClass](logo/netclass-logo-animated-dark.svg)
+![NetClass](logo/prism/netclass-logo-animated-dark.svg)
 
 # Department knowledge and skills for Rafiki
 

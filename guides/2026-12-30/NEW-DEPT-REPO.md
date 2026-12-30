@@ -59,7 +59,8 @@ tools/validate.py
 
 1. **Create the repo** on the internal git server, any name (`<dept-repo>` below). Copy everything in
    `template/` to its root, and this folder's `logo/` as `logo/` (the README shows
-   `logo/netclass-logo-animated-dark.svg`; `build.py` there is not needed in the new repo).
+   `logo/prism/netclass-logo-animated-dark.svg`; `logo/sort/` is the second version; `build.py` is not needed in
+   the new repo).
    Done when `python3 tools/validate.py .` prints `PASS`.
 2. **CODEOWNERS.** One line per team folder with the team's group; `skills/shared/`, `tools/`, `Jenkinsfile` and
    `CODEOWNERS` owned by Rafiki's owner. Done when every folder under `skills/` has a line.
