@@ -1,0 +1,7 @@
+# Every team owns its own folder. Rafiki's owner reviews shared/ and the gate itself.
+# Use the group names of your Git server (GitLab/Bitbucket/GitHub syntax is the same for these lines).
+/skills/noc/        @noc-team
+/skills/shared/     @rafiki-owner
+/tools/             @rafiki-owner
+/Jenkinsfile        @rafiki-owner
+/CODEOWNERS         @rafiki-owner

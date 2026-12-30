@@ -1,0 +1,9 @@
+// PR gate for the department skills repo: a merge to main needs this green.
+pipeline {
+  agent any
+  stages {
+    stage('Validate') {
+      steps { sh 'python3 tools/validate.py .' }
+    }
+  }
+}
