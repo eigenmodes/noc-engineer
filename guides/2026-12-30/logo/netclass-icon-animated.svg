@@ -1,25 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img"><title>NetClass</title>
 <rect width="512" height="512" rx="112" fill="#0B1A33"/><g transform="translate(56,56) scale(4.0)">
-<style>
-.nc-p{animation:nc-move 3.6s linear infinite;opacity:0}
-.nc-f{animation:nc-flash 3.6s linear infinite;opacity:0}
-@keyframes nc-move{0%{transform:translate(0,0);opacity:0;animation-timing-function:ease-in-out}
-5.0%{opacity:1}35.7%{opacity:1}42.0%{transform:translate(16.0px,64px);opacity:0}100%{transform:translate(16.0px,64px);opacity:0}}
-@keyframes nc-flash{0%,42.0%{opacity:0}53.0%{opacity:.55}64.0%,100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.nc-p,.nc-f{animation:none;opacity:0}}</style>
-<polygon points="36,10 45.5,10 65.5,90 56,90" fill="#E2E8F0"/>
-<polygon points="47,10 51.5,10 71.5,90 67,90" fill="#5B86AB"/>
+<style>.nc-l,.nc-p,.nc-r{animation-duration:3.2s;animation-iteration-count:infinite;animation-timing-function:linear;opacity:0}.nc-l{animation-name:nc-l}.nc-p{animation-name:nc-p}.nc-r{animation-name:nc-r}@keyframes nc-l{0%{transform:translate(0,0);opacity:0}15.0%{opacity:0.75}30.0%{transform:translate(0,-62px);opacity:0}100%{transform:translate(0,-62px);opacity:0}}@keyframes nc-p{0%{transform:translate(0,0);opacity:0}30.0%{transform:translate(0,0);opacity:0}42.5%{opacity:0.75}55.0%{transform:translate(13.17px,62px);opacity:0}100%{transform:translate(13.17px,62px);opacity:0}}@keyframes nc-r{0%{transform:translate(0,0);opacity:0}55.0%{transform:translate(0,0);opacity:0}70.0%{opacity:0.75}85.0%{transform:translate(0,-62px);opacity:0}100%{transform:translate(0,-62px);opacity:0}}@media (prefers-reduced-motion:reduce){.nc-l,.nc-p,.nc-r{animation:none;opacity:0}}</style>
+<defs><linearGradient id="nc-prism" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="90"><stop offset="0" stop-color="#94A3B8"/><stop offset=".5" stop-color="#3B82F6"/><stop offset=".78" stop-color="#38BDF8"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs>
 <rect x="10" y="10" width="7" height="80" rx="1.5" fill="#CBD5E1"/>
 <rect x="19" y="10" width="7" height="80" rx="1.5" fill="#94A3B8"/>
 <rect x="28" y="10" width="7" height="80" rx="1.5" fill="#64748B"/>
+<polygon points="36.00,10.00 48.00,10.00 65.00,90.00 53.00,90.00" fill="url(#nc-prism)"/>
+<line x1="39.00" y1="14" x2="56.00" y2="86" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
 <rect x="65" y="10" width="7" height="80" rx="1.5" fill="#3B82F6"/>
 <rect x="74" y="10" width="7" height="80" rx="1.5" fill="#38BDF8"/>
 <rect x="83" y="10" width="7" height="80" rx="1.5" fill="#2DD4BF"/>
-<rect class="nc-f" style="animation-delay:-3.60s" x="65" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
-<rect class="nc-f" style="animation-delay:-2.40s" x="74" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
-<rect class="nc-f" style="animation-delay:-1.20s" x="83" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
-<rect class="nc-p" style="animation-delay:-3.60s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#FBBF24"/>
-<rect class="nc-p" style="animation-delay:-2.40s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#FBBF24"/>
-<rect class="nc-p" style="animation-delay:-1.20s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#FBBF24"/>
+<rect class="nc-l" style="animation-delay:0.000s" x="10" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-l" style="animation-delay:0.096s" x="19" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-l" style="animation-delay:0.192s" x="28" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-r" style="animation-delay:0.000s" x="65" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-r" style="animation-delay:0.096s" x="74" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-r" style="animation-delay:0.192s" x="83" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<polygon class="nc-p" points="36.00,10.00 48.00,10.00 51.83,28.00 39.83,28.00" fill="#FFFFFF"/>
 </g>
 </svg>

@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 517.68359375 160" width="517.68359375" height="160" role="img"><title>NetClass</title><rect width="517.68359375" height="160" fill="#0B1A33"/>
 <g transform="translate(20,10) scale(1.4)">
-<polygon points="36,10 45.5,10 65.5,90 56,90" fill="#E2E8F0"/>
-<polygon points="47,10 51.5,10 71.5,90 67,90" fill="#5B86AB"/>
+<defs><linearGradient id="nc-prism" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="90"><stop offset="0" stop-color="#94A3B8"/><stop offset=".5" stop-color="#3B82F6"/><stop offset=".78" stop-color="#38BDF8"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs>
 <rect x="10" y="10" width="7" height="80" rx="1.5" fill="#CBD5E1"/>
 <rect x="19" y="10" width="7" height="80" rx="1.5" fill="#94A3B8"/>
 <rect x="28" y="10" width="7" height="80" rx="1.5" fill="#64748B"/>
+<polygon points="36.00,10.00 48.00,10.00 65.00,90.00 53.00,90.00" fill="url(#nc-prism)"/>
+<line x1="39.00" y1="14" x2="56.00" y2="86" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
 <rect x="65" y="10" width="7" height="80" rx="1.5" fill="#3B82F6"/>
 <rect x="74" y="10" width="7" height="80" rx="1.5" fill="#38BDF8"/>
 <rect x="83" y="10" width="7" height="80" rx="1.5" fill="#2DD4BF"/>

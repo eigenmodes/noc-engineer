@@ -1,26 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 517.68359375 160" width="517.68359375" height="160" role="img"><title>NetClass</title>
 <g transform="translate(20,10) scale(1.4)">
-<style>
-.nc-p{animation:nc-move 3.6s linear infinite;opacity:0}
-.nc-f{animation:nc-flash 3.6s linear infinite;opacity:0}
-@keyframes nc-move{0%{transform:translate(0,0);opacity:0;animation-timing-function:ease-in-out}
-5.0%{opacity:1}35.7%{opacity:1}42.0%{transform:translate(16.0px,64px);opacity:0}100%{transform:translate(16.0px,64px);opacity:0}}
-@keyframes nc-flash{0%,42.0%{opacity:0}53.0%{opacity:.55}64.0%,100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.nc-p,.nc-f{animation:none;opacity:0}}</style>
-<polygon points="36,10 45.5,10 65.5,90 56,90" fill="#1E3A5F"/>
-<polygon points="47,10 51.5,10 71.5,90 67,90" fill="#7FA8C9"/>
+<style>.nc-l,.nc-p,.nc-r{animation-duration:3.2s;animation-iteration-count:infinite;animation-timing-function:linear;opacity:0}.nc-l{animation-name:nc-l}.nc-p{animation-name:nc-p}.nc-r{animation-name:nc-r}@keyframes nc-l{0%{transform:translate(0,0);opacity:0}15.0%{opacity:0.75}30.0%{transform:translate(0,-62px);opacity:0}100%{transform:translate(0,-62px);opacity:0}}@keyframes nc-p{0%{transform:translate(0,0);opacity:0}30.0%{transform:translate(0,0);opacity:0}42.5%{opacity:0.75}55.0%{transform:translate(13.17px,62px);opacity:0}100%{transform:translate(13.17px,62px);opacity:0}}@keyframes nc-r{0%{transform:translate(0,0);opacity:0}55.0%{transform:translate(0,0);opacity:0}70.0%{opacity:0.75}85.0%{transform:translate(0,-62px);opacity:0}100%{transform:translate(0,-62px);opacity:0}}@media (prefers-reduced-motion:reduce){.nc-l,.nc-p,.nc-r{animation:none;opacity:0}}</style>
+<defs><linearGradient id="nc-prism" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="90"><stop offset="0" stop-color="#94A3B8"/><stop offset=".5" stop-color="#2563EB"/><stop offset=".78" stop-color="#0EA5E9"/><stop offset="1" stop-color="#14B8A6"/></linearGradient></defs>
 <rect x="10" y="10" width="7" height="80" rx="1.5" fill="#475569"/>
 <rect x="19" y="10" width="7" height="80" rx="1.5" fill="#64748B"/>
 <rect x="28" y="10" width="7" height="80" rx="1.5" fill="#94A3B8"/>
+<polygon points="36.00,10.00 48.00,10.00 65.00,90.00 53.00,90.00" fill="url(#nc-prism)"/>
+<line x1="39.00" y1="14" x2="56.00" y2="86" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
 <rect x="65" y="10" width="7" height="80" rx="1.5" fill="#2563EB"/>
 <rect x="74" y="10" width="7" height="80" rx="1.5" fill="#0EA5E9"/>
 <rect x="83" y="10" width="7" height="80" rx="1.5" fill="#14B8A6"/>
-<rect class="nc-f" style="animation-delay:-3.60s" x="65" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
-<rect class="nc-f" style="animation-delay:-2.40s" x="74" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
-<rect class="nc-f" style="animation-delay:-1.20s" x="83" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
-<rect class="nc-p" style="animation-delay:-3.60s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#F59E0B"/>
-<rect class="nc-p" style="animation-delay:-2.40s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#F59E0B"/>
-<rect class="nc-p" style="animation-delay:-1.20s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#F59E0B"/>
+<rect class="nc-l" style="animation-delay:0.000s" x="10" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-l" style="animation-delay:0.096s" x="19" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-l" style="animation-delay:0.192s" x="28" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-r" style="animation-delay:0.000s" x="65" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-r" style="animation-delay:0.096s" x="74" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-r" style="animation-delay:0.192s" x="83" y="72" width="7" height="18" rx="1.5" fill="#FFFFFF"/>
+<polygon class="nc-p" points="36.00,10.00 48.00,10.00 51.83,28.00 39.83,28.00" fill="#FFFFFF"/>
 </g>
 <path d="M180.48046875 107.0H190.01953125V79.9365234375C190.01953125 77.587890625 189.9833984375 72.962890625 189.7666015625 66.96484375C193.0546875 72.7822265625 195.9091796875 77.5517578125 197.4267578125 79.97265625L214.4814453125 107.0H224.8154296875V53.162109375H215.240234375V82.501953125C215.240234375 84.6337890625 215.3125 89.1142578125 215.45703125 93.1611328125C213.3251953125 89.3310546875 210.9404296875 85.2119140625 209.67578125 83.1884765625L190.7783203125 53.162109375H180.48046875Z" fill="#334155"/>
 <path d="M250.1806640625 107.8671875C259.10546875 107.8671875 266.1875 102.7001953125 267.6328125 95.220703125H259.10546875C258.0576171875 98.47265625 254.986328125 100.6767578125 250.3974609375 100.6767578125C244.2548828125 100.6767578125 240.7138671875 96.521484375 240.4970703125 90.306640625H268.1025390625V87.8134765625C268.1025390625 76.1064453125 260.8037109375 67.9765625 249.8193359375 67.9765625C239.1240234375 67.9765625 231.572265625 76.359375 231.572265625 87.9580078125C231.572265625 99.5205078125 238.7265625 107.8671875 250.1806640625 107.8671875ZM240.5693359375 84.01953125C241.18359375 78.5634765625 244.6884765625 75.203125 249.9638671875 75.203125C255.2392578125 75.203125 258.7802734375 78.5634765625 259.3583984375 84.01953125Z" fill="#334155"/>

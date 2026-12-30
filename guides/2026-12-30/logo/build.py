@@ -4,9 +4,10 @@
   python3 build.py            # SVGs, PNGs, GIF and MP4 (needs rsvg-convert and ffmpeg)
   python3 build.py --svg      # SVGs only
 
-The mark is an N built from bars, like books on a shelf: the left stem is the raw address space (grays), the
-diagonal is the classifier, the right stem is the classes (three colors). The animation: addresses (small amber
-squares) travel down the diagonal and the class they land in lights up. The wordmark is Inter Display SemiBold
+The mark is an N built from bars, like books on a shelf, whose diagonal is a prism: the gray bars on the left are
+the raw addresses, the prism turns gray into color, the colored bars on the right are the classes. The animation:
+light runs the way an N is written, up the left stem, down the prism and up the right stem, gray before the
+prism and colored after it. The wordmark is Inter Display SemiBold
 (SIL Open Font License), converted to paths so the files need no font.
 """
 from __future__ import annotations
@@ -27,95 +28,105 @@ HERE = Path(__file__).resolve().parent
 FONT = Path("/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf")
 
 PALETTE = {
-    "light": dict(stem=["#475569", "#64748B", "#94A3B8"], diag=["#1E3A5F", "#7FA8C9"],
-                  cls=["#2563EB", "#0EA5E9", "#14B8A6"], packet="#F59E0B", flash="#FFFFFF",
-                  net="#334155", klass="#2563EB", bg=None),
-    "dark": dict(stem=["#CBD5E1", "#94A3B8", "#64748B"], diag=["#E2E8F0", "#5B86AB"],
-                 cls=["#3B82F6", "#38BDF8", "#2DD4BF"], packet="#FBBF24", flash="#FFFFFF",
-                 net="#F1F5F9", klass="#60A5FA", bg="#0B1A33"),
+    "light": dict(stem=["#475569", "#64748B", "#94A3B8"], gray="#94A3B8", glass="#FFFFFF",
+                  cls=["#2563EB", "#0EA5E9", "#14B8A6"], glow="#FFFFFF", net="#334155", klass="#2563EB", bg=None),
+    "dark": dict(stem=["#CBD5E1", "#94A3B8", "#64748B"], gray="#94A3B8", glass="#FFFFFF",
+                 cls=["#3B82F6", "#38BDF8", "#2DD4BF"], glow="#FFFFFF", net="#F1F5F9", klass="#60A5FA", bg="#0B1A33"),
 }
 
 # ---- the mark, in a 100 x 100 box -------------------------------------------------------------------------
-W, GAP, TOP, BOT = 7, 2, 10, 90
+# An N whose diagonal is a prism: gray bars (the raw addresses) on the left, the prism turns gray into color,
+# the classes come out as colored bars on the right. The light runs the way an N is written: up the left
+# stem, down the prism, up the right stem, gray before the prism and colored after it.
+W, TOP, BOT = 7, 10, 90
 LEFT = [10, 19, 28]
 RIGHT = [65, 74, 83]
-DIAG = [(36, 56, 9.5), (47, 67, 4.5)]   # (x at the top, x at the bottom, width) of each band: a bold stroke and a thin one
-CYCLE = 3.6                             # seconds
-PACKETS = 3
-TRAVEL = 0.42                           # share of the cycle a packet spends on the diagonal
-FLASH = 0.22                            # share of the cycle the class stays lit after a packet lands
+PRISM = (36, 53, 12)                    # x of its left edge at the top, at the bottom; width
+CYCLE = 3.2                             # seconds
+SEG = 18                                # height of the moving light
+RISE = BOT - TOP - SEG
+STAGGER = 0.03                          # share of the cycle between neighbouring bars
+WINDOWS = {"left": (0.0, 0.30), "prism": (0.30, 0.55), "right": (0.55, 0.85)}
+GLOW = 0.75                             # peak opacity of the light
+
+
+def prism_x(y: float) -> float:
+    xt, xb, _ = PRISM
+    return xt + (xb - xt) * (y - TOP) / (BOT - TOP)
+
+
+def prism_poly(y0: float, y1: float) -> str:
+    bw = PRISM[2]
+    return f"{prism_x(y0):.2f},{y0:.2f} {prism_x(y0) + bw:.2f},{y0:.2f} {prism_x(y1) + bw:.2f},{y1:.2f} {prism_x(y1):.2f},{y1:.2f}"
 
 
 def mark_static(p: dict) -> str:
-    s = []
-    for (xt, xb, bw), c in zip(DIAG, p["diag"]):
-        s.append(f'<polygon points="{xt},{TOP} {xt + bw},{TOP} {xb + bw},{BOT} {xb},{BOT}" fill="{c}"/>')
+    c1, c2, c3 = p["cls"]
+    s = [f'<defs><linearGradient id="nc-prism" gradientUnits="userSpaceOnUse" x1="0" y1="{TOP}" x2="0" y2="{BOT}">'
+         f'<stop offset="0" stop-color="{p["gray"]}"/><stop offset=".5" stop-color="{c1}"/>'
+         f'<stop offset=".78" stop-color="{c2}"/><stop offset="1" stop-color="{c3}"/></linearGradient></defs>']
     for x, c in zip(LEFT, p["stem"]):
         s.append(f'<rect x="{x}" y="{TOP}" width="{W}" height="{BOT - TOP}" rx="1.5" fill="{c}"/>')
+    s.append(f'<polygon points="{prism_poly(TOP, BOT)}" fill="url(#nc-prism)"/>')
+    # a facet: the glass edge of the prism
+    s.append(f'<line x1="{prism_x(TOP) + 3:.2f}" y1="{TOP + 4}" x2="{prism_x(BOT) + 3:.2f}" y2="{BOT - 4}" '
+             f'stroke="{p["glass"]}" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>')
     for x, c in zip(RIGHT, p["cls"]):
         s.append(f'<rect x="{x}" y="{TOP}" width="{W}" height="{BOT - TOP}" rx="1.5" fill="{c}"/>')
     return "\n".join(s)
 
 
-def packet_xy(u: float) -> tuple[float, float]:
-    """Position along the centre line of the first diagonal band, u from 0 (top) to 1 (bottom)."""
-    xt, xb, bw = DIAG[0]
-    y = TOP + 5 + (BOT - TOP - 16) * u
-    return xt + bw / 2 + (xb - xt) * (y - TOP) / (BOT - TOP), y
+def tri(k: float) -> float:
+    """Opacity over a window: 0 -> GLOW -> 0, linear like the CSS keyframes."""
+    return GLOW * (1 - abs(2 * k - 1)) if 0 <= k <= 1 else 0.0
 
 
-def ease(u: float) -> float:
-    return u * u * (3 - 2 * u)
-
-
-def state_at(t: float):
-    """Packets (x, y, opacity) and the light on each class at time t; used for GIF/MP4 frames."""
-    packets, flash = [], [0.0] * PACKETS
-    for i in range(PACKETS):
-        ph = ((t / CYCLE) - i / PACKETS) % 1.0
-        if ph < TRAVEL:
-            u = ease(ph / TRAVEL)
-            op = min(1.0, ph / 0.05) * (1.0 if u < 0.9 else max(0.0, (1 - u) / 0.1))
-            x, y = packet_xy(u)
-            packets.append((x, y, op))
-        elif ph < TRAVEL + FLASH:
-            k = (ph - TRAVEL) / FLASH
-            flash[i] = math.sin(math.pi * k) * 0.55
-    return packets, flash
+def window(ph: float, name: str, j: int = 0) -> float | None:
+    a, b = WINDOWS[name]
+    a, b = a + j * STAGGER, b + j * STAGGER
+    return (ph - a) / (b - a) if a <= ph <= b else None
 
 
 def mark_frame(p: dict, t: float) -> str:
-    packets, flash = state_at(t)
+    """The animation at time t, drawn as a still (for GIF and MP4); same motion as mark_animated."""
+    ph = (t / CYCLE) % 1.0
     s = [mark_static(p)]
-    for x, a in zip(RIGHT, flash):
-        if a > 0.01:
-            s.append(f'<rect x="{x}" y="{TOP}" width="{W}" height="{BOT - TOP}" rx="1.5" fill="{p["flash"]}" opacity="{a:.3f}"/>')
-    for x, y, op in packets:
-        if op > 0.01:
-            s.append(f'<rect x="{x - 3.5:.2f}" y="{y - 3.5:.2f}" width="7" height="7" rx="1.5" fill="{p["packet"]}" opacity="{op:.3f}"/>')
+    for side, xs in (("left", LEFT), ("right", RIGHT)):
+        for j, x in enumerate(xs):
+            k = window(ph, side, j)
+            if k is not None and tri(k) > 0.01:
+                y = BOT - SEG - RISE * k
+                s.append(f'<rect x="{x}" y="{y:.2f}" width="{W}" height="{SEG}" rx="1.5" fill="{p["glow"]}" opacity="{tri(k):.3f}"/>')
+    k = window(ph, "prism")
+    if k is not None and tri(k) > 0.01:
+        y = TOP + RISE * k
+        s.append(f'<polygon points="{prism_poly(y, y + SEG)}" fill="{p["glow"]}" opacity="{tri(k):.3f}"/>')
     return "\n".join(s)
 
 
 def mark_animated(p: dict) -> str:
-    """The same motion as state_at, in CSS, so the SVG moves by itself (README, browsers, slides)."""
-    x0, y0 = packet_xy(0)
-    x1, y1 = packet_xy(1)
-    dx, dy = x1 - x0, y1 - y0
-    tr, fl = TRAVEL * 100, (TRAVEL + FLASH) * 100
-    css = f"""
-.nc-p{{animation:nc-move {CYCLE}s linear infinite;opacity:0}}
-.nc-f{{animation:nc-flash {CYCLE}s linear infinite;opacity:0}}
-@keyframes nc-move{{0%{{transform:translate(0,0);opacity:0;animation-timing-function:ease-in-out}}
-{tr * 0.12:.1f}%{{opacity:1}}{tr * 0.85:.1f}%{{opacity:1}}{tr:.1f}%{{transform:translate({dx}px,{dy}px);opacity:0}}100%{{transform:translate({dx}px,{dy}px);opacity:0}}}}
-@keyframes nc-flash{{0%,{tr:.1f}%{{opacity:0}}{(tr + fl) / 2:.1f}%{{opacity:.55}}{fl:.1f}%,100%{{opacity:0}}}}
-@media (prefers-reduced-motion:reduce){{.nc-p,.nc-f{{animation:none;opacity:0}}}}"""
+    """The same motion in CSS, so the SVG moves by itself (README, browsers, slides)."""
+    def keys(name: str, a: float, b: float, end: str) -> str:
+        m = (a + b) / 2
+        return (f"@keyframes {name}{{0%{{transform:translate(0,0);opacity:0}}"
+                + (f"{a * 100:.1f}%{{transform:translate(0,0);opacity:0}}" if a > 0 else "")
+                + f"{m * 100:.1f}%{{opacity:{GLOW}}}{b * 100:.1f}%{{transform:{end};opacity:0}}"
+                + f"100%{{transform:{end};opacity:0}}}}")
+    dx = prism_x(TOP + RISE) - prism_x(TOP)
+    css = "".join([
+        f".nc-l,.nc-p,.nc-r{{animation-duration:{CYCLE}s;animation-iteration-count:infinite;animation-timing-function:linear;opacity:0}}",
+        ".nc-l{animation-name:nc-l}.nc-p{animation-name:nc-p}.nc-r{animation-name:nc-r}",
+        keys("nc-l", *WINDOWS["left"], f"translate(0,-{RISE}px)"),
+        keys("nc-p", *WINDOWS["prism"], f"translate({dx:.2f}px,{RISE}px)"),
+        keys("nc-r", *WINDOWS["right"], f"translate(0,-{RISE}px)"),
+        "@media (prefers-reduced-motion:reduce){.nc-l,.nc-p,.nc-r{animation:none;opacity:0}}",
+    ])
     s = [f"<style>{css}</style>", mark_static(p)]
-    for i, x in enumerate(RIGHT):
-        d = -CYCLE + i * CYCLE / PACKETS
-        s.append(f'<rect class="nc-f" style="animation-delay:{d:.2f}s" x="{x}" y="{TOP}" width="{W}" height="{BOT - TOP}" rx="1.5" fill="{p["flash"]}"/>')
-    for i in range(PACKETS):
-        d = -CYCLE + i * CYCLE / PACKETS
-        s.append(f'<rect class="nc-p" style="animation-delay:{d:.2f}s" x="{x0 - 3.5:.2f}" y="{y0 - 3.5:.2f}" width="7" height="7" rx="1.5" fill="{p["packet"]}"/>')
+    for cls, xs in (("nc-l", LEFT), ("nc-r", RIGHT)):
+        for j, x in enumerate(xs):
+            s.append(f'<rect class="{cls}" style="animation-delay:{j * STAGGER * CYCLE:.3f}s" x="{x}" y="{BOT - SEG}" '
+                     f'width="{W}" height="{SEG}" rx="1.5" fill="{p["glow"]}"/>')
+    s.append(f'<polygon class="nc-p" points="{prism_poly(TOP, TOP + SEG)}" fill="{p["glow"]}"/>')
     return "\n".join(s)
 
 
@@ -251,7 +262,7 @@ def build_raster() -> None:
             frames = str(Path(tmp) / "f%04d.png")
             gif = HERE / f"netclass-logo-animated-{variant}.gif"
             run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", frames, "-vf",
-                 "split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none",
+                 "split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a",
                  "-loop", "0", str(gif)])
             if variant == "dark":
                 run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", frames, "-vf",
