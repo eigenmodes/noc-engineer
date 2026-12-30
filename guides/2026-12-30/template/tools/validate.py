@@ -15,7 +15,7 @@ Rules (Hermes v0.22.5 behaviour in brackets):
   links      references/, scripts/, assets/, templates/ files named in SKILL.md exist
   paths      no $HERMES_HOME/skills or /opt/.../skills paths [skills here are not copied there]; no /home/
   files      no secrets, keys, .env, kubeconfigs, or context files (CLAUDE.md, AGENTS.md, .cursorrules)
-  size       no file over 1 MiB
+  size       no file over 1 MiB under skills/ (what Rafiki reads; the logos at the root are bigger)
 Exit code: 0 pass, 1 fail.
 """
 from __future__ import annotations
@@ -143,7 +143,7 @@ def validate(repo: Path, reserved: set[str] | None = None) -> list[str]:
                 or p.name.lower().startswith("kubeconfig"):
             fails.append(f"FAIL {rel}: secrets, keys and context files never go in this repo")
             continue
-        if p.stat().st_size > MAX_BYTES:
+        if rel.parts[0] == "skills" and p.stat().st_size > MAX_BYTES:
             fails.append(f"FAIL {rel}: over 1 MiB")
         if p.suffix.lower() in TEXT_SUFFIX and rel.parts[:2] != ("tools", "validate.py"):
             text = p.read_text(encoding="utf-8", errors="replace")

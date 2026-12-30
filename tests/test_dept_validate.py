@@ -32,6 +32,15 @@ def test_template_passes_and_does_not_clash_with_rafiki(tmp_path):
     assert dv.validate(repo(tmp_path), dv.reserved_names([Path(__file__).parents[1] / "skills"])) == []
 
 
+def test_logos_at_the_root_pass(tmp_path):
+    """NEW-DEPT-REPO.md step 1 copies both logos next to README.md; the size limit is for skills/ only."""
+    r = repo(tmp_path)
+    for logo in ("netclass-logo.png", "netclass-logo-animated.gif"):
+        shutil.copy(GUIDE / logo, r / logo)
+    assert (r / "netclass-logo.png").stat().st_size > dv.MAX_BYTES
+    assert dv.validate(r) == []
+
+
 def test_layout_team_and_names(tmp_path):
     r = repo(tmp_path)
     w(r, "skills/noc/rules-check/SKILL.md", skill("rules-check"))            # no team prefix

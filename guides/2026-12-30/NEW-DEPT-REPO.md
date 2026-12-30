@@ -58,7 +58,8 @@ tools/validate.py
 ## Steps
 
 1. **Create the repo** on the internal git server, any name (`<dept-repo>` below). Copy everything in
-   `template/` to its root, and `netclass-logo.png` from this folder next to `README.md` (the README shows it).
+   `template/` to its root, and both logos from this folder next to `README.md`: `netclass-logo.png` (the README
+   shows it) and `netclass-logo-animated.gif`.
    Done when `python3 tools/validate.py .` prints `PASS`.
 2. **CODEOWNERS.** One line per team folder with the team's group; `skills/shared/`, `tools/`, `Jenkinsfile` and
    `CODEOWNERS` owned by Rafiki's owner. Done when every folder under `skills/` has a line.
@@ -100,4 +101,4 @@ a skill outside `skills/<team>/<skill>/`, a team folder without `DESCRIPTION.md`
 folder or lacks the team prefix, a missing or too long description, a duplicate name (or, in Rafiki's build, a
 name Rafiki already uses), a file named in `SKILL.md` that does not exist, a `$HERMES_HOME/skills` or `/home/`
 path, anything that looks like a secret or a context file (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`), and files
-over 1 MiB. Test: `tests/test_dept_validate.py` in Rafiki's repo.
+over 1 MiB under `skills/`. Test: `tests/test_dept_validate.py` in Rafiki's repo.
