@@ -32,12 +32,14 @@ def test_template_passes_and_does_not_clash_with_rafiki(tmp_path):
     assert dv.validate(repo(tmp_path), dv.reserved_names([Path(__file__).parents[1] / "skills"])) == []
 
 
-def test_logos_at_the_root_pass(tmp_path):
-    """NEW-DEPT-REPO.md step 1 copies both logos next to README.md; the size limit is for skills/ only."""
+def test_logo_folder_and_large_files_outside_skills_pass(tmp_path):
+    """NEW-DEPT-REPO.md step 1 copies logo/; the README points at a file in it; the size limit is for skills/ only."""
     r = repo(tmp_path)
-    for logo in ("netclass-logo.png", "netclass-logo-animated.gif"):
-        shutil.copy(GUIDE / logo, r / logo)
+    shutil.copytree(GUIDE / "logo", r / "logo")
+    shutil.copy(GUIDE / "netclass-logo.png", r / "netclass-logo.png")
     assert (r / "netclass-logo.png").stat().st_size > dv.MAX_BYTES
+    readme_logo = (r / "README.md").read_text(encoding="utf-8").split("](", 1)[1].split(")", 1)[0]
+    assert (r / readme_logo).is_file()
     assert dv.validate(r) == []
 
 

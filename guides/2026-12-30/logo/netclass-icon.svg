@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img"><title>NetClass</title>
+<g transform="translate(56,56) scale(4.0)">
+<polygon points="36,10 45.5,10 65.5,90 56,90" fill="#1E3A5F"/>
+<polygon points="47,10 51.5,10 71.5,90 67,90" fill="#7FA8C9"/>
+<rect x="10" y="10" width="7" height="80" rx="1.5" fill="#475569"/>
+<rect x="19" y="10" width="7" height="80" rx="1.5" fill="#64748B"/>
+<rect x="28" y="10" width="7" height="80" rx="1.5" fill="#94A3B8"/>
+<rect x="65" y="10" width="7" height="80" rx="1.5" fill="#2563EB"/>
+<rect x="74" y="10" width="7" height="80" rx="1.5" fill="#0EA5E9"/>
+<rect x="83" y="10" width="7" height="80" rx="1.5" fill="#14B8A6"/>
+</g>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img"><title>NetClass</title>
+<rect width="512" height="512" rx="112" fill="#0B1A33"/><g transform="translate(56,56) scale(4.0)">
+<style>
+.nc-p{animation:nc-move 3.6s linear infinite;opacity:0}
+.nc-f{animation:nc-flash 3.6s linear infinite;opacity:0}
+@keyframes nc-move{0%{transform:translate(0,0);opacity:0;animation-timing-function:ease-in-out}
+5.0%{opacity:1}35.7%{opacity:1}42.0%{transform:translate(16.0px,64px);opacity:0}100%{transform:translate(16.0px,64px);opacity:0}}
+@keyframes nc-flash{0%,42.0%{opacity:0}53.0%{opacity:.55}64.0%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.nc-p,.nc-f{animation:none;opacity:0}}</style>
+<polygon points="36,10 45.5,10 65.5,90 56,90" fill="#E2E8F0"/>
+<polygon points="47,10 51.5,10 71.5,90 67,90" fill="#5B86AB"/>
+<rect x="10" y="10" width="7" height="80" rx="1.5" fill="#CBD5E1"/>
+<rect x="19" y="10" width="7" height="80" rx="1.5" fill="#94A3B8"/>
+<rect x="28" y="10" width="7" height="80" rx="1.5" fill="#64748B"/>
+<rect x="65" y="10" width="7" height="80" rx="1.5" fill="#3B82F6"/>
+<rect x="74" y="10" width="7" height="80" rx="1.5" fill="#38BDF8"/>
+<rect x="83" y="10" width="7" height="80" rx="1.5" fill="#2DD4BF"/>
+<rect class="nc-f" style="animation-delay:-3.60s" x="65" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-f" style="animation-delay:-2.40s" x="74" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-f" style="animation-delay:-1.20s" x="83" y="10" width="7" height="80" rx="1.5" fill="#FFFFFF"/>
+<rect class="nc-p" style="animation-delay:-3.60s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#FBBF24"/>
+<rect class="nc-p" style="animation-delay:-2.40s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#FBBF24"/>
+<rect class="nc-p" style="animation-delay:-1.20s" x="38.50" y="11.50" width="7" height="7" rx="1.5" fill="#FBBF24"/>
+</g>
+</svg>
