@@ -1,0 +1,6 @@
+{
+  "noc": {
+    "url": "http://127.0.0.1:8101/mcp",
+    "tools": ["list_hosts", "get_packet_loss"]
+  }
+}

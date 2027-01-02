@@ -1,0 +1,95 @@
+# Use a dedicated namespace. Replace every REPLACE-* value.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: codemode-config}
+data:
+  config.json: |
+    {"noc": {"url": "http://REPLACE-mcp-server:8000/mcp", "tools": ["REPLACE_read_only_tool"]}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: codemode-gateway}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: codemode-gateway}}
+  template:
+    metadata: {labels: {app: codemode-gateway}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: gateway
+          image: REPLACE-registry/mcp-code-mode:1
+          env:
+            - {name: RUNNER, value: "codemode-runner:9000"}
+            - {name: CONFIG, value: /config/config.json}
+          ports: [{containerPort: 8000}]
+          readinessProbe: {tcpSocket: {port: 8000}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts: [{name: config, mountPath: /config}]
+      volumes:
+        - {name: config, configMap: {name: codemode-config}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: codemode-runner}
+spec:
+  replicas: 2                     # one script at a time per replica
+  selector: {matchLabels: {app: codemode-runner}}
+  template:
+    metadata: {labels: {app: codemode-runner}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: runner              # no secrets, no volumes, ever
+          image: REPLACE-registry/mcp-code-mode:1
+          command: [python, runner.py]
+          ports: [{containerPort: 9000}]
+          readinessProbe: {tcpSocket: {port: 9000}}
+          livenessProbe: {tcpSocket: {port: 9000}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: codemode-gateway}
+spec:
+  selector: {app: codemode-gateway}
+  ports: [{port: 8000}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: codemode-runner}
+spec:
+  selector: {app: codemode-runner}
+  ports: [{port: 9000}]
+---
+# The sandbox: only the gateway gets in, nothing gets out (DNS included).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: codemode-runner}
+spec:
+  podSelector: {matchLabels: {app: codemode-runner}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: codemode-gateway}}}]
+      ports: [{port: 9000}]
+  egress: []
+---
+# The gateway has no login of its own: only labelled client pods in this namespace may call it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: codemode-gateway}
+spec:
+  podSelector: {matchLabels: {app: codemode-gateway}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {codemode-client: "true"}}}]
+      ports: [{port: 8000}]
